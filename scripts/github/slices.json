@@ -122,6 +122,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:S",
+      "priority_label": "priority:p0",
       "title": "[S01] Walking Skeleton & D1 Health Check",
       "user_story": "As a developer, I want a working local and remote D1 + Hono + React pipeline so every slice deploys cleanly.",
       "acceptance_criteria": [
@@ -137,6 +138,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
+      "priority_label": "priority:p0",
       "title": "[S02] Core Drizzle Schema & Migration Pipeline",
       "user_story": "As a developer, I want versioned SQLite migrations in D1 and green CI checks on every PR.",
       "acceptance_criteria": [
@@ -151,6 +153,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:S",
+      "priority_label": "priority:p0",
       "title": "[S03] Shared Fractional Indexing Utility & Unit Tests",
       "user_story": "As a developer, I want a battle-tested positioning helper shared by client and server.",
       "acceptance_criteria": [
@@ -165,6 +168,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
+      "priority_label": "priority:p0",
       "title": "[S04] Better Auth + D1 Session Middleware & Auth UI",
       "user_story": "As a user, I want to sign up and log in securely so my boards are private to my team.",
       "acceptance_criteria": [
@@ -179,6 +183,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
+      "priority_label": "priority:p0",
       "title": "[S05] Workspace Creation, Listing & Switcher",
       "user_story": "As a team lead, I want to create and switch between workspaces so projects stay organized.",
       "acceptance_criteria": [
@@ -193,6 +198,7 @@
       "milestone": "Wave 0 \u2014 Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S06] Workspace Member Invites & Roles",
       "user_story": "As a workspace admin, I want to invite teammates with admin/member roles.",
       "acceptance_criteria": [
@@ -207,6 +213,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
+      "priority_label": "priority:p0",
       "title": "[S07] Board CRUD, Color Themes & Favorites",
       "user_story": "As a user, I want to create, favorite, and navigate between boards in my workspace.",
       "acceptance_criteria": [
@@ -221,6 +228,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:S",
+      "priority_label": "priority:p0",
       "title": "[S08] List CRUD & Inline Column Renaming",
       "user_story": "As a user, I want to add, rename, and archive columns on a board.",
       "acceptance_criteria": [
@@ -235,6 +243,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
+      "priority_label": "priority:p0",
       "title": "[S09] Task Quick-Add, Inline Completion & Deletion",
       "user_story": "As a user, I want to quickly add and check off task cards in any list.",
       "acceptance_criteria": [
@@ -249,6 +258,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:L",
+      "priority_label": "priority:p0",
       "title": "[S10] Within-Column & Cross-Column Task Drag-and-Drop",
       "user_story": "As a user, I want to drag cards within and across lists smoothly with instant feedback.",
       "acceptance_criteria": [
@@ -264,6 +274,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S11] Column Reordering via Drag-and-Drop",
       "user_story": "As a user, I want to reorder lists horizontally on a board.",
       "acceptance_criteria": [
@@ -278,6 +289,7 @@
       "milestone": "Wave 1 \u2014 Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:S",
+      "priority_label": "priority:p1",
       "title": "[S12] Fractional Index Rebalancing Safeguard",
       "user_story": "As a developer, I want automatic position rebalancing so drag-and-drop never hits float precision limits.",
       "acceptance_criteria": [
@@ -292,6 +304,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S13] Task Detail Slide-Over (Description, Priority, Due Date)",
       "user_story": "As a user, I want to open a task drawer to edit rich descriptions, priority, and due dates.",
       "acceptance_criteria": [
@@ -306,6 +319,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S14] Subtasks / Checklists (parent_task_id)",
       "user_story": "As a user, I want to break complex tasks into checkable subtasks.",
       "acceptance_criteria": [
@@ -320,6 +334,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S15] Board Labels & Multi-Tag Assignment",
       "user_story": "As a user, I want color-coded labels to categorize tasks visually.",
       "acceptance_criteria": [
@@ -334,6 +349,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:S",
+      "priority_label": "priority:p1",
       "title": "[S16] Task Assignees & Member Avatars",
       "user_story": "As a team member, I want to assign tasks to workspace members so ownership is clear.",
       "acceptance_criteria": [
@@ -348,6 +364,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
+      "priority_label": "priority:p2",
       "title": "[S17] Task Comments & Activity Feed",
       "user_story": "As a team member, I want to discuss tasks in a comment thread inside the task drawer.",
       "acceptance_criteria": [
@@ -362,6 +379,7 @@
       "milestone": "Wave 2 \u2014 Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
+      "priority_label": "priority:p1",
       "title": "[S18] Board Filter Bar & Instant Search",
       "user_story": "As a user, I want to filter a board by assignee, label, priority, or keyword.",
       "acceptance_criteria": [
@@ -376,6 +394,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:L",
+      "priority_label": "priority:p2",
       "title": "[S19] Asana-Style Collapsible List View",
       "user_story": "As a project manager, I want a tabular List view grouped by sections using the same board data.",
       "acceptance_criteria": [
@@ -390,6 +409,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
+      "priority_label": "priority:p2",
       "title": "[S20] Monthly Calendar View",
       "user_story": "As a user, I want to see tasks with due dates on a monthly calendar.",
       "acceptance_criteria": [
@@ -404,6 +424,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
+      "priority_label": "priority:p2",
       "title": "[S21] My Tasks Cross-Board Inbox",
       "user_story": "As a user, I want a single view of all tasks assigned to me across every board.",
       "acceptance_criteria": [
@@ -417,6 +438,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
+      "priority_label": "priority:p2",
       "title": "[S22] Cloudflare R2 File Attachments",
       "user_story": "As a user, I want to attach images and documents to tasks.",
       "acceptance_criteria": [
@@ -431,6 +453,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:L",
+      "priority_label": "priority:p2",
       "title": "[S23] Real-Time Board Sync via Cloudflare Durable Objects",
       "user_story": "As a team member, I want to see teammates' card moves and edits in real time.",
       "acceptance_criteria": [
@@ -445,6 +468,7 @@
       "milestone": "Wave 3 \u2014 Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
+      "priority_label": "priority:p3",
       "title": "[S24] Keyboard Shortcuts, Command Palette & Audit Polish",
       "user_story": "As a power user, I want keyboard navigation (`Cmd+K`, `N`) and a polished, resilient UI.",
       "acceptance_criteria": [
