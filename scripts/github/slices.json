@@ -1,0 +1,457 @@
+{
+  "milestones": [
+    {
+      "title": "Wave 0 \u2014 Foundation",
+      "description": "Walking skeleton, D1 schema, CI, Better Auth, and Workspaces (S01\u2013S06)."
+    },
+    {
+      "title": "Wave 1 \u2014 Core Kanban MVP",
+      "description": "Boards, Lists, Tasks, and Drag-and-Drop with optimistic UI (S07\u2013S12)."
+    },
+    {
+      "title": "Wave 2 \u2014 Task Depth & Collab",
+      "description": "Task detail drawer, subtasks, labels, assignees, comments, filtering (S13\u2013S18)."
+    },
+    {
+      "title": "Wave 3 \u2014 Multi-View & Scale",
+      "description": "List/Calendar views, My Tasks, R2 attachments, Durable Objects realtime (S19\u2013S24)."
+    }
+  ],
+  "epics": [
+    {
+      "id": "E1",
+      "wave": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "title": "[EPIC E1] Platform Foundation & CI/CD",
+      "goal": "Establish a repeatable, type-safe Cloudflare Workers + D1 + React workflow with automated checks.",
+      "slices": [
+        "S01",
+        "S02",
+        "S03"
+      ]
+    },
+    {
+      "id": "E2",
+      "wave": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "title": "[EPIC E2] Authentication & Multi-Tenant Workspaces",
+      "goal": "Secure user accounts and workspace-level isolation.",
+      "slices": [
+        "S04",
+        "S05",
+        "S06"
+      ]
+    },
+    {
+      "id": "E3",
+      "wave": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "title": "[EPIC E3] Boards & Lists Management",
+      "goal": "Create and organize project boards and columns.",
+      "slices": [
+        "S07",
+        "S08"
+      ]
+    },
+    {
+      "id": "E4",
+      "wave": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "title": "[EPIC E4] Tasks & Drag-and-Drop Engine",
+      "goal": "Fast, tactile Kanban interaction with zero perceived latency.",
+      "slices": [
+        "S09",
+        "S10",
+        "S11",
+        "S12"
+      ]
+    },
+    {
+      "id": "E5",
+      "wave": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "title": "[EPIC E5] Rich Task Detail & Subtasks",
+      "goal": "Elevate cards from simple sticky notes into Asana-grade actionable tasks.",
+      "slices": [
+        "S13",
+        "S14",
+        "S15"
+      ]
+    },
+    {
+      "id": "E6",
+      "wave": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "title": "[EPIC E6] Collaboration, Search & Filtering",
+      "goal": "Enable team coordination and fast navigation on busy boards.",
+      "slices": [
+        "S16",
+        "S17",
+        "S18"
+      ]
+    },
+    {
+      "id": "E7",
+      "wave": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "title": "[EPIC E7] Asana-Style Alternate Views",
+      "goal": "Reuse the exact same relational D1 model to power List and Calendar views.",
+      "slices": [
+        "S19",
+        "S20",
+        "S21"
+      ]
+    },
+    {
+      "id": "E8",
+      "wave": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "title": "[EPIC E8] Attachments, Realtime & Polish",
+      "goal": "Production-grade polish, file storage, and multiplayer sync.",
+      "slices": [
+        "S22",
+        "S23",
+        "S24"
+      ]
+    }
+  ],
+  "slices": [
+    {
+      "id": "S01",
+      "epic": "E1",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:S",
+      "title": "[S01] Walking Skeleton & D1 Health Check",
+      "user_story": "As a developer, I want a working local and remote D1 + Hono + React pipeline so every slice deploys cleanly.",
+      "acceptance_criteria": [
+        "`wrangler.jsonc` configured with D1 binding and SPA assets",
+        "Per-request Drizzle D1 middleware attached to Hono context",
+        "`GET /api/health` queries D1 and returns `{ status: 'ok', db: 'connected' }`",
+        "React client calls `/api/health` via typed Hono RPC (`hc<AppType>`)"
+      ]
+    },
+    {
+      "id": "S02",
+      "epic": "E1",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:M",
+      "title": "[S02] Core Drizzle Schema & Migration Pipeline",
+      "user_story": "As a developer, I want versioned SQLite migrations in D1 and green CI checks on every PR.",
+      "acceptance_criteria": [
+        "Drizzle schema covers `users`, `workspaces`, `workspace_members`, `boards`, `lists`, `tasks`, `labels`, `comments`",
+        "`pnpm db:generate` and `pnpm db:migrate:local` succeed cleanly",
+        "GitHub Actions CI runs `typecheck`, `test`, and `build`"
+      ]
+    },
+    {
+      "id": "S03",
+      "epic": "E1",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:S",
+      "title": "[S03] Shared Fractional Indexing Utility & Unit Tests",
+      "user_story": "As a developer, I want a battle-tested positioning helper shared by client and server.",
+      "acceptance_criteria": [
+        "`getPositionBetween(prev, next)` handles start, middle, and end insertions",
+        "`needsRebalance` detects gap below threshold",
+        "Vitest unit tests cover 10+ edge cases including repeated insertions"
+      ]
+    },
+    {
+      "id": "S04",
+      "epic": "E2",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:M",
+      "title": "[S04] Better Auth + D1 Session Middleware & Auth UI",
+      "user_story": "As a user, I want to sign up and log in securely so my boards are private to my team.",
+      "acceptance_criteria": [
+        "Better Auth mounted at `/api/auth/*` with per-request D1 Drizzle adapter",
+        "Protected API routes reject unauthenticated requests with `401`",
+        "Login and Signup forms work end-to-end with session persistence"
+      ]
+    },
+    {
+      "id": "S05",
+      "epic": "E2",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:M",
+      "title": "[S05] Workspace Creation, Listing & Switcher",
+      "user_story": "As a team lead, I want to create and switch between workspaces so projects stay organized.",
+      "acceptance_criteria": [
+        "Default personal workspace auto-created on first signup",
+        "`GET/POST /api/workspaces` enforces membership",
+        "Sidebar workspace switcher updates active workspace context"
+      ]
+    },
+    {
+      "id": "S06",
+      "epic": "E2",
+      "milestone": "Wave 0 \u2014 Foundation",
+      "wave_label": "wave:0",
+      "size_label": "size:M",
+      "title": "[S06] Workspace Member Invites & Roles",
+      "user_story": "As a workspace admin, I want to invite teammates with admin/member roles.",
+      "acceptance_criteria": [
+        "Invite link or email invite flow adds user to `workspace_members`",
+        "Role middleware restricts admin-only actions (workspace settings, member removal)",
+        "Member list UI displays roles and allows removal"
+      ]
+    },
+    {
+      "id": "S07",
+      "epic": "E3",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:M",
+      "title": "[S07] Board CRUD, Color Themes & Favorites",
+      "user_story": "As a user, I want to create, favorite, and navigate between boards in my workspace.",
+      "acceptance_criteria": [
+        "`GET/POST/PATCH/DELETE /api/boards` scoped to active workspace",
+        "Workspace dashboard displays board cards with color accents",
+        "Star/favorite toggle pins boards to the top of the sidebar"
+      ]
+    },
+    {
+      "id": "S08",
+      "epic": "E3",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:S",
+      "title": "[S08] List CRUD & Inline Column Renaming",
+      "user_story": "As a user, I want to add, rename, and archive columns on a board.",
+      "acceptance_criteria": [
+        "`POST/PATCH/DELETE /api/lists` ordered by fractional `position`",
+        "Inline click-to-rename list header saves on blur/Enter",
+        "Empty board state prompts user to add their first list"
+      ]
+    },
+    {
+      "id": "S09",
+      "epic": "E4",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:M",
+      "title": "[S09] Task Quick-Add, Inline Completion & Deletion",
+      "user_story": "As a user, I want to quickly add and check off task cards in any list.",
+      "acceptance_criteria": [
+        "Inline card composer at the bottom of each list supports rapid Enter-to-add",
+        "Client generates NanoID for instant optimistic card rendering",
+        "Quick checkbox toggles `is_completed` without opening the modal"
+      ]
+    },
+    {
+      "id": "S10",
+      "epic": "E4",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:L",
+      "title": "[S10] Within-Column & Cross-Column Task Drag-and-Drop",
+      "user_story": "As a user, I want to drag cards within and across lists smoothly with instant feedback.",
+      "acceptance_criteria": [
+        "`@dnd-kit/core` + `@dnd-kit/sortable` supports vertical and cross-list dragging",
+        "Optimistic TanStack Query update moves card immediately",
+        "`PATCH /api/tasks/:id/move` persists new `listId` and `position` in D1",
+        "Failed API calls cleanly roll back UI state and show an error toast"
+      ]
+    },
+    {
+      "id": "S11",
+      "epic": "E4",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:M",
+      "title": "[S11] Column Reordering via Drag-and-Drop",
+      "user_story": "As a user, I want to reorder lists horizontally on a board.",
+      "acceptance_criteria": [
+        "Horizontal sortable context for board columns",
+        "`PATCH /api/lists/:id/move` updates list `position` in D1",
+        "Optimistic UI update + rollback on error"
+      ]
+    },
+    {
+      "id": "S12",
+      "epic": "E4",
+      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "wave_label": "wave:1",
+      "size_label": "size:S",
+      "title": "[S12] Fractional Index Rebalancing Safeguard",
+      "user_story": "As a developer, I want automatic position rebalancing so drag-and-drop never hits float precision limits.",
+      "acceptance_criteria": [
+        "Move endpoints check `needsRebalance` after computing midpoint",
+        "Atomic `db.batch()` re-spaces items in the target list to multiples of `1024`",
+        "Unit/API test verifies rebalance triggers and preserves exact visual order"
+      ]
+    },
+    {
+      "id": "S13",
+      "epic": "E5",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:M",
+      "title": "[S13] Task Detail Slide-Over (Description, Priority, Due Date)",
+      "user_story": "As a user, I want to open a task drawer to edit rich descriptions, priority, and due dates.",
+      "acceptance_criteria": [
+        "Clicking a card opens a URL-synced slide-over drawer",
+        "Supports markdown description, priority badge (`low`/`medium`/`high`/`urgent`), and due date picker",
+        "Changes persist via `PATCH /api/tasks/:id` and reflect on the board card"
+      ]
+    },
+    {
+      "id": "S14",
+      "epic": "E5",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:M",
+      "title": "[S14] Subtasks / Checklists (parent_task_id)",
+      "user_story": "As a user, I want to break complex tasks into checkable subtasks.",
+      "acceptance_criteria": [
+        "Create, toggle, and delete child tasks linked via `parent_task_id`",
+        "Parent card displays subtask progress indicator (e.g., `2/5`)",
+        "Subtasks excluded from top-level Kanban column rendering"
+      ]
+    },
+    {
+      "id": "S15",
+      "epic": "E5",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:M",
+      "title": "[S15] Board Labels & Multi-Tag Assignment",
+      "user_story": "As a user, I want color-coded labels to categorize tasks visually.",
+      "acceptance_criteria": [
+        "CRUD for board-scoped `labels`",
+        "Assign/unassign multiple labels per task via `task_labels`",
+        "Color pills render cleanly on Kanban cards"
+      ]
+    },
+    {
+      "id": "S16",
+      "epic": "E6",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:S",
+      "title": "[S16] Task Assignees & Member Avatars",
+      "user_story": "As a team member, I want to assign tasks to workspace members so ownership is clear.",
+      "acceptance_criteria": [
+        "Assignee dropdown populated from workspace members",
+        "Card displays assignee avatar/initials",
+        "Updating assignee persists via `PATCH /api/tasks/:id`"
+      ]
+    },
+    {
+      "id": "S17",
+      "epic": "E6",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:M",
+      "title": "[S17] Task Comments & Activity Feed",
+      "user_story": "As a team member, I want to discuss tasks in a comment thread inside the task drawer.",
+      "acceptance_criteria": [
+        "`GET/POST/DELETE /api/tasks/:id/comments`",
+        "Author-only delete permission enforced server-side",
+        "Comments render chronologically with author name and relative timestamp"
+      ]
+    },
+    {
+      "id": "S18",
+      "epic": "E6",
+      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "wave_label": "wave:2",
+      "size_label": "size:M",
+      "title": "[S18] Board Filter Bar & Instant Search",
+      "user_story": "As a user, I want to filter a board by assignee, label, priority, or keyword.",
+      "acceptance_criteria": [
+        "Filter bar synced to URL search params",
+        "Supports combining assignee + label + priority + text search",
+        "Clear-all button resets board view instantly"
+      ]
+    },
+    {
+      "id": "S19",
+      "epic": "E7",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:L",
+      "title": "[S19] Asana-Style Collapsible List View",
+      "user_story": "As a project manager, I want a tabular List view grouped by sections using the same board data.",
+      "acceptance_criteria": [
+        "View switcher toggles between Board and List views",
+        "Collapsible section groups with columns for Title, Assignee, Due Date, Priority, Labels",
+        "Inline editing updates the shared TanStack Query cache"
+      ]
+    },
+    {
+      "id": "S20",
+      "epic": "E7",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:M",
+      "title": "[S20] Monthly Calendar View",
+      "user_story": "As a user, I want to see tasks with due dates on a monthly calendar.",
+      "acceptance_criteria": [
+        "Monthly grid displays tasks on their `due_date`",
+        "Clicking a task opens the shared Task Detail drawer",
+        "Dragging a task to another day updates its `due_date`"
+      ]
+    },
+    {
+      "id": "S21",
+      "epic": "E7",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:M",
+      "title": "[S21] My Tasks Cross-Board Inbox",
+      "user_story": "As a user, I want a single view of all tasks assigned to me across every board.",
+      "acceptance_criteria": [
+        "`GET /api/tasks/me` returns assigned tasks grouped by Overdue, Today, Upcoming, No Date",
+        "Clicking any task opens its drawer without losing inbox context"
+      ]
+    },
+    {
+      "id": "S22",
+      "epic": "E8",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:M",
+      "title": "[S22] Cloudflare R2 File Attachments",
+      "user_story": "As a user, I want to attach images and documents to tasks.",
+      "acceptance_criteria": [
+        "R2 bucket bound in `wrangler.jsonc`",
+        "Upload/download endpoints validate file size/MIME type and workspace membership",
+        "Attachment list with preview/download inside Task Detail drawer"
+      ]
+    },
+    {
+      "id": "S23",
+      "epic": "E8",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:L",
+      "title": "[S23] Real-Time Board Sync via Cloudflare Durable Objects",
+      "user_story": "As a team member, I want to see teammates' card moves and edits in real time.",
+      "acceptance_criteria": [
+        "`BoardRoom` Durable Object manages WebSocket connections per `boardId`",
+        "Task/List mutations broadcast lightweight invalidation events",
+        "Connected React clients automatically refresh TanStack Query cache"
+      ]
+    },
+    {
+      "id": "S24",
+      "epic": "E8",
+      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "wave_label": "wave:3",
+      "size_label": "size:M",
+      "title": "[S24] Keyboard Shortcuts, Command Palette & Audit Polish",
+      "user_story": "As a power user, I want keyboard navigation (`Cmd+K`, `N`) and a polished, resilient UI.",
+      "acceptance_criteria": [
+        "`Cmd+K` command palette jumps to boards or creates tasks",
+        "Global React ErrorBoundary and toast notification system",
+        "Accessibility check on drag-and-drop keyboard sensors"
+      ]
+    }
+  ]
+}

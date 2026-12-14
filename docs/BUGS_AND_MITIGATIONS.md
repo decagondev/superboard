@@ -1,0 +1,48 @@
+# Living Bugs, Risks & Mitigations Register
+
+Track both **proactive architectural mitigations** (known Cloudflare/D1/DnD pitfalls) and **active/resolved bugs** discovered during development.
+
+## Severity Rubric
+
+| Level | Definition | Target Action |
+| :--- | :--- | :--- |
+| **P0 — Critical** | Data loss, auth bypass, production outage | Fix immediately; block all feature work |
+| **P1 — High** | Broken core workflow (e.g., drag-and-drop fails to save) | Fix within current slice/session |
+| **P2 — Medium** | Non-blocking UX glitch or edge-case error | Schedule in current Wave |
+| **P3 — Low** | Cosmetic issue or minor polish | Backlog / Wave polish |
+
+---
+
+## 1. Proactive Risks & Mitigations (Stack-Specific)
+
+| ID | Area | Risk / Pitfall | Mitigation Strategy | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **RISK-01** | Cloudflare Workers | Instantiating Drizzle or Better Auth at module scope causes `env.DB` undefined errors or SQLite lock contention in `wrangler dev`. | Always instantiate inside per-request Hono middleware (`src/worker/middleware/db.ts`) and read via `c.get('db')`. | Mitigated in Boilerplate |
+| **RISK-02** | Cloudflare D1 | SQLite does not enforce `FOREIGN KEY` constraints unless enabled, or deletes can leave orphaned rows if cascades are missing. | Define `onDelete: 'cascade'` in Drizzle schema and verify cascade behavior in migrations; use `db.batch()` for multi-step writes. | Monitored (S02) |
+| **RISK-03** | Drag-and-Drop | Repeatedly inserting cards between the same two items exhausts floating-point midpoint precision (~50 drops). | Detect gap `< MIN_GAP` (`0.001`) in `fractional-index.ts` and trigger atomic `db.batch()` rebalance in `S12`. | Mitigated in Shared Utils |
+| **RISK-04** | Optimistic UI | Failed `PATCH /api/tasks/:id/move` leaves the UI out of sync with D1. | Snapshot TanStack Query cache in `onMutate`, restore in `onError`, and always invalidate in `onSettled`. | Planned (S10) |
+| **RISK-05** | Hono RPC Types | Splitting routes carelessly breaks `hc<AppType>` type inference (falls back to `any`). | Chain route methods (`.get().post()`) and export `typeof apiRoutes` from `src/worker/index.ts`; verify with `pnpm typecheck` in CI. | Mitigated in Boilerplate |
+| **RISK-06** | Auth / Multi-Tenancy | User guesses another workspace's `boardId` or `taskId` (IDOR vulnerability). | Every board/list/task endpoint must verify the authenticated user is a member of the resource's `workspace_id`. | Planned (S05/S06) |
+
+---
+
+## 2. Active Bug Log
+
+*(Add newly discovered bugs here and link to their GitHub Issue number.)*
+
+| Bug ID | GitHub Issue | Severity | Area | Summary | Root Cause | Mitigation / Fix | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| *BUG-001* | *#TBD* | *P2* | *Example* | *Template row — replace with real bugs* | *TBD* | *TBD* | *Template* |
+
+---
+
+## 3. Incident / Bug Post-Mortem Template
+
+```markdown
+### BUG-XXX — Short Title (#IssueNumber)
+- **Date Discovered:** YYYY-MM-DD | **Resolved:** YYYY-MM-DD | **Severity:** PX
+- **Symptom:** What the user or logs showed.
+- **Root Cause:** Why it actually happened.
+- **Fix:** PR link and summary of the code change.
+- **Regression Prevention:** Test or guardrail added so it cannot recur.
+```
