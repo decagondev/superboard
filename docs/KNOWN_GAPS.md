@@ -7,7 +7,7 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 - **The app is live.** It runs at https://superboard.vortixwave.com with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). Attachments are stored in D1, so no payment method is needed.
 - **Attachment files share the database's quota.** With D1 storage the cap is 5 MiB per file, and files count towards D1's free limits (500 MB per database, daily row writes). R2 (`pnpm run deploy -- --storage r2`) lifts the cap to 10 MB but needs a payment method.
 - **Real R2 has not been exercised.** The R2 backend passes the same tests and local smoke test as D1, but has only run against local R2 and an in-memory double, never a real bucket.
-- **Anyone can sign up.** The deployment is public and email verification is not enforced (see Security).
+- **Sign-up is open until an admin closes it.** A fresh deployment lets anyone create an account, and email verification is not enforced (see Security). Once an admin exists (`pnpm admin:promote`), the switch is under Administration > Settings; with sign-ups closed, anyone holding a workspace invitation can still join (see Access control).
 - **The client pre-checks files against 10 MB**, so on the D1 backend a 6 MB file is uploaded and then refused by the server (with a clear message) instead of being caught up front.
 - Deploys are manual (`pnpm run deploy`); there is no CI deployment of the app, and D1 migrations are applied by hand before the deploy that needs them.
 

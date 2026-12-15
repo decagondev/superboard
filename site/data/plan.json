@@ -511,7 +511,7 @@
       "kind": "slice",
       "number": 101,
       "title": "User Account Page",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/101",
       "size": "M",
       "priority": "p1"
@@ -521,7 +521,7 @@
       "kind": "slice",
       "number": 102,
       "title": "Access-Control Hardening, Real-Runtime Smoke & v0.2.0",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/102",
       "size": "M",
       "priority": "p1"

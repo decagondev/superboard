@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
 import { comparePng } from "./compare.mjs";
-import { VIEWPORTS, frozenTime, outputName, parseArgs, selectShots, validateManifest } from "./lib.mjs";
+import { DATE_KEYS, VIEWPORTS, frozenTime, outputName, parseArgs, pinDates, pinnedDate, selectShots, validateManifest } from "./lib.mjs";
 import { locate } from "./steps.mjs";
 import manifest from "./manifest.json" with { type: "json" };
 
@@ -142,5 +142,45 @@ describe("visual comparison (S26)", () => {
 
   it("always reports a size change as different", () => {
     expect(comparePng(png(100, 100), png(100, 101))).toMatchObject({ same: false, reason: "size changed" });
+  });
+});
+
+describe("pinDates", () => {
+  const iso = "2026-12-14T10:00:00.000Z";
+  it("sets every timestamp field, at any depth, and touches nothing else", () => {
+    const body = { users: [{ id: "u1", name: "Ada", createdAt: "2026-12-15T01:02:03.000Z", nested: { updatedAt: 123, note: "createdAt" } }], total: 1, expiresAt: "2030-01-01T00:00:00Z", joinedAt: 5 };
+    expect(pinDates(body, iso)).toEqual({ users: [{ id: "u1", name: "Ada", createdAt: iso, nested: { updatedAt: iso, note: "createdAt" } }], total: 1, expiresAt: iso, joinedAt: iso });
+  });
+  it("leaves null, booleans, numbers under other keys and non-objects alone, and does not mutate its input", () => {
+    const body = { createdAt: null, disabled: false, size: 10, list: [1, "x", null] };
+    const copy = JSON.parse(JSON.stringify(body));
+    expect(pinDates(body, iso)).toEqual({ createdAt: null, disabled: false, size: 10, list: [1, "x", null] });
+    expect(body).toEqual(copy);
+    expect(pinDates("plain", iso)).toBe("plain");
+    expect(pinDates(null, iso)).toBeNull();
+  });
+  it("knows exactly which keys are timestamps", () => {
+    expect([...DATE_KEYS].sort()).toEqual(["createdAt", "expiresAt", "joinedAt", "updatedAt"]);
+  });
+  it("pins to two hours before the frozen clock, so a pinned time reads \"2h ago\"", () => {
+    const m = { today: "2026-12-14" };
+    expect(frozenTime(m).getTime() - new Date(pinnedDate(m)).getTime()).toBe(2 * 3600_000);
+  });
+  it("is an accepted step kind, and the admin shots in the manifest are valid", () => {
+    expect(validateManifest({ today: "2026-12-14", shots: [{ id: "a-shot", title: "T", caption: "C", slice: "S01", steps: [{ pinDates: "**/api/x" }] }] })).toEqual([]);
+    expect(manifest.shots.filter((s) => s.as === "admin").length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("fixtures", () => {
+  it("every file the manifest uploads exists, and none is a document that is edited as the project grows", async () => {
+    const { existsSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const uploads = manifest.shots.flatMap((s) => s.steps.filter((st) => st.upload).flatMap((st) => st.upload.files));
+    expect(uploads.length).toBeGreaterThan(0);
+    for (const f of uploads) {
+      expect(existsSync(resolve(__dirname, "../..", f)), f).toBe(true);
+      expect(f, `${f}: an upload shows its size in the image, so it must be a fixed file`).not.toMatch(/^docs\/[A-Z_]+\.md$|CHANGELOG|README/);
+    }
   });
 });

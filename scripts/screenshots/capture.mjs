@@ -18,7 +18,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { VIEWPORTS, frozenTime, outputName, parseArgs, selectShots, validateManifest } from "./lib.mjs";
+import { VIEWPORTS, frozenTime, outputName, parseArgs, pinnedDate, selectShots, validateManifest } from "./lib.mjs";
 import { comparePng } from "./compare.mjs";
 import { runStep } from "./steps.mjs";
 
@@ -26,7 +26,7 @@ const ROOT = process.cwd();
 const BASE = "http://localhost:5173";
 const STATE = path.join(ROOT, ".wrangler", "state-shots");
 const OUT = path.join(ROOT, "docs", "screenshots");
-const USERS = { ada: "ada@example.com", grace: "grace@example.com" };
+const USERS = { ada: "ada@example.com", grace: "grace@example.com", admin: "admin@example.com" };
 const PASSWORD = "Password123!"; // local demo accounts only (see scripts/dev/seed.mjs)
 const isWin = process.platform === "win32";
 
@@ -113,6 +113,16 @@ try {
   const seed = spawnSync(process.execPath, ["scripts/dev/seed.mjs", BASE], { cwd: ROOT, encoding: "utf8", env: { ...process.env, SEED_TODAY: manifest.today } });
   if (seed.status !== 0) throw new Error("Seeding failed:\n" + seed.stdout + seed.stderr);
 
+  // A third demo account is the platform admin, so the admin screens can be shown without making the
+  // everyday demo users admins (which would add an Admin badge to every other screenshot).
+  {
+    const headers = { "content-type": "application/json", origin: BASE };
+    const up = await fetch(`${BASE}/api/auth/sign-up/email`, { method: "POST", headers, body: JSON.stringify({ name: "Site Admin", email: USERS.admin, password: PASSWORD }) });
+    if (!up.ok && up.status !== 422) throw new Error(`Could not create the admin demo account (${up.status})`);
+    const promoted = spawnSync(process.execPath, ["scripts/admin/promote.mjs", USERS.admin, "--persist-to", STATE], { cwd: ROOT, encoding: "utf8" });
+    if (promoted.status !== 0) throw new Error("Could not promote the admin demo account:\n" + promoted.stdout + promoted.stderr);
+  }
+
   const channel = ["chrome", "msedge"].find((c) => {
     const exe = { chrome: ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"], msedge: ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/microsoft-edge", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"] }[c];
     return exe.some((p) => existsSync(p));
@@ -175,12 +185,12 @@ try {
         const cpage = await cctx.newPage();
         await cpage.clock.setFixedTime(time);
         companion = { context: cctx, page: cpage };
-        for (const step of shot.companion.setup) await runStep(cpage, step, { baseUrl: BASE, setViewport: (n) => cpage.setViewportSize(VIEWPORTS[n]) });
+        for (const step of shot.companion.setup) await runStep(cpage, step, { baseUrl: BASE, pinnedDate: pinnedDate(manifest), setViewport: (n) => cpage.setViewportSize(VIEWPORTS[n]) });
       }
-      for (const step of shot.steps) await runStep(page, step, { baseUrl: BASE, setViewport });
+      for (const step of shot.steps) await runStep(page, step, { baseUrl: BASE, pinnedDate: pinnedDate(manifest), setViewport });
       if (companion) {
-        for (const step of shot.companion.act) await runStep(companion.page, step, { baseUrl: BASE, setViewport: () => {} });
-        for (const step of shot.then) await runStep(page, step, { baseUrl: BASE, setViewport });
+        for (const step of shot.companion.act) await runStep(companion.page, step, { baseUrl: BASE, pinnedDate: pinnedDate(manifest), setViewport: () => {} });
+        for (const step of shot.then) await runStep(page, step, { baseUrl: BASE, pinnedDate: pinnedDate(manifest), setViewport });
       }
       await page.evaluate(async () => {
         await document.fonts.ready;

@@ -1116,3 +1116,30 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S41 — Access-Control Hardening, Real-Runtime Smoke & v0.2.0 (#102)**.
+
+---
+
+## Entry #048 — S41: Access-Control Hardening, Real-Runtime Smoke & v0.2.0 (#102)
+**Slice(s):** `S41` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **`pnpm smoke:admin`**: 43 checks against a running Worker, local or deployed, with real Better Auth sessions and real D1. It covers who may reach the admin API (anonymous 401, normal user 403, including changing settings), create, sign-in with the given password, duplicate refusal, the delete preview, disable (session dead at once, sign-in refused with 403), enable, password reset (old session and old password dead, new one works), edit, the public config, **closing sign-ups** (a stranger refused with `SIGNUP_CLOSED`, an invited email still allowed, existing users unaffected), reopening, the self-protections (cannot delete, disable or demote yourself; delete needs the email), delete, and that the audit log recorded every action and never a password. It restores the sign-up setting to what it found and deletes what it created through the admin API. It needs an admin: `--admin email:password`, or `--promote local:<dir>` / `--promote remote` to sign up and promote a throwaway one.
+- **The route-table test** (from S38) stays the guard against an unguarded admin route: every `/api/admin/*` route registered on the app is found automatically and must answer 401 to anonymous callers and 403 to normal users.
+- **Seven new screenshots** (26 in all): the admin overview, users, the delete-impact dialog, the sign-up switch, the audit log, the closed sign-in screen and the Account page, added to the gallery and the tour. The capture tool gained a **third demo account, a platform admin** (so the everyday demo users do not become admins and grow a badge on every other screenshot) and a **`pinDates` step**: it serves the *real* response, ids and all, with every timestamp pinned to one fixed instant, so an image of a users table or the audit log is the same tomorrow as today.
+- **v0.2.0 release data**: `releases.json` now carries each release's highlights and intro (the release notes are generated from them), and an explicit list for bugs found between slices (BUG-020 and BUG-021). The changelog files S35 to S41 under 0.2.0 and the version is bumped.
+- **Live.** Migrations `0005` to `0007` applied to the real database **before** the code that reads them was deployed; the app was deployed with D1 attachment storage; and `pnpm smoke:admin --promote remote` passed **43 of 43 against https://superboard.vortixwave.com** (real Cloudflare D1, the custom domain). Every trace of the run was removed afterwards and the database is empty with sign-ups open.
+
+### Bugs Found & Fixed
+- Found by comparing screenshots: the Account page made the user's name in the header a button with padding, which shifted the header by a few pixels and would have rewritten 15 unrelated screenshots. A negative margin cancels the padding, so the layout (and every existing image) is unchanged.
+- Found by the same comparison: the attachments screenshot uploaded `docs/ARCHITECTURE.md` and displayed its size, so it changed whenever the docs did. It now uploads a fixed fixture, and a test refuses an upload that is one of the docs that grow.
+
+### Key Decisions & Trade-offs
+- **Admin pictures use real data with pinned dates**, not mocked lists, so the screens show real ids, real counts and real behaviour; only the clock is fixed. The audit log shot makes its entries by actually flipping the switch twice.
+- The smoke test can sign up and promote a throwaway admin for convenience, but a throwaway admin cannot delete itself (the app forbids it), so on a live database that one account has to be removed by hand; the run did that and checked the database was empty before and after.
+- Deployment order is recorded in `docs/DEPLOYMENT.md`: migrations first, then code.
+
+### Owner steps (cannot be done for you)
+- **Nobody is an administrator yet.** Sign up at https://superboard.vortixwave.com, then run `pnpm admin:promote <your email> --remote` (it needs your Cloudflare login). Then open Administration > Settings and decide whether sign-ups stay open.
+
+### Next Up
+- Epic E11 is complete. Open items: real R2 is still unexercised, email verification is still off, and the docs site needs a redeploy to show this epic.
