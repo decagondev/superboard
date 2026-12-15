@@ -71,7 +71,8 @@ export function AuthScreen() {
 
   return (
     <div className="mx-auto mt-12 max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl">
-      <div className="mb-6 flex rounded-lg border border-slate-800 bg-slate-950 p-1">
+      {canSignUp ? (
+        <div className="mb-6 flex rounded-lg border border-slate-800 bg-slate-950 p-1">
         <button
           type="button"
           onClick={() => {
@@ -103,6 +104,7 @@ export function AuthScreen() {
         </button>
         )}
       </div>
+      ) : null}
 
       <h2 className="text-lg font-semibold text-slate-100">
         {mode === "signin" ? "Welcome back to Superboard" : "Create your Superboard account"}

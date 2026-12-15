@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Building2, Check, ChevronDown, Inbox, Plus, Star } from "lucide-react";
+import { Building2, Check, ChevronDown, Inbox, Plus, ShieldCheck, Star } from "lucide-react";
 import { useCreateWorkspace } from "../hooks/useWorkspaces";
 
 export type WorkspaceSummary = {
@@ -21,6 +21,9 @@ type SidebarProps = {
   favoriteBoards?: FavoriteBoard[];
   onOpenMyTasks?: () => void;
   myTasksActive?: boolean;
+  /** Only passed for platform admins: shows the Administration link. */
+  onOpenAdmin?: () => void;
+  adminActive?: boolean;
 };
 
 export function Sidebar({
@@ -30,6 +33,8 @@ export function Sidebar({
   favoriteBoards = [],
   onOpenMyTasks,
   myTasksActive = false,
+  onOpenAdmin,
+  adminActive = false,
 }: SidebarProps) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -63,6 +68,21 @@ export function Sidebar({
         >
           <Inbox className="h-4 w-4" />
           My Tasks
+        </button>
+      )}
+      {onOpenAdmin && (
+        <button
+          type="button"
+          onClick={onOpenAdmin}
+          aria-current={adminActive ? "page" : undefined}
+          className={`mb-4 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
+            adminActive
+              ? "bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40"
+              : "text-slate-300 hover:bg-slate-800/70"
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          Administration
         </button>
       )}
 

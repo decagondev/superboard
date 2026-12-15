@@ -77,6 +77,8 @@ describe("AuthScreen when sign-ups are closed (S37)", () => {
     closed();
     render(<AuthScreen />);
     expect(screen.queryByRole("button", { name: "Create Account" })).not.toBeInTheDocument();
+    // with only one choice left there is no tab bar at all: just the form
+    expect(screen.getAllByRole("button", { name: "Sign In" })).toHaveLength(1);
     expect(screen.getByTestId("signups-closed")).toHaveTextContent("Sign-ups are closed");
     expect(screen.getByLabelText("Email")).toBeInTheDocument(); // sign-in still works
     open();

@@ -6,6 +6,7 @@ import { useBoards } from "@/features/boards/hooks/useBoards";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
 import { MyTasksPage } from "@/features/inbox/components/MyTasksPage";
+import { AdminDashboard, NotAuthorized, ADMIN_TABS } from "@/features/admin/AdminDashboard";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient, isPlatformAdmin } from "@/lib/auth";
@@ -32,6 +33,9 @@ export function App() {
   const [openBoardId] = useSearchParam("board");
   const [page] = useSearchParam("page");
   const onMyTasks = page === "my-tasks";
+  const onAdmin = page === "admin";
+  const [adminTab] = useSearchParam("tab");
+  const isAdmin = isPlatformAdmin(session?.user);
 
   const workspaces = workspacesData?.workspaces ?? [];
   const activeWorkspace =
@@ -55,10 +59,15 @@ export function App() {
     setSearchParams({ task: null, board: id, page: null, ...filtersToParams(EMPTY_FILTERS) });
   }
 
-  useDocumentTitle(openBoard ? openBoard.name : onMyTasks ? "My Tasks" : null);
+  const adminTitle = !isAdmin ? "Not authorised" : `Administration${ADMIN_TABS.find((t) => t.id === adminTab && t.id !== "overview") ? ` · ${ADMIN_TABS.find((t) => t.id === adminTab)!.label}` : ""}`;
+  useDocumentTitle(openBoard ? openBoard.name : onMyTasks ? "My Tasks" : onAdmin ? adminTitle : null);
 
   function openMyTasks() {
     setSearchParams({ page: "my-tasks", board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
+  }
+
+  function openAdmin() {
+    setSearchParams({ page: "admin", tab: null, board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
   }
 
   useEffect(() => {
@@ -164,10 +173,14 @@ export function App() {
             favoriteBoards={favoriteBoards}
             onOpenMyTasks={openMyTasks}
             myTasksActive={onMyTasks}
+            onOpenAdmin={isAdmin ? openAdmin : undefined}
+            adminActive={onAdmin}
           />
           <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-6 py-8 outline-none">
-            <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, activeWorkspace?.id]}>
-            {onMyTasks ? (
+            <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, onAdmin, activeWorkspace?.id]}>
+            {onAdmin ? (
+              isAdmin ? <AdminDashboard currentUserId={session!.user.id} /> : <NotAuthorized />
+            ) : onMyTasks ? (
               <MyTasksPage />
             ) : (
               <>

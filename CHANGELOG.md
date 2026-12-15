@@ -15,6 +15,7 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 - **S36 Platform Roles & Admin Bootstrap.** Every account to have a platform role (admin or user) and a safe way to make myself the admin.
 - **S37 App Settings & Sign-Up Gate.** Switch public sign-ups on or off with a setting.
 - **S38 Admin User Management API.** Create, edit, disable and delete users and reset their passwords.
+- **S39 Admin Dashboard UI.** A dashboard where I can see the app at a glance and manage users and settings.
 
 ### Fixed
 
@@ -24,7 +25,6 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 ### Planned
 
-- **S39** Admin Dashboard UI
 - **S40** User Account Page
 - **S41** Access-Control Hardening, Real-Runtime Smoke & v0.2.0
 

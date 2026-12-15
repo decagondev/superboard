@@ -1060,3 +1060,33 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S39 — Admin Dashboard UI (#100)**.
+
+---
+
+## Entry #046 — S39: Admin Dashboard UI (#100)
+**Slice(s):** `S39` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **An Administration area** (`?page=admin`, tabs in `?tab=`), with a link in the sidebar shown only to platform admins. Anyone else who opens the address gets an "Administrators only" screen; the real protection stays on the server.
+- **Overview:** cards for users, admins, disabled, workspaces, boards, tasks, files (with stored size) and whether public sign-ups are open, from a new `GET /api/admin/overview`.
+- **Users:** a table with search as you type (debounced, back to page one), role and status filters, paging, and per-row Edit, Reset password, Disable or Enable, and Delete. **Add user** has a Generate button (browser cryptographic generator, no look-alike characters, no modulo bias) and shows the password once for hand-over with a Copy button, since the app sends no email. You cannot disable or delete yourself (the buttons say why), and your own role is locked in the edit form.
+- **Delete** loads the impact preview (the workspaces they own with their boards, tasks and other members who would lose access, memberships, comments, uploaded files and tasks that become unassigned), and stays disabled until the preview has loaded *and* the account's email has been typed.
+- **Settings:** the sign-up switch, a real labelled switch with a description, who changed it and when, and a confirmation before closing sign-ups; reopening is immediate. **Audit log:** the append-only log in plain language, paged.
+- Shared pieces: a `Modal` with focus trap, Escape and labelling, and admin hooks over one `["admin"]` query key that every mutation invalidates, so lists, counts and the log never disagree. The sign-in screen drops its tab bar when sign-up is closed and only "Sign In" is left.
+
+### Tests Added (58)
+- **55 component tests:** every panel and dialog, with their states (loading, empty, error, success), the server's refusals shown to the admin, and **axe on each** (including with a dialog open); the password generator (alphabet, uniqueness, bias rejection); the modal (labelled, Escape, backdrop, Tab trap, focus returns to the opener, ignores an Escape another layer handled); tab routing including an unknown tab cleaned from the URL. 2 Sidebar tests (the link exists only for admins) and 1 server test for the overview.
+- **Mutation-checked, 10 ways, all caught:** delete without the typed email; delete before the impact has loaded (**this one survived at first**: the test never typed the email, so the button was disabled for the wrong reason); self-disable; self-delete; closing sign-ups without confirmation; editing your own role; sending unchanged fields; the modal's focus handling; an invalid tab left in the URL; modulo bias in the generator.
+- **Real browser (Chrome against a real local Worker with seeded data), driven end to end:** create a user (Generate, hand-over shown, the new user signs in), close sign-ups (confirmation, state, signed-out screen hides Create Account, a stranger's sign-up is refused 403, an invitation path appears), the delete preview and its typed confirmation, Escape closing the dialog, and the audit log; no console errors. As a normal user (grace): no Administration link, the not-authorised screen, no table, and `GET /api/admin/users` and `PATCH /api/admin/settings` both answer 403.
+
+### Bugs Found & Fixed
+- Found by looking at the browser: with sign-ups closed the sign-in screen showed a lone, full-width "Sign In" tab. The tab bar is now only shown when there is a choice, with a test.
+- Not shipped, caught by the first test run: an inconsistent mock made a "Showing 1-3 of 60" assertion fail; the label is computed from the page size, which is right for real data.
+
+### Key Decisions & Trade-offs
+- Hiding the admin link is a convenience; every protection is also (and primarily) enforced by the API, and the real-browser check confirms the API refuses a normal user.
+- Component tests mock the data hooks, because the API behaviour is covered by the 25 admin API tests against a real SQL engine; the real-browser pass covers the seam between the two.
+- Screenshots for the gallery and tour are taken in S41 with the rest of the epic's captures.
+
+### Next Up
+- **S40 — User Account Page (#101)**.
