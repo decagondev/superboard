@@ -107,3 +107,66 @@ describe("Lists API (S08)", () => {
     }
   });
 });
+
+
+describe("List move persistence (S11)", () => {
+  it("reorders columns via fractional positions and persists them (smoke)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const boardId = await makeBoard(env, adminCookie, workspaceId);
+      const ids: string[] = [];
+      for (const title of ["A", "B", "C"]) {
+        const r = await api(env, adminCookie, "/api/lists", "POST", { boardId, title });
+        ids.push(r.json.list.id);
+      }
+
+      // C between A (1024) and B (2048)
+      const mid = await api(env, adminCookie, `/api/lists/${ids[2]}/move`, "PATCH", {
+        prevPosition: 1024,
+        nextPosition: 2048,
+      });
+      expect(mid.status).toBe(200);
+      expect(mid.json).toMatchObject({ listId: ids[2], position: 1536, rebalanceRequired: false });
+
+      // A to the end
+      const end = await api(env, adminCookie, `/api/lists/${ids[0]}/move`, "PATCH", { prevPosition: 2048 });
+      expect(end.json.position).toBe(3072);
+
+      const ordered = await api(env, adminCookie, `/api/lists?boardId=${boardId}`);
+      expect(ordered.json.lists.map((l: { title: string }) => l.title)).toEqual(["C", "B", "A"]);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("validates bounds, flags rebalance and 404s unknown lists", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const boardId = await makeBoard(env, adminCookie, workspaceId);
+      const l = await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "A" });
+      const id = l.json.list.id as string;
+
+      expect((await api(env, adminCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 9, nextPosition: 1 })).status).toBe(400);
+      const tight = await api(env, adminCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 1, nextPosition: 1.0005 });
+      expect(tight.json.rebalanceRequired).toBe(true);
+      expect((await api(env, adminCookie, "/api/lists/nope/move", "PATCH", {})).status).toBe(404);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("blocks moving another workspace's list (RISK-06 regression)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const boardId = await makeBoard(env, adminCookie, workspaceId);
+      const l = await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "A" });
+      const id = l.json.list.id as string;
+
+      expect((await api(env, guestCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 5000 })).status).toBe(403);
+      const row = d1.sqlite.prepare("SELECT position FROM lists WHERE id = ?").get(id) as { position: number };
+      expect(row.position).toBe(1024);
+    } finally {
+      d1.close();
+    }
+  });
+});

@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { nanoid } from "nanoid";
 import { api } from "@/lib/api";
-import { showToast } from "@/lib/toast";
+import { optimisticMutationOptions } from "@/lib/optimistic";
 import { getPositionBetween } from "@shared/utils/fractional-index";
 import { applyMove, type MoveResult } from "../lib/move";
 
@@ -45,10 +45,7 @@ export function useTasks(boardId: string | null) {
   });
 }
 
-/**
- * Optimistic mutation options (RISK-04): snapshot the cache in onMutate, restore it
- * (and surface a toast) in onError, always invalidate in onSettled.
- */
+/** Task-cache flavour of the shared optimistic options (RISK-04). */
 export function optimisticTaskOptions<TVars, TResult>(
   queryClient: QueryClient,
   boardId: string | null,
@@ -56,30 +53,14 @@ export function optimisticTaskOptions<TVars, TResult>(
   apply: (tasks: TaskItem[], vars: TVars) => TaskItem[],
   errorMessage: string
 ) {
-  return {
+  return optimisticMutationOptions<TasksData, TVars, TResult>(
+    queryClient,
+    tasksKey(boardId),
     mutationFn,
-    onMutate: async (vars: TVars) => {
-      await queryClient.cancelQueries({ queryKey: tasksKey(boardId) });
-      const previous = queryClient.getQueryData<TasksData>(tasksKey(boardId));
-      queryClient.setQueryData<TasksData>(tasksKey(boardId), (old) => ({
-        tasks: apply(old?.tasks ?? [], vars),
-      }));
-      return { previous };
-    },
-    onError: (
-      _err: unknown,
-      _vars: TVars,
-      ctx: { previous: TasksData | undefined } | undefined
-    ) => {
-      if (ctx?.previous) {
-        queryClient.setQueryData(tasksKey(boardId), ctx.previous);
-      }
-      showToast(errorMessage);
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: tasksKey(boardId) });
-    },
-  };
+    (data, vars) => ({ tasks: apply(data.tasks, vars) }),
+    { tasks: [] },
+    errorMessage
+  );
 }
 
 function useOptimisticTaskMutation<TVars, TResult>(

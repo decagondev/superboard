@@ -5,8 +5,8 @@ import { nanoid } from "nanoid";
 import { lists } from "../../db/schema";
 import { getBoardForMember, getListForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
-import { getPositionBetween } from "@shared/utils/fractional-index";
-import { createListSchema, updateListSchema } from "@shared/validators/list";
+import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
+import { createListSchema, moveListSchema, updateListSchema } from "@shared/validators/list";
 import type { AppEnv } from "../../types";
 
 export const listsRoutes = new Hono<AppEnv>()
@@ -101,4 +101,24 @@ export const listsRoutes = new Hono<AppEnv>()
 
     await db.delete(lists).where(eq(lists.id, listId));
     return c.json({ deletedListId: listId });
+  })
+  .patch("/:listId/move", zValidator("json", moveListSchema), async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const listId = c.req.param("listId");
+    const { prevPosition, nextPosition } = c.req.valid("json");
+
+    const access = await getListForMember(db, listId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "List not found" }, 404);
+    }
+    if (access.status !== "ok") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    const position = getPositionBetween(prevPosition, nextPosition);
+    const rebalanceRequired = needsRebalance(position, prevPosition, nextPosition);
+
+    await db.update(lists).set({ position }).where(eq(lists.id, listId));
+    return c.json({ listId, position, rebalanceRequired });
   });
