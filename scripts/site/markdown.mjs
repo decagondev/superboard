@@ -38,6 +38,8 @@ const isExternal = (href) => /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWit
 export function renderMarkdown(markdown, { resolveLink = () => null, resolveImage = (s) => s } = {}) {
   const headings = [];
   const used = new Map();
+  let codeN = 0;
+  let tableN = 0;
   const marked = new Marked({ gfm: true });
   marked.use({
     renderer: {
@@ -61,6 +63,15 @@ export function renderMarkdown(markdown, { resolveLink = () => null, resolveImag
         const t = title ? ` title="${escapeHtml(title)}"` : "";
         return `<a href="${escapeHtml(target)}"${t}${ext ? ' rel="noopener noreferrer"' : ""}>${inner}</a>`;
       },
+      code({ text, lang }) {
+        // Long lines scroll sideways, so the block must be reachable by keyboard.
+        const cls = lang ? ` class="language-${escapeHtml(lang.split(/\s/)[0])}"` : "";
+        return `<pre tabindex="0" role="region" aria-label="Code sample ${++codeN}${lang ? ` (${escapeHtml(lang)})` : ""}"><code${cls}>${escapeHtml(text)}</code></pre>\n`;
+      },
+      checkbox({ checked }) {
+        // Task-list items in docs are static checklists, not form controls.
+        return `<span class="check" role="img" aria-label="${checked ? "done" : "to do"}">${checked ? "☑" : "☐"}</span> `;
+      },
       image({ href, title, text }) {
         const t = title ? ` title="${escapeHtml(title)}"` : "";
         return `<img src="${escapeHtml(resolveImage(href))}" alt="${escapeHtml(text)}"${t} loading="lazy" decoding="async">`;
@@ -75,7 +86,7 @@ export function renderMarkdown(markdown, { resolveLink = () => null, resolveImag
               `<tr>${r.map((c) => `<td${c.align ? ` style="text-align:${c.align}"` : ""}>${this.parser.parseInline(c.tokens)}</td>`).join("")}</tr>`,
           )
           .join("\n");
-        return `<div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${header}</tr></thead><tbody>\n${rows}\n</tbody></table></div>\n`;
+        return `<div class="table-wrap" tabindex="0" role="region" aria-label="Table ${++tableN}"><table><thead><tr>${header}</tr></thead><tbody>\n${rows}\n</tbody></table></div>\n`;
       },
     },
   });

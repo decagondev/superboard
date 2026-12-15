@@ -32,7 +32,7 @@ Before moving a Slice to **Done**:
 - [ ] `docs/DEVLOG.md` updated with a brief entry if architecture or trade-offs changed.
 - [ ] Any discovered edge cases or bugs logged in `docs/BUGS_AND_MITIGATIONS.md`.
 
-## 6. Testing Pyramid
-1. **Unit Tests (Vitest):** Shared utilities (`fractional-index.ts`), Zod schemas, pure state reducers.
-2. **API / Worker Tests (Vitest):** Hono route handlers tested via `app.request(...)` against a local/in-memory SQLite/D1 mock.
-3. **Manual / E2E Smoke Check:** Verify drag-and-drop, auth redirects, and mobile responsiveness in `pnpm dev` before closing a slice.
+## 6. Testing Layers
+Unit tests, API and integration tests against a real SQL engine, component tests, axe accessibility tests, smoke tests against the real Workers runtime, and real-browser checks (screenshots and the site audit). One command, `pnpm eval:gate`, runs typecheck, the full suite and a production build; CI repeats it on every pull request. Each layer and the bugs it has caught are described in [TESTING.md](TESTING.md).
+
+Before closing a slice that changes UI, look at it in a real browser; several bugs (BUG-014 to BUG-017) were only visible there.

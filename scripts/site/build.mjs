@@ -28,7 +28,7 @@ export function buildSite({ root = ROOT, outDir = resolve(root, "site-dist"), da
   const nav = pages
     .filter((p) => p.nav)
     .sort((a, b) => a.nav.order - b.nav.order)
-    .map((p) => ({ title: p.title, path: p.path, order: p.nav.order }));
+    .map((p) => ({ title: p.nav.title ?? p.title, path: p.path, order: p.nav.order }));
 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });

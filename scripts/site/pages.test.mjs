@@ -169,7 +169,7 @@ describe("built pages", () => {
   });
   it("the header navigation lists every top-level section in order", () => {
     const html = readFileSync(join(out, "index.html"), "utf8");
-    const nav = [...html.matchAll(/<li><a href="(\/[^"]*)"/g)].map((m) => m[1]).slice(0, 7);
-    expect(nav).toEqual(["/", "/devlog/", "/plan/", "/quality/", "/gallery/", "/bugs/", "/tour/"]);
+    const nav = [...html.matchAll(/<li><a href="(\/[^"]*)"/g)].map((m) => m[1]).slice(0, 8);
+    expect(nav).toEqual(["/", "/devlog/", "/plan/", "/quality/", "/gallery/", "/engineering/", "/bugs/", "/tour/"]);
   });
 });
