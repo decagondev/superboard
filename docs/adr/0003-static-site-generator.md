@@ -18,7 +18,7 @@ Option 3. `scripts/site/build.mjs` turns repo files into static HTML in `site-di
 - Search is a build-time JSON index and a ~60-line client-side matcher, so there is no search service.
 - Design tokens are CSS variables copied from the app's palette (slate canvas, sky-blue accent) and verified for WCAG AA contrast by a test, in both light and dark themes.
 - Raw HTML in markdown is allowed because the only input is this repository's own, reviewed docs. Everything the generator adds around it is escaped.
-- Relative links to repo files that have no page on the site render as plain text rather than dead links (the repository is private).
+- Relative links to repo files that have no page on the site render as plain text rather than dead links (a relative repository path would be a dead link on the site).
 
 ## Consequences
 - **Positive:** Tiny dependency surface (one runtime dependency), fast builds, output is plain files that any static host (including a Worker with static assets) can serve, and tests can crawl the output for dead links and accessibility problems.

@@ -32,7 +32,7 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 ## This site
 
-- **The site is not published.** It builds and passes its audit locally, and the deploy path is ready (`pnpm site:deploy`, `.github/workflows/site.yml`), but it stays off until the owner approves: it shows devlog, bug and plan content from a private repository. See `docs/SITE.md` in the repository.
-- **Plan pages link to a private repository.** The GitHub issue links only work for people with access.
+- **The site is not published.** It builds and passes its audit locally, and the deploy path is ready (`pnpm site:deploy`, `.github/workflows/site.yml`), but it stays off until the owner approves and supplies Cloudflare credentials. See `docs/SITE.md` in the repository.
+- **The Projects board is private.** The plan pages link to GitHub issues (the repository is public) but not to the board, which only the owner can open unless the project is made public.
 - **Devlog entries are numbered, not dated.** The entries carry no dates and the repository history was rewritten when the project was renamed, so commit dates would mislead.
 - **Test counts and the board view are snapshots.** They are committed files refreshed with `pnpm site:snapshot`, not live data, and the pages say when they were taken.

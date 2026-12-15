@@ -19,7 +19,7 @@ Not ready to run it? **[Take the screenshot tour](docs/TOUR.md)**: 19 captures o
 
 ## Project site
 
-The devlog, plan, quality evidence, gallery, bug register and engineering notes are also a generated static site: `pnpm site:dev` to read it locally (see [docs/SITE.md](docs/SITE.md)). It is **not published yet**; publishing is gated on the owner's go-ahead, and this section will link to it once it is live.
+The devlog, plan, quality evidence, gallery, bug register and engineering notes are also a generated static site: `pnpm site:dev` to read it locally (see [docs/SITE.md](docs/SITE.md)). It is **not published yet**; publishing waits for the owner's go-ahead, and this section will link to it once it is live.
 
 ## Quick Start
 

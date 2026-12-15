@@ -50,7 +50,11 @@ export function buildChangelog({ slicesJson, entries, registerMarkdown, releases
     return { ...r, from: prev ? sliceNumber(prev.through) : 0, to: sliceNumber(r.through) };
   });
   const lastThrough = releases.length ? sliceNumber(releases[releases.length - 1].through) : 0;
-  const inRange = (id, from, to) => sliceNumber(id) > from && sliceNumber(id) <= to;
+  // A bug with no slice (found after a release) belongs to the newest, unreleased work.
+  const inRange = (id, from, to) => {
+    const n = Number.isNaN(sliceNumber(id)) ? Infinity : sliceNumber(id);
+    return n > from && n <= to;
+  };
 
   const added = (from, to) => {
     const lines = [];
@@ -63,7 +67,7 @@ export function buildChangelog({ slicesJson, entries, registerMarkdown, releases
     }
     return lines;
   };
-  const fixed = (from, to) => bugs.filter((b) => inRange(`S${bugSlice(b)}`, from, to)).map((b) => `- **${b.id}** (${b.severity.match(/^P\d/)?.[0]}, ${b.area}): ${clip(stripHtml(b.summary, ""), 170)}`);
+  const fixed = (from, to) => bugs.filter((b) => inRange(Number.isNaN(bugSlice(b)) ? "none" : `S${bugSlice(b)}`, from, to)).map((b) => `- **${b.id}** (${b.severity.match(/^P\d/)?.[0]}, ${b.area}): ${clip(stripHtml(b.summary, ""), 170)}`);
 
   const out = [
     "# Changelog",

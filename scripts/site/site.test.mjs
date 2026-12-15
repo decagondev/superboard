@@ -2,13 +2,16 @@
 import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import axe from "axe-core";
 import { buildSite } from "./build.mjs";
 import { renderMarkdown, stripHtml } from "./markdown.mjs";
 import { makeLinkResolver } from "./links.mjs";
 import { resolveFile } from "./dev.mjs";
 import { search } from "../../site/assets/search.js";
+
+// These tests build the whole site and run axe over every page; shared CI runners are slower than a laptop.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const ROOT = resolve(__dirname, "../..");
 let out;

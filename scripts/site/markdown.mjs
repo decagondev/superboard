@@ -32,7 +32,7 @@ const isExternal = (href) => /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWit
  * @param {string} markdown
  * @param {{ resolveLink?: (href: string) => string | null, resolveImage?: (src: string) => string }} [opts]
  *   resolveLink maps a relative repo link (e.g. `DEVLOG.md#x`) to a site URL, or null to render
- *   the link text without a link (so a private repo path never becomes a dead link).
+ *   the link text without a link (so a repo path with no page never becomes a dead link).
  * @returns {{ html: string, headings: { depth: number, text: string, id: string }[] }}
  */
 export function renderMarkdown(markdown, { resolveLink = () => null, resolveImage = (s) => s } = {}) {

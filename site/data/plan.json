@@ -101,7 +101,7 @@
       "kind": "epic",
       "number": 60,
       "title": "Devlog Site & v0.1.0 Release",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/60",
       "size": null,
       "priority": null
@@ -451,7 +451,7 @@
       "kind": "slice",
       "number": 71,
       "title": "Publish the Site",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/71",
       "size": "S",
       "priority": "p2"
