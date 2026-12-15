@@ -1,16 +1,43 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { tasks } from "../../db/schema";
-import { getBoardForMember } from "../../lib/permissions";
+import { lists, tasks } from "../../db/schema";
+import { getBoardForMember, getTaskForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
-import { createTaskSchema, moveTaskSchema } from "@shared/validators/board";
+import {
+  createTaskSchema,
+  moveTaskSchema,
+  updateTaskSchema,
+} from "@shared/validators/board";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import type { AppEnv } from "../../types";
 
 export const tasksRoutes = new Hono<AppEnv>()
   .use("*", requireAuth)
+  .get("/", async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const boardId = c.req.query("boardId");
+    if (!boardId) {
+      return c.json({ error: "boardId query parameter is required" }, 400);
+    }
+
+    const access = await getBoardForMember(db, boardId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "Board not found" }, 404);
+    }
+    if (access.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    const rows = await db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.boardId, boardId))
+      .orderBy(asc(tasks.position), asc(tasks.id));
+    return c.json({ tasks: rows });
+  })
   .post("/", zValidator("json", createTaskSchema), async (c) => {
     const db = c.get("db");
     const userId = c.get("userId")!;
@@ -24,14 +51,56 @@ export const tasksRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
+    // BUG-003: the target list must belong to the (already authorised) board.
+    const [list] = await db
+      .select({ id: lists.id })
+      .from(lists)
+      .where(and(eq(lists.id, body.listId), eq(lists.boardId, body.boardId)))
+      .limit(1);
+    if (!list) {
+      return c.json({ error: "List not found on this board" }, 404);
+    }
+
+    if (body.parentTaskId) {
+      const [parent] = await db
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(eq(tasks.id, body.parentTaskId), eq(tasks.boardId, body.boardId)))
+        .limit(1);
+      if (!parent) {
+        return c.json({ error: "Parent task not found on this board" }, 404);
+      }
+    }
+
+    const id = body.id ?? nanoid();
+    const [clash] = await db
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(eq(tasks.id, id))
+      .limit(1);
+    if (clash) {
+      return c.json({ error: "Task id already exists" }, 409);
+    }
+
+    let position = body.position;
+    if (position === undefined) {
+      const [last] = await db
+        .select({ position: tasks.position })
+        .from(tasks)
+        .where(eq(tasks.listId, body.listId))
+        .orderBy(desc(tasks.position))
+        .limit(1);
+      position = getPositionBetween(last?.position ?? null, null);
+    }
+
     const now = new Date();
     const task = {
-      id: body.id ?? nanoid(),
+      id,
       boardId: body.boardId,
       listId: body.listId,
       parentTaskId: body.parentTaskId ?? null,
       title: body.title,
-      position: body.position,
+      position,
       priority: "medium" as const,
       isCompleted: false,
       createdAt: now,
@@ -40,24 +109,65 @@ export const tasksRoutes = new Hono<AppEnv>()
     await db.insert(tasks).values(task);
     return c.json({ task }, 201);
   })
+  .patch("/:taskId", zValidator("json", updateTaskSchema), async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const taskId = c.req.param("taskId");
+    const body = c.req.valid("json");
+
+    const access = await getTaskForMember(db, taskId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "Task not found" }, 404);
+    }
+    if (access.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    await db
+      .update(tasks)
+      .set({ ...body, updatedAt: new Date() })
+      .where(eq(tasks.id, taskId));
+    const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
+    return c.json({ task });
+  })
+  .delete("/:taskId", async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const taskId = c.req.param("taskId");
+
+    const access = await getTaskForMember(db, taskId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "Task not found" }, 404);
+    }
+    if (access.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    await db.delete(tasks).where(eq(tasks.id, taskId));
+    return c.json({ deletedTaskId: taskId });
+  })
   .patch("/:taskId/move", zValidator("json", moveTaskSchema), async (c) => {
     const db = c.get("db");
     const userId = c.get("userId")!;
     const taskId = c.req.param("taskId");
     const { targetListId, prevPosition, nextPosition } = c.req.valid("json");
 
-    const [existing] = await db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.id, taskId))
-      .limit(1);
-    if (!existing) {
+    const access = await getTaskForMember(db, taskId, userId);
+    if (access.status === "not_found") {
       return c.json({ error: "Task not found" }, 404);
     }
-
-    const access = await getBoardForMember(db, existing.boardId, userId);
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
+    }
+
+    // BUG-004: a task may only move to a list on its own board.
+    const [target] = await db
+      .select({ id: lists.id })
+      .from(lists)
+      .where(and(eq(lists.id, targetListId), eq(lists.boardId, access.task.boardId)))
+      .limit(1);
+    if (!target) {
+      return c.json({ error: "Target list not found on this board" }, 404);
     }
 
     const nextPos = getPositionBetween(prevPosition, nextPosition);
