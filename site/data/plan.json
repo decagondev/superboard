@@ -1,0 +1,460 @@
+{
+  "generatedAt": "2026-12-15",
+  "board": {
+    "title": "Superboard delivery",
+    "number": 17,
+    "url": "https://github.com/users/decagondev/projects/17"
+  },
+  "items": [
+    {
+      "id": "E1",
+      "kind": "epic",
+      "number": 1,
+      "title": "Platform Foundation & CI/CD",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/1",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E2",
+      "kind": "epic",
+      "number": 2,
+      "title": "Authentication & Multi-Tenant Workspaces",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/2",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E3",
+      "kind": "epic",
+      "number": 3,
+      "title": "Boards & Lists Management",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/3",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E4",
+      "kind": "epic",
+      "number": 4,
+      "title": "Tasks & Drag-and-Drop Engine",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/4",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E5",
+      "kind": "epic",
+      "number": 5,
+      "title": "Rich Task Detail & Subtasks",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/5",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E6",
+      "kind": "epic",
+      "number": 6,
+      "title": "Collaboration, Search & Filtering",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/6",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E7",
+      "kind": "epic",
+      "number": 7,
+      "title": "Asana-Style Alternate Views",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/7",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E8",
+      "kind": "epic",
+      "number": 8,
+      "title": "Attachments, Realtime & Polish",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/8",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E9",
+      "kind": "epic",
+      "number": 59,
+      "title": "Rebrand & Screenshot Documentation",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/59",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "E10",
+      "kind": "epic",
+      "number": 60,
+      "title": "Devlog Site & v0.1.0 Release",
+      "status": "In Progress",
+      "url": "https://github.com/decagondev/superboard/issues/60",
+      "size": null,
+      "priority": null
+    },
+    {
+      "id": "S01",
+      "kind": "slice",
+      "number": 9,
+      "title": "Walking Skeleton & D1 Health Check",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/9",
+      "size": "S",
+      "priority": "p0"
+    },
+    {
+      "id": "S02",
+      "kind": "slice",
+      "number": 10,
+      "title": "Core Drizzle Schema & Migration Pipeline",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/10",
+      "size": "M",
+      "priority": "p0"
+    },
+    {
+      "id": "S03",
+      "kind": "slice",
+      "number": 11,
+      "title": "Shared Fractional Indexing Utility & Unit Tests",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/11",
+      "size": "S",
+      "priority": "p0"
+    },
+    {
+      "id": "S04",
+      "kind": "slice",
+      "number": 12,
+      "title": "Better Auth + D1 Session Middleware & Auth UI",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/12",
+      "size": "M",
+      "priority": "p0"
+    },
+    {
+      "id": "S05",
+      "kind": "slice",
+      "number": 13,
+      "title": "Workspace Creation, Listing & Switcher",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/13",
+      "size": "M",
+      "priority": "p0"
+    },
+    {
+      "id": "S06",
+      "kind": "slice",
+      "number": 14,
+      "title": "Workspace Member Invites & Roles",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/14",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S07",
+      "kind": "slice",
+      "number": 15,
+      "title": "Board CRUD, Color Themes & Favorites",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/15",
+      "size": "M",
+      "priority": "p0"
+    },
+    {
+      "id": "S08",
+      "kind": "slice",
+      "number": 16,
+      "title": "List CRUD & Inline Column Renaming",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/16",
+      "size": "S",
+      "priority": "p0"
+    },
+    {
+      "id": "S09",
+      "kind": "slice",
+      "number": 17,
+      "title": "Task Quick-Add, Inline Completion & Deletion",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/17",
+      "size": "M",
+      "priority": "p0"
+    },
+    {
+      "id": "S10",
+      "kind": "slice",
+      "number": 18,
+      "title": "Within-Column & Cross-Column Task Drag-and-Drop",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/18",
+      "size": "L",
+      "priority": "p0"
+    },
+    {
+      "id": "S11",
+      "kind": "slice",
+      "number": 19,
+      "title": "Column Reordering via Drag-and-Drop",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/19",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S12",
+      "kind": "slice",
+      "number": 20,
+      "title": "Fractional Index Rebalancing Safeguard",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/20",
+      "size": "S",
+      "priority": "p1"
+    },
+    {
+      "id": "S13",
+      "kind": "slice",
+      "number": 21,
+      "title": "Task Detail Slide-Over (Description, Priority, Due Date)",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/21",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S14",
+      "kind": "slice",
+      "number": 22,
+      "title": "Subtasks / Checklists (parent_task_id)",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/22",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S15",
+      "kind": "slice",
+      "number": 23,
+      "title": "Board Labels & Multi-Tag Assignment",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/23",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S16",
+      "kind": "slice",
+      "number": 24,
+      "title": "Task Assignees & Member Avatars",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/24",
+      "size": "S",
+      "priority": "p1"
+    },
+    {
+      "id": "S17",
+      "kind": "slice",
+      "number": 25,
+      "title": "Task Comments & Activity Feed",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/25",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S18",
+      "kind": "slice",
+      "number": 26,
+      "title": "Board Filter Bar & Instant Search",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/26",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S19",
+      "kind": "slice",
+      "number": 27,
+      "title": "Asana-Style Collapsible List View",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/27",
+      "size": "L",
+      "priority": "p2"
+    },
+    {
+      "id": "S20",
+      "kind": "slice",
+      "number": 28,
+      "title": "Monthly Calendar View",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/28",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S21",
+      "kind": "slice",
+      "number": 29,
+      "title": "My Tasks Cross-Board Inbox",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/29",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S22",
+      "kind": "slice",
+      "number": 30,
+      "title": "Cloudflare R2 File Attachments",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/30",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S23",
+      "kind": "slice",
+      "number": 31,
+      "title": "Real-Time Board Sync via Cloudflare Durable Objects",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/31",
+      "size": "L",
+      "priority": "p2"
+    },
+    {
+      "id": "S24",
+      "kind": "slice",
+      "number": 32,
+      "title": "Keyboard Shortcuts, Command Palette & Audit Polish",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/32",
+      "size": "M",
+      "priority": "p3"
+    },
+    {
+      "id": "S25",
+      "kind": "slice",
+      "number": 61,
+      "title": "Rebrand TaskFlow to Superboard",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/61",
+      "size": "S",
+      "priority": "p1"
+    },
+    {
+      "id": "S26",
+      "kind": "slice",
+      "number": 62,
+      "title": "Repeatable Screenshot Tooling & Demo Scenario",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/62",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S27",
+      "kind": "slice",
+      "number": 63,
+      "title": "Capture Core Flows",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/63",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S28",
+      "kind": "slice",
+      "number": 64,
+      "title": "Capture Views, Power Features & Edge States",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/64",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S29",
+      "kind": "slice",
+      "number": 65,
+      "title": "Screenshot Tour Document",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/65",
+      "size": "S",
+      "priority": "p2"
+    },
+    {
+      "id": "S30",
+      "kind": "slice",
+      "number": 66,
+      "title": "Site Foundation & Design System",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/66",
+      "size": "L",
+      "priority": "p1"
+    },
+    {
+      "id": "S31",
+      "kind": "slice",
+      "number": 67,
+      "title": "Devlog Pipeline from Project Docs",
+      "status": "Done",
+      "url": "https://github.com/decagondev/superboard/issues/67",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S32",
+      "kind": "slice",
+      "number": 68,
+      "title": "Product Tour & Feature Pages",
+      "status": "In Progress",
+      "url": "https://github.com/decagondev/superboard/issues/68",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S33",
+      "kind": "slice",
+      "number": 69,
+      "title": "Engineering Notes: Architecture, Testing & Quality Gates",
+      "status": "Todo",
+      "url": "https://github.com/decagondev/superboard/issues/69",
+      "size": "M",
+      "priority": "p2"
+    },
+    {
+      "id": "S34",
+      "kind": "slice",
+      "number": 70,
+      "title": "Release v0.1.0",
+      "status": "Todo",
+      "url": "https://github.com/decagondev/superboard/issues/70",
+      "size": "M",
+      "priority": "p1"
+    },
+    {
+      "id": "S35",
+      "kind": "slice",
+      "number": 71,
+      "title": "Publish the Site",
+      "status": "Todo",
+      "url": "https://github.com/decagondev/superboard/issues/71",
+      "size": "S",
+      "priority": "p2"
+    }
+  ]
+}
