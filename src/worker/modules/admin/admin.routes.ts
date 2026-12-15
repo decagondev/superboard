@@ -2,7 +2,10 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { requireSiteAdmin } from "../../middleware/auth";
 import { getSettings, settingsMeta, updateSettings } from "../../lib/settings";
+import { listAudit, recordAudit } from "../../lib/admin-users";
+import { adminUsersRoutes } from "./admin-users.routes";
 import { updateSettingsSchema } from "@shared/validators/settings";
+import { listAuditQuerySchema } from "@shared/validators/admin";
 import type { AppEnv } from "../../types";
 
 /**
@@ -17,6 +20,19 @@ export const adminRoutes = new Hono<AppEnv>()
   })
   .patch("/settings", zValidator("json", updateSettingsSchema), async (c) => {
     const db = c.get("db");
-    const settings = await updateSettings(db, c.req.valid("json"), c.get("userId")!);
+    const changes = c.req.valid("json");
+    const before = await getSettings(db);
+    const settings = await updateSettings(db, changes, c.get("userId")!);
+    const changed = Object.fromEntries(
+      Object.entries(changes)
+        .filter(([k, v]) => before[k as keyof typeof before] !== v)
+        .map(([k, v]) => [k, { from: before[k as keyof typeof before], to: v }])
+    );
+    if (Object.keys(changed).length) await recordAudit(db, { actor: c.get("user")!, action: "settings.update", details: { changes: changed } });
     return c.json({ settings, meta: await settingsMeta(db) });
+  })
+  .route("/users", adminUsersRoutes)
+  .get("/audit", zValidator("query", listAuditQuerySchema), async (c) => {
+    const { limit, offset } = c.req.valid("query");
+    return c.json(await listAudit(c.get("db"), limit, offset));
   });

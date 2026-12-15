@@ -50,6 +50,13 @@
       "when": 1797317749386,
       "tag": "0006_closed_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797318400481,
+      "tag": "0007_lethal_storm",
+      "breakpoints": true
     }
   ]
 }

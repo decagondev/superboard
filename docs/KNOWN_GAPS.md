@@ -28,6 +28,9 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 - **Closing sign-ups still allows invitations.** When the admin closes public sign-up, a person with a valid workspace invitation for their email can still create an account, as the owner chose. Any signed-in user who can invite to a workspace can therefore bring a new person in. A stricter option (only invitations from platform admins count, or a separate "invitations may bypass" switch) is not built.
 
+- **Admin-created users get a password you hand over.** The app sends no email, so there is no invitation link, no reset-by-email and no forced password change at first sign-in; tell the person their initial password and ask them to change it on the Account page (S40).
+- **Deleting a user deletes their workspaces.** A user who owns a workspace shared with others takes it, and everything in it, with them. The impact preview shows this and the admin must repeat the email, but there is no "transfer ownership" step.
+
 ## Real-time
 
 - **Presence counts sockets.** One person with two tabs counts twice.
