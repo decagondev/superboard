@@ -955,3 +955,27 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - Real R2 is still unexercised; email verification is still off.
+
+---
+
+## Entry #042 — Plan Epic E11: Roles, Admin Dashboard & Access Control (#95)
+**Slice(s):** Planning | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Planned
+- The owner asked for platform roles (an admin and a normal user), an admin dashboard with user management, a normal-user dashboard, and a switch to turn public sign-ups on and off from that dashboard. Four decisions were settled with the owner before planning:
+  - **First admin:** promoted by a command (`pnpm admin:promote <email>`), not by an environment variable or by being first to sign up, so there is no code path that grants admin automatically.
+  - **User management:** create, edit, disable (blocks sign-in, keeps data) and delete (with an impact preview), plus password reset, with protection against removing the last admin.
+  - **Sign-ups off:** the public sign-up is closed, but someone with a valid pending workspace invite for their email, or an account an admin created, can still get in.
+  - **Normal users:** keep the existing workspace dashboard and My Tasks, and gain an Account page (profile, password, workspaces, sessions).
+- **Epic E11** in a new **Wave 5 — Roles & Admin**, six slices, created on the board with the same tooling as E9 and E10: S36 platform roles and the promote command, S37 app settings and the sign-up gate, S38 the admin user-management API, S39 the admin dashboard UI, S40 the account page, S41 hardening, a real-runtime smoke test, docs and a v0.2.0 release.
+
+### What Was Built
+- `slices.json` and the bootstrap labels extended; the milestone, epic (#96), six slice issues (#97 to #102) and sub-issue links created; the board snapshot refreshed (52 plan items).
+- A sixth wave exposed places that hard-coded "five": the plan page's lead sentence and a few test assertions now derive the count from the plan, and the release notes count the waves a release actually spans.
+
+### Key Decisions & Trade-offs
+- The platform role is a new concept, deliberately named apart from the existing per-workspace `admin`/`member` roles; S36 records in an ADR whether to build on Better Auth's admin plugin or on our own routes.
+- Admin-created users get an initial password the admin hands over: the app sends no email, so there is no invitation or reset-by-email flow.
+
+### Next Up
+- **S36 — Platform Roles & Admin Bootstrap (#97)**.
