@@ -644,3 +644,22 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S29 — Screenshot Tour & README (#65)**.
+
+---
+
+## Entry #030 — S29: Screenshot Tour & README (#65)
+**Slice(s):** `S29` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- `docs/TOUR.md`: an illustrated tour of the whole product, six sections (getting in, workspaces and boards, working on cards, other views, live and fast, when things go wrong) with all 19 screenshots, each with its caption, the slice that built the feature and a deep link to that slice's DEVLOG entry.
+- The tour is **generated**, not written: `pnpm tour` builds it from `docs/screenshots/index.json` and the DEVLOG headings (`scripts/docs/tour.mjs`), so a re-captured image or a new shot cannot leave the tour stale. Reading order lives in one `GROUPS` list; adding a screenshot without placing it in a group is an error.
+- README gains a "See it first" section with a hero image and a link to the tour, and the documentation map lists the tour and the screenshots guide.
+- 13 tests (`scripts/docs/tour.test.mjs`): GitHub anchor algorithm, DEVLOG parsing, group validation (unknown, duplicate and missing shots), every screenshot embedded exactly once with its caption, every DEVLOG link resolves to a real heading, the committed `TOUR.md` equals the generated output, the README links the tour, and a size budget on the images.
+
+### Key Decisions & Trade-offs
+- "Optimised for size" is enforced as a budget rather than a lossy step: each PNG must stay under 200 KB and the set under 2.5 MB (today the largest is 105 KB and the set is 1.2 MB). The capture tool already writes compressed PNGs at fixed viewport size, and lossy re-encoding would make the diff-based "keep unchanged files" check unreliable.
+- Alt text is the shot title; the caption sits beneath the image as visible text, so screen-reader users do not hear it twice.
+- DEVLOG deep links use GitHub's heading-anchor rules, verified by a test against the real headings.
+
+### Next Up
+- **S30 — Site Foundation (#66)**, the first slice of the devlog website.
