@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useHealth } from "@/features/board/hooks/useHealth";
 import { BoardDashboard } from "@/features/boards/components/BoardDashboard";
+import { BoardView } from "@/features/lists/components/BoardView";
 import { useBoards } from "@/features/boards/hooks/useBoards";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
@@ -21,6 +22,12 @@ export function App() {
     typeof window !== "undefined" ? window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) : null
   );
 
+  const [openBoard, setOpenBoard] = useState<{
+    id: string;
+    name: string;
+    color: string;
+  } | null>(null);
+
   const workspaces = workspacesData?.workspaces ?? [];
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
@@ -36,6 +43,7 @@ export function App() {
 
   function handleSelectWorkspace(id: string) {
     setActiveWorkspaceId(id);
+    setOpenBoard(null);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, id);
     }
@@ -120,7 +128,7 @@ export function App() {
                 </span>
               </p>
             </div>
-            {activeWorkspace && (
+            {activeWorkspace && !openBoard && (
               <div className="mb-6">
                 <WorkspaceMembersPanel
                   workspaceId={activeWorkspace.id}
@@ -128,10 +136,19 @@ export function App() {
                 />
               </div>
             )}
-            {activeWorkspace && (
+            {activeWorkspace && openBoard && (
+              <BoardView
+                boardId={openBoard.id}
+                boardName={openBoard.name}
+                boardColor={openBoard.color}
+                onBack={() => setOpenBoard(null)}
+              />
+            )}
+            {activeWorkspace && !openBoard && (
               <BoardDashboard
                 workspaceId={activeWorkspace.id}
                 currentUserRole={activeWorkspace.role}
+                onOpenBoard={setOpenBoard}
               />
             )}
           </main>

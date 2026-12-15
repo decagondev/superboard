@@ -19,9 +19,10 @@ export const BOARD_COLORS = [
 type Props = {
   workspaceId: string;
   currentUserRole: "admin" | "member";
+  onOpenBoard?: (board: { id: string; name: string; color: string }) => void;
 };
 
-export function BoardDashboard({ workspaceId, currentUserRole }: Props) {
+export function BoardDashboard({ workspaceId, currentUserRole, onOpenBoard }: Props) {
   const { data, isLoading } = useBoards(workspaceId);
   const createBoard = useCreateBoard(workspaceId);
   const updateBoard = useUpdateBoard(workspaceId);
@@ -108,9 +109,13 @@ export function BoardDashboard({ workspaceId, currentUserRole }: Props) {
               className="rounded-lg border border-slate-800 border-t-4 bg-slate-950 p-3"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="truncate text-sm font-medium text-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onOpenBoard?.(board)}
+                  className="truncate text-left text-sm font-medium text-slate-100 hover:text-sky-300"
+                >
                   {board.name}
-                </span>
+                </button>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
