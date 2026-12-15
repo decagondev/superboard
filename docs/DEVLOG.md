@@ -332,3 +332,24 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S16 — Task Assignees & Member Avatars (#24)**.
+
+---
+
+## Entry #017 — S16: Task Assignees & Member Avatars (#24)
+**Slice(s):** `S16` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- `PATCH /api/tasks/:taskId` accepts `assigneeId` (a user id, or `null` to unassign). The assignee must be a member of the task's workspace, otherwise `400`. No migration: `tasks.assignee_id` exists from S02 (`ON DELETE SET NULL`).
+- Removing a member (`DELETE /api/workspaces/:id/members/:userId`) now clears that user's assignments on this workspace's boards in the same `db.batch()` as the membership delete. Assignments in other workspaces are untouched.
+- Client: `Avatar` (initials on a stable per-user colour), `initials` / `avatarColor` helpers, an Assignee select in `TaskDrawer` populated from `useWorkspaceMembers`, and the assignee avatar on Kanban cards. `BoardView` now receives `workspaceId`. A leftover assignee who is no longer a member renders as "Unknown member" instead of breaking.
+- Added 6 tests: avatar helper unit and escaping tests, assign/unassign smoke through PATCH, outsider and unknown-user rejection (including self-assign by a non-member), and the removal cleanup regression (mutation-checked: it fails if the cleanup is removed).
+
+### Key Decisions & Trade-offs
+- Any workspace member may reassign a task, matching the existing "members edit, admins delete" model.
+- Assignment validity is checked at write time. The removal cleanup closes the remaining gap, where membership changes after assignment (RISK-09).
+- Avatars are initials only, since users have no image field yet.
+- Same verification gap as earlier UI slices: the dropdown and avatars have not been exercised in a real browser.
+- Tooling note: a helper named `avatar.ts` collided with `Avatar.tsx` on Windows' case-insensitive filesystem (TS1261), so the helpers live in `initials.ts`.
+
+### Next Up
+- **S17 — Task Comments & Activity Feed (#25)**.

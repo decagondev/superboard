@@ -17,6 +17,7 @@ export type TaskItem = {
   listId: string;
   parentTaskId: string | null;
   labelIds: string[];
+  assigneeId: string | null;
   title: string;
   position: number;
   isCompleted: boolean;
@@ -33,6 +34,7 @@ export type TaskPatch = {
   priority?: TaskPriority;
   /** `YYYY-MM-DD` or null to clear. */
   dueDate?: string | null;
+  assigneeId?: string | null;
 };
 
 type TasksData = { tasks: TaskItem[] };
@@ -54,6 +56,7 @@ export function useTasks(boardId: string | null) {
           listId: t.listId,
           parentTaskId: t.parentTaskId,
           labelIds: t.labelIds,
+          assigneeId: t.assigneeId,
           title: t.title,
           position: t.position,
           isCompleted: t.isCompleted,
@@ -136,6 +139,7 @@ export function buildNewTask(
     listId,
     parentTaskId,
     labelIds: [],
+    assigneeId: null,
     title,
     position: getPositionBetween(last, null),
     isCompleted: false,
@@ -173,6 +177,7 @@ export function applyTaskPatch(task: TaskItem, patch: TaskPatch): TaskItem {
   if (patch.description !== undefined) {
     next.description = patch.description?.trim() ? patch.description : null;
   }
+  if (patch.assigneeId !== undefined) next.assigneeId = patch.assigneeId;
   if (patch.dueDate !== undefined) {
     next.dueDate = patch.dueDate ? `${patch.dueDate}T00:00:00.000Z` : null;
   }

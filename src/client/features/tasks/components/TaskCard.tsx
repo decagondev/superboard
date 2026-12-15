@@ -6,6 +6,7 @@ import { dueDateStatus, formatDueDate } from "../lib/due-date";
 import { PRIORITY_STYLES } from "./TaskDrawer";
 import type { SubtaskProgress } from "../lib/subtasks";
 import type { LabelItem } from "@/features/labels/hooks/useLabels";
+import { Avatar } from "@/features/members/Avatar";
 import { LabelPill } from "@/features/labels/components/LabelPill";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   onOpen?: (task: TaskItem) => void;
   progress?: SubtaskProgress;
   labels?: LabelItem[];
+  assignee?: { userId: string; name: string } | null;
 };
 
 const DUE_STYLES = {
@@ -30,6 +32,7 @@ export function TaskCardView({
   onOpen,
   progress,
   labels = [],
+  assignee = null,
 }: Props) {
   const due = dueDateStatus(task.dueDate, task.isCompleted);
   return (
@@ -60,6 +63,7 @@ export function TaskCardView({
           {task.title}
         </button>
         {(task.priority !== "medium" ||
+          assignee ||
           task.dueDate ||
           task.description ||
           (progress && progress.total > 0)) && (
@@ -91,6 +95,11 @@ export function TaskCardView({
                 }`}
               >
                 ☑ {progress.done}/{progress.total}
+              </span>
+            )}
+            {assignee && (
+              <span className="ml-auto">
+                <Avatar userId={assignee.userId} name={assignee.name} />
               </span>
             )}
             {task.description && (

@@ -27,6 +27,7 @@ type Props = {
   onOpenTask: (task: TaskItem) => void;
   getProgress: (taskId: string) => SubtaskProgress;
   getLabels: (task: TaskItem) => LabelItem[];
+  getAssignee: (task: TaskItem) => { userId: string; name: string } | null;
 };
 
 export function ListColumn({
@@ -40,6 +41,7 @@ export function ListColumn({
   onOpenTask,
   getProgress,
   getLabels,
+  getAssignee,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
@@ -94,6 +96,7 @@ export function ListColumn({
               onOpen={onOpenTask}
               progress={getProgress(task.id)}
               labels={getLabels(task)}
+              assignee={getAssignee(task)}
             />
           ))}
         </SortableContext>

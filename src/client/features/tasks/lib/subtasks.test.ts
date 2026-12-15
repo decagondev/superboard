@@ -8,6 +8,7 @@ const t = (id: string, parentTaskId: string | null, position: number, isComplete
   listId,
   parentTaskId,
   labelIds: [],
+  assigneeId: null,
   title: id,
   position,
   isCompleted,

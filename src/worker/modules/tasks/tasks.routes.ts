@@ -3,7 +3,11 @@ import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { labels, lists, taskLabels, tasks } from "../../db/schema";
-import { getBoardForMember, getTaskForMember } from "../../lib/permissions";
+import {
+  getBoardForMember,
+  getTaskForMember,
+  getWorkspaceMembership,
+} from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import {
   createTaskSchema,
@@ -147,8 +151,16 @@ export const tasksRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Task not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
+    }
+
+    // S16: assignees must belong to the task's workspace.
+    if (body.assigneeId) {
+      const member = await getWorkspaceMembership(db, access.board.workspaceId, body.assigneeId);
+      if (!member) {
+        return c.json({ error: "Assignee must be a member of this workspace" }, 400);
+      }
     }
 
     const { description, dueDate, ...rest } = body;

@@ -47,6 +47,8 @@ export const updateTaskSchema = z
     description: z.string().max(10_000).nullable(),
     priority: z.enum(TASK_PRIORITIES),
     dueDate: dueDateSchema.nullable(),
+    /** Workspace member user id, or null to unassign. */
+    assigneeId: z.string().min(1).nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, {

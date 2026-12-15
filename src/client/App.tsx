@@ -152,6 +152,7 @@ export function App() {
             )}
             {activeWorkspace && openBoard && (
               <BoardView
+                workspaceId={activeWorkspace.id}
                 boardId={openBoard.id}
                 boardName={openBoard.name}
                 boardColor={openBoard.color}

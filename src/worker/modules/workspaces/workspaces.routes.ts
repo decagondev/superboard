@@ -1,8 +1,10 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import {
+  boards,
+  tasks,
   users,
   workspaceInvites,
   workspaceMembers,
@@ -383,14 +385,32 @@ export const workspacesRoutes = new Hono<AppEnv>()
       return c.json({ error: "Member not found" }, 404);
     }
 
-    await db
-      .delete(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, workspaceId),
-          eq(workspaceMembers.userId, memberUserId)
-        )
-      );
+    // S16: a removed member must not stay assigned to tasks in this workspace.
+    await db.batch([
+      db
+        .update(tasks)
+        .set({ assigneeId: null, updatedAt: new Date() })
+        .where(
+          and(
+            eq(tasks.assigneeId, memberUserId),
+            inArray(
+              tasks.boardId,
+              db
+                .select({ id: boards.id })
+                .from(boards)
+                .where(eq(boards.workspaceId, workspaceId))
+            )
+          )
+        ),
+      db
+        .delete(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, workspaceId),
+            eq(workspaceMembers.userId, memberUserId)
+          )
+        ),
+    ]);
 
     return c.json({ removedUserId: memberUserId });
   });
