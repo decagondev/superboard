@@ -2,15 +2,10 @@ import json
 import subprocess
 import sys
 
-PROJECT_ID = "PVT_kwHOAHRqns4Bv3WU"
-STATUS_FIELD_ID = "PVTSSF_lAHOAHRqns4Bv3WUzht16bo"
-STATUS_OPTIONS = {
-    "Todo": "f75ad846",
-    "In Progress": "47fc9ee4",
-    "Done": "98236657",
-}
+import os
+
 OWNER = "decagondev"
-REPO = "decagondev/gravity"
+PROJECT_TITLE = os.environ.get("GH_PROJECT_TITLE", "Superboard delivery")
 
 
 def run_gh(args: list[str]) -> str:
@@ -42,6 +37,39 @@ def graphql(query: str, variables: dict | None = None) -> dict:
     if data.get("errors"):
         raise RuntimeError(json.dumps(data["errors"]))
     return data["data"]
+
+
+def _load_project() -> tuple[str, str, dict[str, str], str]:
+    """Resolve repo, project id, Status field id and option ids instead of hard-coding them."""
+    repo = run_gh(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])
+    data = graphql(
+        """
+        query($login: String!) {
+          user(login: $login) {
+            projectsV2(first: 50) {
+              nodes {
+                id title closed
+                fields(first: 30) {
+                  nodes { ... on ProjectV2SingleSelectField { id name options { id name } } }
+                }
+              }
+            }
+          }
+        }
+        """,
+        {"login": OWNER},
+    )
+    for proj in data["user"]["projectsV2"]["nodes"]:
+        if proj["closed"] or proj["title"].lower() != PROJECT_TITLE.lower():
+            continue
+        for field in proj["fields"]["nodes"]:
+            if field and field.get("name") == "Status":
+                return repo, proj["id"], {o["name"]: o["id"] for o in field["options"]}, field["id"]
+    raise SystemExit(f"Project '{PROJECT_TITLE}' with a Status field not found for {OWNER}")
+
+
+REPO, PROJECT_ID, STATUS_OPTIONS, STATUS_FIELD_ID = _load_project()
+REPO_NAME = REPO.split("/")[1]
 
 
 def get_project_items() -> dict[int, dict]:
@@ -170,7 +198,7 @@ def cmd_done(issue_num: int) -> None:
               }
             }
             """,
-            {"owner": OWNER, "name": "gravity", "num": p_num},
+            {"owner": OWNER, "name": REPO_NAME, "num": p_num},
         )
         subs = p_data["repository"]["issue"]["subIssues"]["nodes"]
         if subs and all(s["state"] == "CLOSED" for s in subs):
