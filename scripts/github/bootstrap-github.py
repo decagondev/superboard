@@ -158,11 +158,15 @@ def ensure_slices(slices: list[dict], existing: dict[str, dict]) -> dict[str, di
             f"## User Story\n{sl['user_story']}\n\n"
             f"## Acceptance Criteria\n{ac_md}\n\n"
             "## Vertical Slice Checklist (DoD)\n"
-            "- [ ] Drizzle schema & D1 migration updated (if needed)\n"
-            "- [ ] Shared Zod validator & Hono RPC route implemented\n"
-            "- [ ] React UI + TanStack Query hook wired\n"
-            "- [ ] Unit / API tests passing (`pnpm test` & `pnpm typecheck`)\n"
-            "- [ ] `docs/DEVLOG.md` updated (if architectural decision made)"
+            + (
+                "\n".join(f"- [ ] {c}" for c in sl["dod"])
+                if sl.get("dod")
+                else "- [ ] Drizzle schema & D1 migration updated (if needed)\n"
+                "- [ ] Shared Zod validator & Hono RPC route implemented\n"
+                "- [ ] React UI + TanStack Query hook wired\n"
+                "- [ ] Unit / API tests passing (`pnpm test` & `pnpm typecheck`)\n"
+                "- [ ] `docs/DEVLOG.md` updated (if architectural decision made)"
+            )
         )
         labels = [
             "type:slice",
