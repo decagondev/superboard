@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { logger } from "hono/logger";
+import { createAuth } from "./lib/auth";
 import { dbMiddleware } from "./middleware/db";
-import { authMiddleware } from "./middleware/auth";
+import { authMiddleware, requireAuth } from "./middleware/auth";
 import { healthRoutes } from "./modules/health/health.routes";
 import { boardsRoutes } from "./modules/boards/boards.routes";
 import { tasksRoutes } from "./modules/tasks/tasks.routes";
@@ -11,10 +12,18 @@ const app = new Hono<AppEnv>();
 
 app.use("/api/*", logger(), dbMiddleware, authMiddleware);
 
+app.on(["GET", "POST"], "/api/auth/*", (c) => {
+  const auth = createAuth(c.env, c.get("db"));
+  return auth.handler(c.req.raw);
+});
+
 // Chain routes to preserve full end-to-end Hono RPC type inference
 const apiRoutes = app
   .basePath("/api")
   .route("/health", healthRoutes)
+  .get("/me", requireAuth, (c) => {
+    return c.json({ user: c.get("user")! });
+  })
   .route("/boards", boardsRoutes)
   .route("/tasks", tasksRoutes);
 

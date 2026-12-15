@@ -3,10 +3,12 @@ import { zValidator } from "@hono/zod-validator";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { boards } from "../../db/schema";
+import { requireAuth } from "../../middleware/auth";
 import { createBoardSchema } from "@shared/validators/board";
 import type { AppEnv } from "../../types";
 
 export const boardsRoutes = new Hono<AppEnv>()
+  .use("*", requireAuth)
   .get("/", async (c) => {
     const db = c.get("db");
     const workspaceId = c.req.query("workspaceId");

@@ -3,11 +3,13 @@ import { zValidator } from "@hono/zod-validator";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { tasks } from "../../db/schema";
+import { requireAuth } from "../../middleware/auth";
 import { createTaskSchema, moveTaskSchema } from "@shared/validators/board";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import type { AppEnv } from "../../types";
 
 export const tasksRoutes = new Hono<AppEnv>()
+  .use("*", requireAuth)
   .post("/", zValidator("json", createTaskSchema), async (c) => {
     const db = c.get("db");
     const body = c.req.valid("json");

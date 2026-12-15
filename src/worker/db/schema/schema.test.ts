@@ -25,6 +25,9 @@ describe("Core Drizzle Schema & Migration Pipeline (S02)", () => {
       expect(names).toEqual(
         expect.arrayContaining([
           "users",
+          "sessions",
+          "accounts",
+          "verifications",
           "workspaces",
           "workspace_members",
           "boards",
@@ -45,8 +48,20 @@ describe("Core Drizzle Schema & Migration Pipeline (S02)", () => {
     try {
       const now = new Date();
       await db.insert(users).values([
-        { id: "u1", name: "Alice", email: "alice@example.com", createdAt: now },
-        { id: "u2", name: "Bob", email: "bob@example.com", createdAt: now },
+        {
+          id: "u1",
+          name: "Alice",
+          email: "alice@example.com",
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: "u2",
+          name: "Bob",
+          email: "bob@example.com",
+          createdAt: now,
+          updatedAt: now,
+        },
       ]);
 
       await expect(
@@ -55,6 +70,7 @@ describe("Core Drizzle Schema & Migration Pipeline (S02)", () => {
           name: "Duplicate",
           email: "alice@example.com",
           createdAt: now,
+          updatedAt: now,
         })
       ).rejects.toThrow();
 

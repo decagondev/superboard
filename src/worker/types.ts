@@ -8,9 +8,17 @@ export type Bindings = {
   BETTER_AUTH_URL: string;
 };
 
+export type AuthUser = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+};
+
 export type Variables = {
   db: DrizzleD1Database<typeof schema>;
   userId: string | null;
+  user: AuthUser | null;
 };
 
 export type AppEnv = {
