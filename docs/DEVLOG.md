@@ -1008,3 +1008,27 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S37 — App Settings & Sign-Up Gate (#98)**.
+
+---
+
+## Entry #044 — S37: App Settings & Sign-Up Gate (#98)
+**Slice(s):** `S37` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **App settings.** An `app_settings` table (migration `0006`) and a settings service that is the only reader and writer. Every value is validated, and a missing row, corrupt JSON or a value of the wrong type falls back to that setting's default, so a bad row can never break sign-in. Settings are defined once, in `src/shared/validators/settings.ts`, shared by server and client. One setting so far, `signupEnabled` (default on), with who changed it and when.
+- **Routes.** Public `GET /api/config` returns only `{ signupEnabled }`, uncached. Admin `GET` and `PATCH /api/admin/settings` read and change settings; an unknown key, an empty change or a wrong type is a 400, not a silent no-op. The whole `/api/admin` group is mounted behind `requireSiteAdmin` before any route is declared, so routes added later are admin-only by construction.
+- **The gate.** A Better Auth `before` hook on sign-up: when sign-ups are closed it refuses everyone except an email with a valid workspace invitation (not accepted, not expired, matched case-insensitively and exactly), with a clear message and the code `SIGNUP_CLOSED`, before anything is written. Existing accounts are untouched, and accounts an admin creates later do not pass through sign-up at all.
+- **The sign-in screen** reacts: with sign-ups closed the Create Account tab is hidden and a note explains; "I have an invitation" opens the sign-up form with a note that only the invited email will work; if the admin closes sign-ups while the form is open it returns to sign-in; and a `SIGNUP_CLOSED` refusal shows the server's message and re-checks the setting. While the setting is loading or unavailable the screen assumes open, because the server is the real gate.
+
+### Tests Added (20)
+- **Worker (14):** the public config (default, header, reflects a change at once); the admin settings (401, 403, a refused change changes nothing, read and change with who and when, unknown or malformed changes rejected, updates in place); the gate (open, closed stranger refused with no account created, invited email allowed case-insensitively, different or look-alike email refused, **a longer invited address does not admit its prefix**, expired and accepted invitations refused, existing users unaffected, re-opening restores it); the settings service (defaults and fallbacks, upsert).
+- **Mutation-checked, four ways:** disabling the gate fails 4 tests; ignoring invitation expiry fails 1; dropping the admin guard from the group fails 1; matching invitations by prefix fails 1 (this one **was not caught at first**: my look-alike test attacked in the wrong direction, so a test was added for the real case).
+- **Client (6 new):** unknown configuration counts as open; the closed notice and hidden tab; the invitation path and back; leaving the form when the setting flips; the server's message plus a re-check; axe in the closed states.
+
+### Key Decisions & Trade-offs
+- **Closing sign-ups does not make the app fully closed.** As chosen by the owner, a valid invitation still admits a new person, and any user who can invite can send one. This is recorded as RISK-14 and in the known gaps, with a stricter mode named as the next step if wanted.
+- The public config endpoint is deliberately tiny and uncached so nothing private can leak through it and a change is seen at once.
+- Migration `0006` is not applied to the live database yet (S41).
+
+### Next Up
+- **S38 — Admin User Management API (#99)**.

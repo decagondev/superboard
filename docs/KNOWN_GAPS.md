@@ -24,6 +24,10 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 - **The single-key `N` shortcut cannot be turned off** (it is guarded to never fire while typing, and the palette is the primary path).
 - **A drag announcement may be wrong.** The screen-reader announcement was seen to say "position 2 of 2" in a three-card list once; not yet investigated.
 
+## Access control
+
+- **Closing sign-ups still allows invitations.** When the admin closes public sign-up, a person with a valid workspace invitation for their email can still create an account, as the owner chose. Any signed-in user who can invite to a workspace can therefore bring a new person in. A stricter option (only invitations from platform admins count, or a separate "invitations may bypass" switch) is not built.
+
 ## Real-time
 
 - **Presence counts sockets.** One person with two tabs counts twice.

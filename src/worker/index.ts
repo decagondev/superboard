@@ -4,6 +4,8 @@ import { createAuth } from "./lib/auth";
 import { dbMiddleware } from "./middleware/db";
 import { authMiddleware, requireAuth } from "./middleware/auth";
 import { healthRoutes } from "./modules/health/health.routes";
+import { configRoutes } from "./modules/config/config.routes";
+import { adminRoutes } from "./modules/admin/admin.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 import { boardsRoutes } from "./modules/boards/boards.routes";
 import { labelsRoutes } from "./modules/labels/labels.routes";
@@ -26,6 +28,8 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
 const apiRoutes = app
   .basePath("/api")
   .route("/health", healthRoutes)
+  .route("/config", configRoutes)
+  .route("/admin", adminRoutes)
   .get("/me", requireAuth, (c) => {
     return c.json({ user: c.get("user")! });
   })

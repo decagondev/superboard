@@ -1,18 +1,30 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth";
 import { signInSchema, signUpSchema } from "@shared/validators/auth";
+import { useConfig } from "./useConfig";
 
 export function AuthScreen() {
   const fieldId = useId();
   const nameId = `${fieldId}-name`;
   const emailId = `${fieldId}-email`;
   const passwordId = `${fieldId}-password`;
+  const { data: config, refetch: refetchConfig } = useConfig();
+  // Unknown (still loading, or the request failed) counts as open: the server is the real gate.
+  const signupOpen = config?.signupEnabled !== false;
+  // When sign-ups are closed, someone holding a workspace invitation can still reach the form.
+  const [haveInvite, setHaveInvite] = useState(false);
+  const canSignUp = signupOpen || haveInvite;
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // If the admin closes sign-ups while this screen is open, leave the sign-up form.
+  useEffect(() => {
+    if (mode === "signup" && !canSignUp) setMode("signin");
+  }, [mode, canSignUp]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -33,6 +45,10 @@ export function AuthScreen() {
       setSubmitting(false);
       if (res.error) {
         setError(res.error.message ?? "Could not create account");
+        if ((res.error as { code?: string }).code === "SIGNUP_CLOSED") {
+          setHaveInvite(false);
+          void refetchConfig();
+        }
       }
       return;
     }
@@ -70,6 +86,7 @@ export function AuthScreen() {
         >
           Sign In
         </button>
+        {canSignUp && (
         <button
           type="button"
           onClick={() => {
@@ -84,6 +101,7 @@ export function AuthScreen() {
         >
           Create Account
         </button>
+        )}
       </div>
 
       <h2 className="text-lg font-semibold text-slate-100">
@@ -94,6 +112,39 @@ export function AuthScreen() {
           ? "Sign in to access your workspaces and boards."
           : "Get started with a personal workspace in seconds."}
       </p>
+
+      {!signupOpen && mode === "signin" && (
+        <p className="mt-3 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300" data-testid="signups-closed">
+          Sign-ups are closed.{" "}
+          <button
+            type="button"
+            className="font-medium text-sky-400 underline underline-offset-2 hover:text-sky-300"
+            onClick={() => {
+              setHaveInvite(true);
+              setMode("signup");
+              setError(null);
+            }}
+          >
+            I have an invitation
+          </button>
+        </p>
+      )}
+      {!signupOpen && mode === "signup" && (
+        <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" data-testid="invite-only">
+          Sign-ups are closed. You can only create an account with the email address your workspace invitation was sent to.{" "}
+          <button
+            type="button"
+            className="font-medium text-sky-300 underline underline-offset-2"
+            onClick={() => {
+              setHaveInvite(false);
+              setMode("signin");
+              setError(null);
+            }}
+          >
+            Back to sign in
+          </button>
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {mode === "signup" && (

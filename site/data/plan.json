@@ -471,7 +471,7 @@
       "kind": "slice",
       "number": 97,
       "title": "Platform Roles & Admin Bootstrap",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/97",
       "size": "M",
       "priority": "p0"
@@ -481,7 +481,7 @@
       "kind": "slice",
       "number": 98,
       "title": "App Settings & Sign-Up Gate",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/98",
       "size": "M",
       "priority": "p0"

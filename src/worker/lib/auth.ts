@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { nanoid } from "nanoid";
 import * as schema from "../db/schema";
+import { SIGNUP_CLOSED_MESSAGE, isSignupAllowed } from "./signup-gate";
 import type { Bindings } from "../types";
 
 /**
@@ -34,6 +35,18 @@ export function createAuth(
     basePath: "/api/auth",
     emailAndPassword: {
       enabled: true,
+    },
+    hooks: {
+      // The sign-up gate: when the admin has closed sign-ups, only an email with a valid workspace
+      // invitation may create an account. It runs before anything is written.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const body = ctx.body as { email?: unknown } | undefined;
+        const email = typeof body?.email === "string" ? body.email : "";
+        if (!(await isSignupAllowed(db, email))) {
+          throw new APIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE, code: "SIGNUP_CLOSED" });
+        }
+      }),
     },
     user: {
       additionalFields: {
