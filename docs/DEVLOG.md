@@ -227,3 +227,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S11 — Column Reordering via Drag-and-Drop (#19)**.
+
+---
+
+## Entry #012 — S11: Column Reordering via Drag-and-Drop (#19)
+**Slice(s):** `S11` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Added `PATCH /api/lists/:listId/move` (`prevPosition` / `nextPosition` in, server-computed `position` and `rebalanceRequired` out) with a `moveListSchema` that enforces finite, ordered bounds, guarded by `getListForMember`.
+- Added `src/shared/utils/reorder.ts` (`computeReorder` / `applyReorder`), a generic single-collection drop calculator shared by the client and tests.
+- Extracted the optimistic cache pattern into `src/client/lib/optimistic.ts` (`optimisticMutationOptions`). `optimisticTaskOptions` and the new `optimisticListOptions` are thin wrappers, so tasks and lists share one snapshot / rollback / toast / invalidate path.
+- `ListColumn` is now a horizontal sortable (`col:` ids, grip handle as the activator so click-to-rename and card drags are unaffected). `BoardView` uses a custom collision detector: list drags only collide with columns (`closestCenter`), card drags ignore columns (`closestCorners`). Added `useMoveList` and a list drag overlay.
+- `useLists` now returns a typed, mapped `ListItem[]` cache and the board sorts by `position` at render time, so optimistic reorders show immediately.
+- Added 11 tests: `computeReorder` unit tests, API move persistence, validation and rebalance flag, a cross-tenant move regression, and optimistic apply and rollback+toast for lists.
+
+### Key Decisions & Trade-offs
+- Used a drag handle for columns rather than the whole column, because the column body holds draggable cards and editable text.
+- Same verification gap as S10: the pointer and keyboard interaction has not been exercised in a real browser. Pure logic, API and rollback paths are covered.
+
+### Next Up
+- **S12 — Fractional Index Rebalancing Safeguard (#20)**.

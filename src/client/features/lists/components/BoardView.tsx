@@ -1,8 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
-import { useCreateList, useDeleteList, useLists, useRenameList } from "../hooks/useLists";
 import {
+  useCreateList,
+  useDeleteList,
+  useLists,
+  useMoveList,
+  useRenameList,
+} from "../hooks/useLists";
+import {
+  closestCenter,
   closestCorners,
+  type CollisionDetection,
   DndContext,
   DragOverlay,
   KeyboardSensor,
@@ -12,9 +20,14 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import {
+  horizontalListSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
 import { sortByPosition } from "@shared/utils/fractional-index";
-import { ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
+import { computeReorder } from "@shared/utils/reorder";
+import { COLUMN_PREFIX, ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
 import { computeMove } from "@/features/tasks/lib/move";
 import {
@@ -43,24 +56,59 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const toggleTask = useToggleTask(boardId);
   const deleteTask = useDeleteTask(boardId);
   const moveTask = useMoveTask(boardId);
+  const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [activeListId, setActiveListId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   const [title, setTitle] = useState("");
 
-  const lists = data?.lists ?? [];
+  const lists = sortByPosition(data?.lists ?? []);
   const allTasks = tasksData?.tasks ?? [];
 
+  // Lists only collide with other columns; cards only with cards and list drop zones.
+  const collisionDetection: CollisionDetection = (args) => {
+    const isListDrag = args.active.data.current?.type === "list";
+    const droppableContainers = args.droppableContainers.filter((c) =>
+      isListDrag
+        ? String(c.id).startsWith(COLUMN_PREFIX)
+        : !String(c.id).startsWith(COLUMN_PREFIX)
+    );
+    return (isListDrag ? closestCenter : closestCorners)({ ...args, droppableContainers });
+  };
+
   function handleDragStart(event: DragStartEvent) {
-    setActiveTaskId(String(event.active.id));
+    if (event.active.data.current?.type === "list") {
+      setActiveListId(String(event.active.id).slice(COLUMN_PREFIX.length));
+    } else {
+      setActiveTaskId(String(event.active.id));
+    }
   }
 
   function handleDragEnd(event: DragEndEvent) {
     setActiveTaskId(null);
+    setActiveListId(null);
     const { active, over } = event;
     if (!over) return;
+
+    if (active.data.current?.type === "list") {
+      const overId = String(over.id);
+      if (!overId.startsWith(COLUMN_PREFIX)) return;
+      const activeRect = active.rect.current.translated;
+      const placeAfter = Boolean(
+        activeRect && activeRect.left > over.rect.left + over.rect.width / 2
+      );
+      const move = computeReorder(
+        lists,
+        String(active.id).slice(COLUMN_PREFIX.length),
+        overId.slice(COLUMN_PREFIX.length),
+        placeAfter
+      );
+      if (move) moveList.mutate(move);
+      return;
+    }
 
     const overId = String(over.id);
     let targetListId: string;
@@ -111,12 +159,19 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
-          onDragCancel={() => setActiveTaskId(null)}
+          onDragCancel={() => {
+            setActiveTaskId(null);
+            setActiveListId(null);
+          }}
         >
         <div className="flex items-start gap-4 overflow-x-auto pb-4">
+          <SortableContext
+            items={lists.map((l) => `${COLUMN_PREFIX}${l.id}`)}
+            strategy={horizontalListSortingStrategy}
+          >
           {lists.map((list) => (
             <ListColumn
               key={list.id}
@@ -133,6 +188,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
               onDeleteTask={(t) => deleteTask.mutate(t.id)}
             />
           ))}
+          </SortableContext>
 
           <form
             onSubmit={handleAdd}
@@ -162,7 +218,11 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
           </form>
         </div>
         <DragOverlay>
-          {activeTaskId ? (
+          {activeListId ? (
+            <div className="w-72 rounded-xl border border-sky-500/60 bg-slate-900 p-3 text-sm font-semibold text-slate-100 shadow-xl">
+              {lists.find((l) => l.id === activeListId)?.title}
+            </div>
+          ) : activeTaskId ? (
             (() => {
               const t = allTasks.find((x) => x.id === activeTaskId);
               return t ? <TaskCardOverlay task={t} /> : null;

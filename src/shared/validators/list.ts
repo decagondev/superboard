@@ -16,3 +16,16 @@ export const updateListSchema = z
   .refine((v) => Object.keys(v).length > 0, {
     message: "At least one field is required",
   });
+
+export const moveListSchema = z
+  .object({
+    prevPosition: z.number().finite().nullable().optional(),
+    nextPosition: z.number().finite().nullable().optional(),
+  })
+  .refine(
+    (v) =>
+      v.prevPosition == null ||
+      v.nextPosition == null ||
+      v.prevPosition <= v.nextPosition,
+    { message: "prevPosition cannot exceed nextPosition", path: ["prevPosition"] }
+  );

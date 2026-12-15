@@ -1,12 +1,18 @@
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Trash2 } from "lucide-react";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripHorizontal, Trash2 } from "lucide-react";
 import { EditableListTitle } from "./EditableListTitle";
 import { TaskCard } from "@/features/tasks/components/TaskCard";
 import { TaskComposer } from "@/features/tasks/components/TaskComposer";
 import type { TaskItem } from "@/features/tasks/hooks/useTasks";
 
 export const LIST_DROP_PREFIX = "list:";
+export const COLUMN_PREFIX = "col:";
 
 type Props = {
   list: { id: string; title: string };
@@ -29,17 +35,36 @@ export function ListColumn({
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
+    data: { type: "task-drop", listId: list.id },
+  });
+  const sortable = useSortable({
+    id: `${COLUMN_PREFIX}${list.id}`,
     data: { type: "list", listId: list.id },
   });
 
   return (
     <div
+      ref={sortable.setNodeRef}
       data-testid="list-column"
+      style={{
+        transform: CSS.Transform.toString(sortable.transform),
+        transition: sortable.transition,
+      }}
       className={`w-72 shrink-0 rounded-xl border bg-slate-900/70 p-3 ${
         isOver ? "border-sky-500/60" : "border-slate-800"
-      }`}
+      } ${sortable.isDragging ? "opacity-40" : ""}`}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          ref={sortable.setActivatorNodeRef}
+          aria-label={`Reorder list ${list.title}`}
+          className="cursor-grab touch-none rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-slate-200"
+          {...sortable.attributes}
+          {...sortable.listeners}
+        >
+          <GripHorizontal className="h-4 w-4" />
+        </button>
         <EditableListTitle title={list.title} onSave={onRename} />
         <button
           type="button"
