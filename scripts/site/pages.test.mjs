@@ -2,7 +2,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
 import { buildSite } from "./build.mjs";
 import { parseDevlog } from "./devlog.mjs";
@@ -10,6 +10,9 @@ import { buildPlanPages, buildPlanSnapshot, joinPlan } from "./plan.mjs";
 import { AREAS, areaOf, gateSteps, smokeScripts, summariseByArea } from "./quality.mjs";
 import { pngSize } from "./gallery.mjs";
 import { summariseVitestJson } from "./snapshot.mjs";
+
+// These tests build the whole site and run axe over every page; shared CI runners are slower than a laptop.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const ROOT = resolve(__dirname, "../..");
 const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
@@ -86,6 +89,10 @@ describe("plan pages", () => {
     expect(on).toMatch(/<a href="https:\/\/github\.com\/[^"]+\/issues\/\d+" rel="noopener noreferrer">#\d+<\/a>/);
     expect(off).not.toMatch(/github\.com\/[^"]+\/issues/);
     expect(off).toMatch(/<span>#\d+<\/span>/);
+  });
+  it("links the Projects board only when asked (the project is private)", () => {
+    expect(buildPlanPages({ ...opts }).pages[0].body).not.toMatch(/github\.com\/users\/[^"]+\/projects/);
+    expect(buildPlanPages({ ...opts, linkBoard: true }).pages[0].body).toMatch(/href="https:\/\/github\.com\/users\/[^"]+\/projects\/\d+"/);
   });
   it("progress bars expose their value to assistive tech", () => {
     const html = buildPlanPages(opts).pages[0].body;

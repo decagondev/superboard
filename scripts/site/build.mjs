@@ -25,7 +25,7 @@ export function buildSite({ root = ROOT, outDir = resolve(root, "site-dist"), da
   const quality = existsSync(qualityFile) ? JSON.parse(readFileSync(qualityFile, "utf8")) : null;
   const planFile = resolve(root, "site/data/plan.json");
   const plan = existsSync(planFile) ? JSON.parse(readFileSync(planFile, "utf8")) : null;
-  const pages = buildPages({ root, quality, plan, linkIssues: process.env.SITE_LINK_ISSUES !== "0" });
+  const pages = buildPages({ root, quality, plan, linkIssues: process.env.SITE_LINK_ISSUES !== "0", linkBoard: process.env.SITE_LINK_BOARD === "1" });
   const nav = pages
     .filter((p) => p.nav)
     .sort((a, b) => a.nav.order - b.nav.order)

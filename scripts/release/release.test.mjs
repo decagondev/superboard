@@ -65,6 +65,11 @@ describe("the changelog", () => {
     expect(released).not.toMatch(/^- \*\*S34 /m);
     expect(released).toMatch(/^- \*\*S33 /m);
   });
+  it("files a bug found after the release (no slice) under Unreleased", () => {
+    const unreleased = gen().split("## [Unreleased]")[1].split("## [0.1.0]")[0];
+    expect(unreleased).toContain("**BUG-020**");
+    expect(gen().split("## [0.1.0]")[1]).not.toContain("**BUG-020**");
+  });
   it("splits several releases by the slice each one runs through, newest first", () => {
     const two = [{ version: "0.0.1", date: "2026-01-01", through: "S12" }, { version: "0.1.0", date: "2026-02-02", through: "S34" }];
     const o = gen({ releases: two });

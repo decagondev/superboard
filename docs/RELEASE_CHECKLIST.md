@@ -29,7 +29,7 @@ How a Superboard release is cut. The first release, v0.1.0, followed this list.
 
 - [ ] Mark the release ticket Done on the board.
 - [ ] Add a DEVLOG entry if anything about the release process surprised you, and fix this checklist.
-- [ ] Do **not** publish the project site as part of a release unless the owner has said so explicitly (the site shows devlog content from a private repository). If it has been published, add its address to the README and the release notes (`gh release edit`).
+- [ ] Do **not** publish the project site as part of a release unless the owner has said so explicitly (putting it online under the owner's Cloudflare account is the owner's call). If it has been published, add its address to the README and the release notes (`gh release edit`).
 
 ## If something is wrong after tagging
 

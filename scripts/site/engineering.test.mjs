@@ -2,12 +2,15 @@
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { buildSite } from "./build.mjs";
 import { parseRegisters } from "./devlog.mjs";
 import { parseAdr, readAdrs } from "./engineering.mjs";
 import { buildLinkRegistry, makeLinkResolver } from "./links.mjs";
 import { renderMarkdown } from "./markdown.mjs";
+
+// These tests build the whole site and run axe over every page; shared CI runners are slower than a laptop.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const ROOT = resolve(__dirname, "../..");
 const read = (p) => readFileSync(resolve(ROOT, p), "utf8");

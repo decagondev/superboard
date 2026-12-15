@@ -830,3 +830,29 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - Epic E10 and Wave 4 are complete. Decisions for the owner: whether and when to publish the site, whether to make the repository public, and whether to delete the old `gravity` repository.
+
+---
+
+## Entry #037 — Post-release: Public Repository and a CI Timeout Fix (#86)
+**Slice(s):** Post-S35 (maintenance) | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- The site test files allow 60 seconds per test and hook, which fixes the CI failure described below (BUG-020).
+- The plan pages' link to the GitHub Projects board is now its own switch (`SITE_LINK_BOARD=1`), off by default, because the Project (unlike the repository) is still private; issue links stay on, since the repository is public. The deploy command and the site workflow no longer force issue links off.
+- Docs updated to match: the known gaps (the site is unpublished; the board is private), `docs/SITE.md`, the release checklist and ADR-0003 no longer describe the repository as private.
+- The changelog tooling files a bug with no slice (BUG-020 was found after the release) under Unreleased, with a test.
+
+### What Happened
+- S35 was merged while GitHub Actions was blocked by the account's billing limit (private repositories consume paid minutes), so its CI run never started. The same checks had passed locally, but that is not the same as CI passing, and it is recorded here as a gap.
+- The owner decided to **make the repository public**, which makes Actions free. Before changing visibility the full pushed history and the working tree were scanned for secrets (tokens, keys, `.env` and `.dev.vars` files, personal paths): nothing was found. The only identity in the commit history is the owner's own, and commit author details become public with the repository.
+- With Actions running again, the re-run of CI on `main` **failed**: the all-pages axe test timed out at Vitest's default 5 seconds on a shared runner (BUG-020). The site test files now allow 60 seconds.
+
+### Process slip
+- This fix was first pushed **without a ticket**: no issue, no board card, and its commit carried the closed S35 ticket's number. The owner spotted it. Issue #86 was created and put on the board, the commit and PR were corrected, and the rule is now explicit: **every change, including a small fix, gets an issue, a board card and a `Closes #N` PR.**
+
+### Key Decisions & Trade-offs
+- Merging S35 on a local gate was a deliberate, disclosed exception, and it did hide a real failure for a few minutes. If CI cannot run, the honest options are to wait or to say clearly that it did not run; this time both happened.
+- The site is still **not published**. Making the repository public removes the original reason for the gate (private content), but the deploy still needs the owner's Cloudflare credentials and a decision to switch on. `docs/SITE.md` and the known gaps are updated.
+
+### Next Up
+- Decide whether to publish the site; then link it from the README and the release.

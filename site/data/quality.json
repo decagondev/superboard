@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-15",
   "files": 60,
-  "total": 480,
-  "passed": 480,
+  "total": 482,
+  "passed": 482,
   "failed": 0,
   "areas": [
     {
@@ -38,12 +38,12 @@
     {
       "name": "Project site",
       "files": 6,
-      "tests": 117
+      "tests": 118
     },
     {
       "name": "Other",
       "files": 1,
-      "tests": 18
+      "tests": 19
     }
   ]
 }

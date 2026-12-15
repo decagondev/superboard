@@ -1,9 +1,8 @@
 name: Site
 
 # Publishes the project site (a static-assets Worker) when main changes.
-# OFF by default: the site shows devlog content from a private repository, so it only deploys
-# once the owner has approved publishing and set the repository variable SITE_DEPLOY_ENABLED to "true",
-# plus the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# OFF by default: it only deploys once the owner has approved publishing and set the repository
+# variable SITE_DEPLOY_ENABLED to "true", plus the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 on:
   push:
     branches: [main]
@@ -25,8 +24,6 @@ jobs:
         run: pnpm install --frozen-lockfile || pnpm install
       - name: Build site
         run: pnpm site:build
-        env:
-          SITE_LINK_ISSUES: "0"
       - name: Deploy site
         run: pnpm exec wrangler deploy -c wrangler.site.jsonc
         env:

@@ -3,11 +3,14 @@ import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { buildSite } from "./build.mjs";
 import { THEME_BOOT } from "./layout.mjs";
 import { buildHeadersFile, contentSecurityPolicy, headersFor, parseHeaders, sha256Source } from "./headers.mjs";
 import { APPROVAL_FLAG, checkApproval } from "./deploy.mjs";
+
+// A public build plus a real deploy-script run: allow for slower CI runners.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const ROOT = resolve(__dirname, "../..");
 const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
@@ -46,7 +49,7 @@ describe("the published site's Content-Security-Policy", () => {
   });
 });
 
-describe("a public build", () => {
+describe("a build with issue links switched off", () => {
   let out;
   beforeAll(() => {
     out = mkdtempSync(join(tmpdir(), "superboard-public-"));
@@ -81,7 +84,7 @@ describe("a public build", () => {
     }
   });
 
-  it("links to no GitHub pages (the repository is private), but still names the issues", () => {
+  it("can be built with no GitHub links at all, but still names the issues", () => {
     for (const f of pages()) expect(readFileSync(f, "utf8"), f).not.toMatch(/href="https:\/\/github\.com/);
     expect(readFileSync(join(out, "plan/wave-3/index.html"), "utf8")).toMatch(/<span>#27<\/span>/);
   });
@@ -119,11 +122,11 @@ describe("the site workflow", () => {
     expect(wf).not.toContain("pull_request");
     expect(wf).toContain("if: ${{ vars.SITE_DEPLOY_ENABLED == 'true' }}");
   });
-  it("takes credentials from secrets and builds without links into the private repo", () => {
+  it("takes credentials from secrets and does not link the private Projects board", () => {
     expect(wf).toContain("${{ secrets.CLOUDFLARE_API_TOKEN }}");
     expect(wf).toContain("${{ secrets.CLOUDFLARE_ACCOUNT_ID }}");
     expect(wf).not.toMatch(/CLOUDFLARE_API_TOKEN:\s*[A-Za-z0-9_-]{20,}/);
-    expect(wf).toContain('SITE_LINK_ISSUES: "0"');
+    expect(wf).not.toContain("SITE_LINK_BOARD");
   });
   it("the PR workflow builds the site but never deploys", () => {
     const ci = read(".github/workflows/ci.yml");
