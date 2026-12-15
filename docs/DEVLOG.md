@@ -1032,3 +1032,31 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S38 — Admin User Management API (#99)**.
+
+---
+
+## Entry #045 — S38: Admin User Management API (#99)
+**Slice(s):** `S38` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **`/api/admin/users`**, all behind the group's `requireSiteAdmin`: a paginated list with search (name or email, case-insensitive, `%` and `_` treated literally), role and status filters and each user's workspace count; create (name, email, role, initial password hashed with Better Auth's own hasher so the person can sign in immediately, with a personal workspace like a sign-up, and **not subject to the sign-up gate**); edit name, email (unique, normalised) and role; disable and enable; reset password; an **impact preview**; and delete.
+- **Safety rules, enforced where they cannot be skipped.** You cannot delete, demote or disable yourself. The last enabled administrator can never be removed, and that check is part of the SQL of the change itself (a conditional `UPDATE` or `DELETE`), so two admins acting at the same moment cannot leave the app with none. Delete requires repeating the account's email. Passwords and hashes are never returned, logged or audited, and admin routes select an explicit column list rather than whole user rows.
+- **Delete is honest about its cost.** The preview lists the workspaces the user owns (with other members, boards and tasks in each), the workspaces they merely belong to, tasks assigned to them, comments and uploads. Deleting cascades to their workspaces and everything in them; stored files are collected before the rows go and purged afterwards on either storage backend. Disabling and password resets revoke the user's sessions.
+- **`/api/admin/audit`**: an append-only log of create, edit (with exactly what changed), disable, enable, password reset, delete (with what was deleted) and settings changes. It stores ids plus email snapshots and has no foreign keys, so the history survives deleting either user. There is no route to edit or delete an entry. Settings changes from S37 are now logged too, and a no-op change writes nothing.
+- `personalWorkspaceStatements` shared by sign-up and admin create, so both give a new account the same workspace.
+
+### Tests Added (24)
+- **24 API tests** against the real SQL engine: a **route-table test** that every `/api/admin/*` route registered on the app (found automatically, so routes added later are covered) answers 401 to anonymous callers and 403 to normal users; the list (columns, no secrets, search and escaping, filters, paging, limits); create (sign-in works, workspace, audit without the password, bypasses closed sign-ups, duplicates in any case, validation, non-admin); edit (changes recorded exactly, no-op writes nothing, validation, self role change refused, one admin demoting another); disable and enable (sessions revoked by the call itself, sign-in refused and restored, idempotent, self refused); password reset (works, old one retired, signed out everywhere, no password in the audit, a user without a password account gets one); impact and delete (preview counts, email confirmation, self refused, the full cascade, files purged, other people's data untouched, assigned task unassigned); the audit log; and the last-admin guard including the simultaneous-demotion case and the fact that a disabled admin does not count.
+- **Mutation-checked, 11 ways, all caught:** self-delete, self-disable and self-role guards; the email confirmation; the last-admin condition; the file purge; session revocation on reset and on disable; the group guard; duplicate emails; LIKE escaping; the delete audit entry. One was **missed at first**: the S36 middleware also deletes a disabled user's sessions on their next request, so a test that made a request before counting could not tell whether the disable itself revoked them; it now counts immediately after the call.
+
+### Bugs Found & Fixed
+- Found by the first test run, before merge: Drizzle renders a column interpolated into a raw `sql` template unqualified (`"id"`) in a single-table select, which is **ambiguous inside a correlated subquery over joined tables** and failed the impact query. The outer columns are now spelled out. Worth knowing for the next raw subquery.
+
+### Key Decisions & Trade-offs
+- The last-admin guard is in SQL rather than in a check-then-act in the route, accepting slightly unusual queries for correctness under concurrency.
+- Self-protection makes the last-admin guard unreachable from the routes (an acting admin is always another admin), so it is tested directly at the library level, including the race it exists for.
+- No "transfer workspace ownership" step: deleting an owner deletes the workspace. The preview and the email confirmation are the safeguards (recorded in the known gaps).
+- Migration `0007` (the audit log) is not applied to the live database yet (S41).
+
+### Next Up
+- **S39 — Admin Dashboard UI (#100)**.

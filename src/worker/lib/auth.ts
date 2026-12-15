@@ -3,8 +3,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { nanoid } from "nanoid";
 import * as schema from "../db/schema";
+import { personalWorkspaceStatements } from "./personal-workspace";
 import { SIGNUP_CLOSED_MESSAGE, isSignupAllowed } from "./signup-gate";
 import type { Bindings } from "../types";
 
@@ -80,25 +80,7 @@ export function createAuth(
       user: {
         create: {
           after: async (user) => {
-            const workspaceId = nanoid();
-            const now = new Date();
-            const label = user.name?.trim()
-              ? `${user.name.trim()}'s Workspace`
-              : "Personal Workspace";
-            await db.batch([
-              db.insert(schema.workspaces).values({
-                id: workspaceId,
-                name: label,
-                ownerId: user.id,
-                createdAt: now,
-              }),
-              db.insert(schema.workspaceMembers).values({
-                workspaceId,
-                userId: user.id,
-                role: "admin",
-                joinedAt: now,
-              }),
-            ]);
+            await db.batch([...personalWorkspaceStatements(db, user)]);
           },
         },
       },

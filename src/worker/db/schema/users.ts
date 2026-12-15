@@ -121,3 +121,21 @@ export const appSettings = sqliteTable("app_settings", {
   /** The admin who last changed it (kept even if that user is later deleted). */
   updatedBy: text("updated_by"),
 });
+
+/**
+ * Append-only record of what admins did (create, edit, disable, delete, reset password, settings).
+ * Nothing in the app updates or deletes these rows. Actor and target are stored as plain ids plus
+ * an email snapshot, not foreign keys, so the history survives the deletion of either user.
+ */
+export const adminAuditLog = sqliteTable("admin_audit_log", {
+  id: text("id").primaryKey(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  actorId: text("actor_id").notNull(),
+  actorEmail: text("actor_email").notNull(),
+  /** e.g. user.create, user.update, user.disable, user.enable, user.password_reset, user.delete, settings.update */
+  action: text("action").notNull(),
+  targetId: text("target_id"),
+  targetEmail: text("target_email"),
+  /** JSON: what changed (never a password or hash). */
+  details: text("details"),
+});
