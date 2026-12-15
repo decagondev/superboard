@@ -10,7 +10,7 @@ How a Superboard release is cut. The first release, v0.1.0, followed this list.
 
 ## Prepare (on a `slice/` or `release/` branch)
 
-- [ ] Set `version` in `package.json` (Semantic Versioning: 0.x while the product is still settling).
+- [ ] Set `version` in `package.json` (Semantic Versioning: 0.x while the product is still settling) and add the release to `scripts/release/releases.json` (`version`, `date`, `through`: the last slice it includes). Slices after `through` stay under Unreleased, so a finished slice can never be back-dated into an older release.
 - [ ] `pnpm site:snapshot` to refresh the test count and the board snapshot the site shows.
 - [ ] `pnpm changelog` to regenerate `CHANGELOG.md`. It is built from the devlog, the plan and the bug register; never edit it by hand. The release date is fixed the first time a version is written.
 - [ ] `pnpm eval:gate` passes (typecheck, full test suite, production build), and so do `pnpm changelog:check`, `pnpm tour:check` and `pnpm site:audit`.
@@ -29,7 +29,7 @@ How a Superboard release is cut. The first release, v0.1.0, followed this list.
 
 - [ ] Mark the release ticket Done on the board.
 - [ ] Add a DEVLOG entry if anything about the release process surprised you, and fix this checklist.
-- [ ] Do **not** publish the project site as part of a release unless the owner has said so explicitly (the site shows devlog content from a private repository).
+- [ ] Do **not** publish the project site as part of a release unless the owner has said so explicitly (the site shows devlog content from a private repository). If it has been published, add its address to the README and the release notes (`gh release edit`).
 
 ## If something is wrong after tagging
 

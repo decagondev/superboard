@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "superboard-site",
+  "compatibility_date": "2025-02-01",
+  "assets": {
+    "directory": "./site-dist",
+    "not_found_handling": "404-page"
+  }
+}

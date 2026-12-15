@@ -1,0 +1,3 @@
+{
+  "S35": "A deployment path for the project site (a static-assets Worker, a gated CI workflow, security headers and a refuse-without-approval deploy command). The site is not published; that waits for the owner's approval."
+}

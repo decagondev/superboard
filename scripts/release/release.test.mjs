@@ -10,8 +10,10 @@ const slicesJson = JSON.parse(read("scripts/github/slices.json"));
 const entries = parseDevlog(read("docs/DEVLOG.md"));
 const registerMarkdown = read("docs/BUGS_AND_MITIGATIONS.md");
 const pkg = JSON.parse(read("package.json"));
+const releases = JSON.parse(read("scripts/release/releases.json"));
+const overrides = JSON.parse(read("scripts/release/changelog-overrides.json"));
 const committed = read("CHANGELOG.md");
-const gen = (over = {}) => buildChangelog({ slicesJson, entries, registerMarkdown, version: "0.1.0", date: "2026-12-15", ...over });
+const gen = (over = {}) => buildChangelog({ slicesJson, entries, registerMarkdown, releases, overrides, ...over });
 
 describe("describeGoal", () => {
   it("turns a user story into the capability it describes", () => {
@@ -45,11 +47,41 @@ describe("the changelog", () => {
     expect(o).not.toMatch(/^- \*\*S10 /m);
     expect(o.split("### Planned")[1].split("## [0.1.0]")[0]).toContain("**S10**");
   });
-  it("is up to date with the committed CHANGELOG.md, and the version matches package.json", () => {
-    const date = /## \[0\.1\.0\] - (\d{4}-\d{2}-\d{2})/.exec(committed)?.[1];
-    expect(date).toBeTruthy();
-    expect(gen({ date })).toBe(committed);
-    expect(committed).toContain(`## [${pkg.version}]`);
+  it("is up to date with the committed CHANGELOG.md, and the version is a recorded release", () => {
+    expect(gen()).toBe(committed);
+    expect(releases.map((r) => r.version)).toContain(pkg.version);
+    expect(committed).toContain(`## [${pkg.version}] - ${releases.find((r) => r.version === pkg.version).date}`);
+  });
+  it("lets a slice's changelog line be overridden when its user story over-promises", () => {
+    expect(gen()).toMatch(/^- \*\*S35 Publish the Site\.\*\* A deployment path .*not published/m);
+    expect(gen({ overrides: {} })).toMatch(/^- \*\*S35 Publish the Site\.\*\* The site online\./m);
+  });
+  it("never back-dates a slice finished after a release into it", () => {
+    const earlier = [{ ...releases[0], through: "S33" }];
+    const o = gen({ releases: earlier });
+    const unreleased = o.split("## [Unreleased]")[1].split("## [0.1.0]")[0];
+    const released = o.split("## [0.1.0]")[1];
+    expect(unreleased).toMatch(/^- \*\*S34 /m);
+    expect(released).not.toMatch(/^- \*\*S34 /m);
+    expect(released).toMatch(/^- \*\*S33 /m);
+  });
+  it("splits several releases by the slice each one runs through, newest first", () => {
+    const two = [{ version: "0.0.1", date: "2026-01-01", through: "S12" }, { version: "0.1.0", date: "2026-02-02", through: "S34" }];
+    const o = gen({ releases: two });
+    expect(o.indexOf("## [0.1.0]")).toBeLessThan(o.indexOf("## [0.0.1]"));
+    const first = o.split("## [0.0.1]")[1].split("\n[")[0];
+    expect(first).toMatch(/^- \*\*S12 /m);
+    expect(first).not.toMatch(/^- \*\*S13 /m);
+    expect(o.split("## [0.1.0]")[1].split("## [0.0.1]")[0]).toMatch(/^- \*\*S13 /m);
+    expect(o).toContain("[0.0.1]: https://github.com/decagondev/superboard/releases/tag/v0.0.1");
+  });
+  it("files each bug under the release that contains the slice it was found in", () => {
+    const early = [{ version: "0.0.1", date: "2026-01-01", through: "S10" }, { version: "0.1.0", date: "2026-02-02", through: "S34" }];
+    const o = gen({ releases: early });
+    const oldRelease = o.split("## [0.0.1]")[1];
+    expect(oldRelease).toContain("**BUG-003**"); // found in S09
+    expect(o.split("## [0.1.0]")[1].split("## [0.0.1]")[0]).not.toContain("**BUG-003**");
+    expect(o.split("## [0.1.0]")[1].split("## [0.0.1]")[0]).toContain("**BUG-013**"); // found in S26
   });
   it("carries no attribution or tooling lines", () => {
     expect(committed).not.toMatch(/co-authored|generated with|claude|anthropic/i);
@@ -69,11 +101,18 @@ describe("release notes", () => {
     expect(notes).not.toContain("(#known-issues)"); // anchors that only exist in CHANGELOG.md
   });
   it("counts what the changelog really lists", () => {
-    const slices = (committed.match(/^- \*\*S\d+ /gm) ?? []).length;
+    const slices = (latestVersionSection(committed, pkg.version).match(/^- \*\*S\d+ /gm) ?? []).length;
     expect(notes).toContain(`**${slices} slices**`);
   });
   it("carries no attribution or tooling lines", () => {
     expect(notes).not.toMatch(/co-authored|generated with|claude|anthropic/i);
+  });
+  it("latestVersionSection returns only the requested release", () => {
+    const multi = gen({ releases: [{ version: "0.0.1", date: "2026-01-01", through: "S12" }, { version: "0.1.0", date: "2026-02-02", through: "S34" }] });
+    const section = latestVersionSection(multi, "0.1.0");
+    expect(section).toContain("## [0.1.0]");
+    expect(section).not.toContain("## [0.0.1]");
+    expect(section).not.toContain("[Unreleased]:");
   });
   it("latestVersionSection fails loudly for a version that is not in the changelog", () => {
     expect(() => latestVersionSection(committed, "9.9.9")).toThrow(/no section for 9\.9\.9/);

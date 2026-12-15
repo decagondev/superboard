@@ -17,6 +17,10 @@ Not ready to run it? **[Take the screenshot tour](docs/TOUR.md)**: 19 captures o
 
 ![Superboard kanban board](docs/screenshots/board-kanban.png)
 
+## Project site
+
+The devlog, plan, quality evidence, gallery, bug register and engineering notes are also a generated static site: `pnpm site:dev` to read it locally (see [docs/SITE.md](docs/SITE.md)). It is **not published yet**; publishing is gated on the owner's go-ahead, and this section will link to it once it is live.
+
 ## Quick Start
 
 ```bash
@@ -65,6 +69,7 @@ pnpm dev
 | `docs/RELEASE_CHECKLIST.md` | How a release is cut |
 | `docs/TESTING.md` | The testing layers and the bugs each caught |
 | `docs/KNOWN_GAPS.md` | What is unfinished or unverified, stated plainly |
+| `docs/SITE.md` | Building, auditing and (when approved) publishing the project site |
 | `docs/TOUR.md` | Illustrated screenshot tour of the whole product (generated) |
 | `docs/SCREENSHOTS.md` | How the screenshots are captured and how to add one |
 | `docs/DEVLOG.md` | Living engineering journal (updated per slice/milestone) |
