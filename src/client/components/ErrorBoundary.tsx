@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<Props, State> {
       >
         <h2 className="text-lg font-semibold">Something went wrong</h2>
         <p className="max-w-md text-sm text-slate-300">
-          This part of TaskFlow hit an unexpected error. Your data is safe; try again, or reload the page if it keeps happening.
+          This part of Superboard hit an unexpected error. Your data is safe; try again, or reload the page if it keeps happening.
         </p>
         <details className="max-w-full text-left text-xs text-slate-400">
           <summary className="cursor-pointer">Technical details</summary>

@@ -256,7 +256,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
             labels={boardLabels}
             members={members}
             filtered={filtersActive}
-            storageKey={`taskflow_list_collapsed_${boardId}`}
+            storageKey={`superboard_list_collapsed_${boardId}`}
             onOpenTask={(t) => setOpenTaskId(t.id)}
             onUpdateTask={(taskId, patch) => updateTask.mutate({ taskId, ...patch })}
             onSetLabels={(taskId, labelIds) => setTaskLabels.mutate({ taskId, labelIds })}

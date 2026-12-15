@@ -71,8 +71,8 @@ function main() {
   runStep("Production Worker + Client Build", ["build"]);
 
   const requiredArtifacts = [
-    "dist/taskflow/index.js",
-    "dist/taskflow/wrangler.json",
+    "dist/superboard/index.js",
+    "dist/superboard/wrangler.json",
     "dist/client/index.html",
   ];
   for (const rel of requiredArtifacts) {

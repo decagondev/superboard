@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const URL_EVENT = "taskflow:urlchange";
+const URL_EVENT = "superboard:urlchange";
 
 function subscribe(listener: () => void) {
   window.addEventListener("popstate", listener);

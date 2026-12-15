@@ -2,7 +2,7 @@
 
 ## 1. Architectural Style: Modular Vertical Slice Monolith on the Edge
 
-Instead of separating code purely by technical layer (`controllers/`, `services/`, `models/`), **TaskFlow** organizes both backend and frontend by **domain module** (`boards`, `lists`, `tasks`, `workspaces`, `auth`). Each feature slice owns its validation schemas, Hono routes, Drizzle queries, and React hooks/components.
+Instead of separating code purely by technical layer (`controllers/`, `services/`, `models/`), **Superboard** organizes both backend and frontend by **domain module** (`boards`, `lists`, `tasks`, `workspaces`, `auth`). Each feature slice owns its validation schemas, Hono routes, Drizzle queries, and React hooks/components.
 
 ```text
 Browser (React 19 + TanStack Query + dnd-kit)

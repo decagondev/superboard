@@ -1,4 +1,4 @@
-# TaskFlow — Modular Asana/Trello Clone (Cloudflare Workers + Hono + D1 + React)
+# Superboard — Modular Asana/Trello Clone (Cloudflare Workers + Hono + D1 + React)
 
 A full-stack, edge-native project management application built with a **Modular Vertical Slice** architecture on Cloudflare Workers, Hono RPC, Cloudflare D1 (SQLite + Drizzle ORM), and React.
 
@@ -21,7 +21,7 @@ pnpm install
 cp .dev.vars.example .dev.vars
 
 # 3. Create your Cloudflare D1 database (and paste database_id into wrangler.jsonc)
-pnpm wrangler d1 create taskflow-db
+pnpm wrangler d1 create superboard-db
 
 # 4. Generate & apply initial D1 migrations locally
 pnpm db:generate
@@ -38,7 +38,7 @@ pnpm dev
    git init
    git add .
    git commit -m "chore: initial project scaffolding and planning docs"
-   gh repo create taskflow --private --source=. --remote=origin --push
+   gh repo create superboard --private --source=. --remote=origin --push
    ```
 2. Run the GitHub bootstrap script to create all **Labels**, **Wave Milestones**, **8 Epic Issues**, and **24 Slice Tickets**:
    ```bash

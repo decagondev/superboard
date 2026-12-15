@@ -18,7 +18,7 @@ type Props = {
 };
 
 /** Dispatched by the header button so mouse users can open the palette too. */
-export const OPEN_PALETTE_EVENT = "taskflow:open-palette";
+export const OPEN_PALETTE_EVENT = "superboard:open-palette";
 
 const COMPOSER_SELECTOR = 'input[aria-label="New card title"]';
 const MODAL_SELECTOR = '[role="dialog"][aria-modal="true"]';
