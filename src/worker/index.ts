@@ -6,6 +6,7 @@ import { authMiddleware, requireAuth } from "./middleware/auth";
 import { healthRoutes } from "./modules/health/health.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 import { boardsRoutes } from "./modules/boards/boards.routes";
+import { listsRoutes } from "./modules/lists/lists.routes";
 import { tasksRoutes } from "./modules/tasks/tasks.routes";
 import type { AppEnv } from "./types";
 
@@ -27,6 +28,7 @@ const apiRoutes = app
   })
   .route("/workspaces", workspacesRoutes)
   .route("/boards", boardsRoutes)
+  .route("/lists", listsRoutes)
   .route("/tasks", tasksRoutes);
 
 export type AppType = typeof apiRoutes;

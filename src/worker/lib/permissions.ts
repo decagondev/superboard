@@ -57,3 +57,26 @@ export async function getBoardForMember(
 
   return { status: "ok" as const, board, membership };
 }
+
+export async function getListForMember(
+  db: DrizzleD1Database<typeof schema>,
+  listId: string,
+  userId: string
+) {
+  const [list] = await db
+    .select()
+    .from(schema.lists)
+    .where(eq(schema.lists.id, listId))
+    .limit(1);
+
+  if (!list) {
+    return { status: "not_found" as const };
+  }
+
+  const access = await getBoardForMember(db, list.boardId, userId);
+  if (access.status !== "ok") {
+    return { status: access.status === "not_found" ? ("not_found" as const) : ("forbidden" as const) };
+  }
+
+  return { status: "ok" as const, list, board: access.board, membership: access.membership };
+}

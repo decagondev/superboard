@@ -161,3 +161,22 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S08 — Lists CRUD (#16)**.
+
+---
+
+## Entry #009 — S08: List CRUD & Inline Column Renaming (#16)
+**Slice(s):** `S08` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Added `src/worker/modules/lists/lists.routes.ts`: `GET /api/lists?boardId=`, `POST`, `PATCH /:listId` (title and/or position) and `DELETE /:listId`, ordered by fractional `position` with an `id` tie-break. New lists are appended with `getPositionBetween(lastPosition, null)`, so the shared S03 utility is the single source of position maths.
+- Added `getListForMember` to `permissions.ts` (list → board → workspace membership) so lists follow the same RISK-06 guard as boards.
+- Added `createListSchema` / `updateListSchema` validators, `useLists` hooks, `EditableListTitle` (click to rename, saves on blur or Enter, Escape cancels, empty or unchanged is a no-op), `BoardView` (columns, empty-board prompt, add list) and board navigation from the dashboard to the board view in `App.tsx`.
+- Added 5 tests (validators, ordering/rename/delete smoke, validation errors, cross-tenant regression, member access and board-delete cascade).
+
+### Key Decisions & Trade-offs
+- The ticket's user story says "archive" but its acceptance criteria say `DELETE`. Implemented `DELETE` (hard delete, cascading to the list's tasks). A soft-archive flag needs a schema change and is deferred.
+- `PATCH` accepts a raw `position` so S10/S12 drag-and-drop and rebalancing can reuse it. Rebalancing is not applied here.
+- Any workspace member can manage lists, matching the board permissions from S07.
+
+### Next Up
+- **S09 — Task creation & card rendering (#17)**.
