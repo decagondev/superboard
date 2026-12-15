@@ -1,0 +1,23 @@
+{
+  "today": "2026-12-14",
+  "shots": [
+    {
+      "id": "sign-in",
+      "file": "docs/screenshots/sign-in.png",
+      "title": "Sign in",
+      "caption": "The sign-in screen. Superboard uses email and password sessions; new users can switch to Create Account.",
+      "slice": "S04",
+      "viewport": "laptop",
+      "theme": "dark"
+    },
+    {
+      "id": "workspace-dashboard",
+      "file": "docs/screenshots/workspace-dashboard.png",
+      "title": "Workspace dashboard",
+      "caption": "A workspace with its members, invite form and board cards. Starred boards are pinned in the sidebar.",
+      "slice": "S07",
+      "viewport": "desktop",
+      "theme": "dark"
+    }
+  ]
+}

@@ -29,7 +29,9 @@ const call = (cookie) => async (path, method = "GET", body) => {
   return json;
 };
 
-const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+// SEED_TODAY=YYYY-MM-DD anchors all relative due dates, so screenshots are repeatable.
+const anchor = process.env.SEED_TODAY ? new Date(`${process.env.SEED_TODAY}T12:00:00Z`).getTime() : Date.now();
+const day = (offset) => new Date(anchor + offset * 86400000).toISOString().slice(0, 10);
 
 const ada = call(await session("Ada Lovelace", "ada@example.com"));
 const graceCookie = await session("Grace Hopper", "grace@example.com");

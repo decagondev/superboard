@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { publishEvents } from "../../lib/realtime";
 import { nanoid } from "nanoid";
 import {
@@ -46,7 +46,7 @@ export const workspacesRoutes = new Hono<AppEnv>()
         eq(workspaceMembers.workspaceId, workspaces.id)
       )
       .where(eq(workspaceMembers.userId, userId))
-      .orderBy(asc(workspaces.createdAt));
+      .orderBy(asc(workspaces.createdAt), sql`${workspaces}.rowid`);
 
     return c.json({ workspaces: rows });
   })
@@ -109,7 +109,7 @@ export const workspacesRoutes = new Hono<AppEnv>()
           gt(workspaceInvites.expiresAt, new Date())
         )
       )
-      .orderBy(desc(workspaceInvites.createdAt));
+      .orderBy(desc(workspaceInvites.createdAt), sql`${workspaceInvites}.rowid desc`);
 
     return c.json({ invites: rows });
   })
@@ -258,7 +258,7 @@ export const workspacesRoutes = new Hono<AppEnv>()
       .from(workspaceMembers)
       .innerJoin(users, eq(users.id, workspaceMembers.userId))
       .where(eq(workspaceMembers.workspaceId, workspaceId))
-      .orderBy(asc(workspaceMembers.joinedAt));
+      .orderBy(asc(workspaceMembers.joinedAt), sql`${workspaceMembers}.rowid`);
 
     const invites =
       membership.role === "admin"
@@ -278,7 +278,7 @@ export const workspacesRoutes = new Hono<AppEnv>()
                 isNull(workspaceInvites.acceptedAt)
               )
             )
-            .orderBy(desc(workspaceInvites.createdAt))
+            .orderBy(desc(workspaceInvites.createdAt), sql`${workspaceInvites}.rowid desc`)
         : [];
 
     return c.json({
