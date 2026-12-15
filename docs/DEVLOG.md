@@ -79,3 +79,15 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S03 — Shared Fractional Indexing Utility & Unit Tests (#11)**.
+
+---
+
+## Entry #004 — S03: Shared Fractional Indexing Utility & Unit Tests (#11)
+**Slice(s):** `S03` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Hardened `src/shared/utils/fractional-index.ts` with finite-number and bound-order validation, zero/negative prepend safety, and deterministic `sortByPosition` tie-breaking.
+- Expanded `src/shared/utils/fractional-index.test.ts` to 14 unit and regression tests covering start/middle/end insertions, repeated midpoint and head-prepend exhaustion, `needsRebalance` thresholds, and order-preserving rebalance cycles.
+
+### Next Up
+- **S04 — Better Auth + D1 Session Middleware & Auth UI (#12)**.
