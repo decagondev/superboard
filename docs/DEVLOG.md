@@ -723,4 +723,34 @@ A chronological engineering journal recording decisions, progress, surprises, an
 - Bugs are a table with a disclosure for cause and fix rather than eight columns of long prose, so the table stays readable and still scans like a register.
 
 ### Next Up
-- **S32 — Home, Plan, Quality & Gallery (#68)**.
+- **S32 — Product Tour & Feature Pages (#68)**.
+
+---
+
+## Entry #033 — S32: Product Tour & Feature Pages (#68)
+**Slice(s):** `S32` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- **Home** is now a dashboard: four stat cards (slices shipped, waves complete, tests passing, bugs fixed or mitigated, each linking to its page), a five-card wave roadmap with progress bars, the latest devlog entry and cards to every section.
+- **Plan** (`/plan/` and one page per wave): waves, epics and slices from `slices.json`, joined with the project board and the devlog. Each slice expands to its user story and acceptance criteria and shows its status, size, priority, the GitHub issue, the devlog entry that shipped it and the screenshots that show it. A slice counts as shipped when it has a Completed devlog entry, so the plan cannot claim more than the journal supports.
+- **Quality** (`/quality/`): tests by area (API and data, client UI, real-time, shared, accessibility, tooling, site) with bars, the eval gate's steps and the smoke scripts. The gate steps and smoke scripts are read from `scripts/eval/gate.mjs` and `scripts/smoke/` at build time rather than copied into the page.
+- **Gallery** (`/gallery/`): all 19 screenshots grouped like the Tour, each with its caption, slice, a devlog link and its real pixel size, so the page does not jump as images load. The existing **Tour** stays as the guided narrative.
+- `pnpm site:snapshot` now also records the project board into `site/data/plan.json` (using the owner's own `gh` login) and the per-area test counts into `quality.json`. It records the plan first, then runs the suite, and refuses to record test numbers if any test fails.
+- Navigation: Home, Devlog, Plan, Quality, Gallery, Bugs & Mitigations, Tour. Search also indexes every slice and every screenshot.
+
+### Tests Added (18, plus audit coverage of every new page)
+- Plan snapshot parsing and ordering, the board/devlog join (a Completed entry wins over a lagging board; unknown slices default to Todo), the committed `plan.json` covering every epic and slice, plan page structure, issue linking on and off, progress bars exposing `role="progressbar"` values, devlog and screenshot cross-links.
+- Quality: area assignment (first match wins), per-area sums, gate steps and smoke scripts read from the repo, and the snapshot's areas adding up to its totals.
+- Gallery: every screenshot present with its actual pixel size (compared against a real PNG decode); Home: four stat cards, five wave cards, the latest entry; navigation order.
+- `pnpm site:audit` (real Chrome, axe including contrast, both themes, desktop and phone) passes on all new pages.
+
+### Bugs Found & Fixed
+- Not logged as product bugs; caught before merge: an axe `heading-order` failure on the plan overview (h1 straight to h3), and the Quality stat cards collapsing into a row (a CSS rule meant for the Home links leaked into them). Both found by the checks above or by looking at the screenshots, and fixed.
+
+### Key Decisions & Trade-offs
+- **Issue links point at a private repository.** The Plan links each slice to its GitHub issue and the board, as the slice asks, but those links will 404 for anyone without access to the repo. `SITE_LINK_ISSUES=0` renders plain issue numbers instead. To be decided before the site is published (S35).
+- The board is a committed snapshot, not a live call, so the build is offline and deterministic; pages state the snapshot date.
+- Shipped status comes from the devlog first and the board second, because the devlog is the record that is written as part of each slice's definition of done.
+
+### Next Up
+- **S33 — Engineering Notes: Architecture, Testing & Quality Gates (#69)**.

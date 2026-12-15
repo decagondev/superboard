@@ -1,7 +1,44 @@
 {
   "generatedAt": "2026-12-15",
-  "files": 56,
-  "total": 418,
-  "passed": 418,
-  "failed": 0
+  "files": 57,
+  "total": 436,
+  "passed": 436,
+  "failed": 0,
+  "areas": [
+    {
+      "name": "Accessibility (axe)",
+      "files": 1,
+      "tests": 7
+    },
+    {
+      "name": "Real-time sync",
+      "files": 4,
+      "tests": 41
+    },
+    {
+      "name": "API and data (Worker)",
+      "files": 12,
+      "tests": 85
+    },
+    {
+      "name": "Client UI",
+      "files": 29,
+      "tests": 151
+    },
+    {
+      "name": "Shared logic",
+      "files": 5,
+      "tests": 34
+    },
+    {
+      "name": "Screenshot and docs tooling",
+      "files": 2,
+      "tests": 27
+    },
+    {
+      "name": "Project site",
+      "files": 4,
+      "tests": 91
+    }
+  ]
 }

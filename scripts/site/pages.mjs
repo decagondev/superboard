@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 import { escapeHtml, renderMarkdown, stripHtml } from "./markdown.mjs";
 import { DEFAULT_LINKS, makeLinkResolver } from "./links.mjs";
 import { buildDevlogPages } from "./devlog.mjs";
+import { buildPlanPages } from "./plan.mjs";
+import { buildQualityPage } from "./quality.mjs";
+import { buildGalleryPage } from "./gallery.mjs";
+import { buildHomePage } from "./home.mjs";
 
 const resolveImage = (src) => src.replace(/^(\.\/)?screenshots\//, "/assets/screenshots/");
 
@@ -22,28 +26,34 @@ function markdownPage({ root, file, path, title, description, nav, linkRegistry 
   };
 }
 
-/** @param {{ root: string, linkRegistry?: Record<string,string> }} ctx */
+/** @param {{ root: string, linkRegistry?: object, quality?: object|null, plan?: object|null, linkIssues?: boolean }} ctx */
 export function buildPages(ctx) {
-  const { root, linkRegistry = DEFAULT_LINKS, quality = null } = ctx;
+  const { root, linkRegistry = DEFAULT_LINKS, quality = null, plan = null, linkIssues = true } = ctx;
   const read = (f) => readFileSync(resolve(root, f), "utf8");
+  const slicesJson = JSON.parse(read("scripts/github/slices.json"));
+  const index = JSON.parse(read("docs/screenshots/index.json"));
   const devlog = buildDevlogPages({
     devlogMarkdown: read("docs/DEVLOG.md"),
     registerMarkdown: read("docs/BUGS_AND_MITIGATIONS.md"),
-    slicesJson: JSON.parse(read("scripts/github/slices.json")),
+    slicesJson,
     quality,
     linkRegistry,
   });
+  const planPages = buildPlanPages({ slicesJson, plan, entries: devlog.entries, shots: index.shots, linkIssues });
   const content = [
     markdownPage({
       root,
       file: "docs/TOUR.md",
       path: "/tour/",
       title: "Tour",
-      description: "Every screen of Superboard, captured from the real app.",
-      nav: { order: 90 },
+      description: "A guided walk through every screen of Superboard, captured from the real app.",
+      nav: { order: 60 },
       linkRegistry,
     }),
     ...devlog.pages,
+    ...planPages.pages,
+    buildQualityPage({ root, quality, bugs: devlog.registers.bugs }),
+    buildGalleryPage({ root, index, entries: devlog.entries }),
   ];
 
   const cards = content
@@ -55,27 +65,14 @@ export function buildPages(ctx) {
     )
     .join("");
 
-  const home = {
-    path: "/",
-    title: "Home",
-    description: "Superboard is a Kanban and Asana-style task app, built one vertical slice at a time on Cloudflare.",
-    nav: { order: 0 },
-    body: `<section class="hero"><div class="wrap hero-grid">
-  <div>
-    <p class="eyebrow">Built in the open, one slice at a time</p>
-    <h1>Superboard</h1>
-    <p class="lead">A Kanban and Asana-style task app on Cloudflare Workers, Hono, D1 and React, with real-time sync, and a complete record of how it was made.</p>
-    <div class="cta"><a class="btn btn-primary" href="/tour/">Take the tour</a></div>
-  </div>
-  <div class="shot"><img src="/assets/screenshots/board-kanban.png" alt="The Superboard kanban board with labelled cards in four columns" width="1680" height="960"></div>
-</div></section>
-<section class="section"><div class="wrap">
-  <h2>What is here</h2>
-  <ul class="grid">${cards}</ul>
-</div></section>`,
-    text: "Superboard A Kanban and Asana-style task app on Cloudflare Workers, Hono, D1 and React, with real-time sync, and a complete record of how it was made.",
-    headings: ["What is here"],
-  };
+  const home = buildHomePage({
+    entries: devlog.entries,
+    waves: planPages.waves,
+    bugs: devlog.registers.bugs,
+    quality,
+    shotCount: index.shots.length,
+    cards,
+  });
 
   const notFound = {
     path: "/404.html",
