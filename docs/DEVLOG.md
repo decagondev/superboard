@@ -43,3 +43,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 ### Next Up
 - Run `pnpm install`, create the D1 database with `wrangler d1 create taskflow-db`, and execute `./scripts/github/bootstrap-github.sh`.
 - Begin **S01 — Walking Skeleton & D1 Health Check**.
+
+---
+
+## Entry #002 — S01: Walking Skeleton & D1 Health Check (#9)
+**Slice(s):** `S01` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Fixed worker/client TypeScript boundary (`src/worker/types.ts` explicitly imports `D1Database` from `@cloudflare/workers-types`, resolving `tsc -b` errors across `tsconfig.app.json` and `tsconfig.worker.json`).
+- Configured `pnpm-workspace.yaml` (`onlyBuiltDependencies` + `allowBuilds`) so `esbuild`, `workerd`, and `sharp` build cleanly under pnpm v10+/v12.
+- Implemented in-memory SQLite-backed `D1Database` test harness (`src/worker/test-utils/d1-mock.ts`) with foreign keys enabled and failing-D1 fault injection.
+- Added API integration & regression tests (`src/worker/modules/health/health.routes.test.ts`), typed Hono RPC client smoke test (`src/client/lib/api.test.ts`), and automated eval gate (`scripts/eval/gate.mjs` via `pnpm eval:gate`).
+
+### Key Decisions & Trade-offs
+- Used Node's built-in `node:sqlite` (`DatabaseSync`) for `createTestD1()` instead of native `better-sqlite3` to avoid Windows/CI native addon rebuild friction while still testing against real SQLite SQL execution and `PRAGMA foreign_keys = ON`.
+
+### Gotchas / Friction
+- Logged `BUG-001` (transitive `AppType` import pulling `D1Database` into client tsconfig) and `BUG-002` (pnpm build script blocking) in `docs/BUGS_AND_MITIGATIONS.md`.
+
+### Next Up
+- **S02 — Core Drizzle Schema & Migration Pipeline (#10)**.

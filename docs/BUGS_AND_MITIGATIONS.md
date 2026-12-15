@@ -32,7 +32,8 @@ Track both **proactive architectural mitigations** (known Cloudflare/D1/DnD pitf
 
 | Bug ID | GitHub Issue | Severity | Area | Summary | Root Cause | Mitigation / Fix | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *BUG-001* | *#TBD* | *P2* | *Example* | *Template row — replace with real bugs* | *TBD* | *TBD* | *Template* |
+| **BUG-001** | #9 (S01) | P1 | TypeScript / Hono RPC | `tsc -b` failed with `Cannot find name 'D1Database'` in `tsconfig.app.json` | `src/client/lib/api.ts` imports `type AppType` from `src/worker/index.ts`, pulling `src/worker/types.ts` into the browser `tsconfig.app.json` compilation which lacked `@cloudflare/workers-types`. | Added `@cloudflare/workers-types` + `@types/node` to `devDependencies` and explicitly imported `import type { D1Database } from "@cloudflare/workers-types"` in `src/worker/types.ts`. | Resolved |
+| **BUG-002** | #9 (S01) | P2 | Tooling / pnpm | `pnpm install` errored with `ERR_PNPM_IGNORED_BUILDS` for `esbuild` and `workerd` | pnpm v10+/v12 blocks dependency postinstall build scripts by default and ignores `pnpm` keys in `package.json`. | Configured `onlyBuiltDependencies` and `allowBuilds` in `pnpm-workspace.yaml`. | Resolved |
 
 ---
 
