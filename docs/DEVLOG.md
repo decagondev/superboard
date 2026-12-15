@@ -63,3 +63,19 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S02 — Core Drizzle Schema & Migration Pipeline (#10)**.
+
+---
+
+## Entry #003 — S02: Core Drizzle Schema & Migration Pipeline (#10)
+**Slice(s):** `S02` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Generated initial SQLite migration (`drizzle/migrations/0000_fancy_black_queen.sql`) covering all 9 core tables (`users`, `workspaces`, `workspace_members`, `boards`, `lists`, `tasks`, `labels`, `task_labels`, `comments`).
+- Verified `pnpm db:generate` and `pnpm db:migrate:local` against local D1 (`wrangler d1 migrations apply taskflow-db --local`).
+- Added migration runner test utility (`src/worker/test-utils/migrations.ts`) and relational/cascade integration tests (`src/worker/db/schema/schema.test.ts`).
+
+### Key Decisions & Trade-offs
+- Applied generated SQL migrations directly inside `createMigratedTestDb()` so all future API tests exercise the exact migration SQL deployed to D1.
+
+### Next Up
+- **S03 — Shared Fractional Indexing Utility & Unit Tests (#11)**.
