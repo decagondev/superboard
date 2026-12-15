@@ -289,3 +289,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S14 — Subtasks / Checklists (parent_task_id) (#22)**.
+
+---
+
+## Entry #015 — S14: Subtasks / Checklists (parent_task_id) (#22)
+**Slice(s):** `S14` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- Subtasks are ordinary `tasks` rows linked by `parent_task_id`. `POST /api/tasks` now validates the parent (same board, not itself a subtask, same list as the child) and appends the new row among its siblings only, so a checklist never disturbs column positions.
+- `DELETE /api/tasks/:id` removes the parent's subtasks and the parent in one `db.batch()`. `PATCH /:id/move` rejects moving a subtask (400) and re-points the children's `list_id` in the same batch when a parent moves. The S12 rebalance sibling query now excludes subtasks.
+- Client: `TaskItem.parentTaskId`, `lib/subtasks.ts` (`topLevelTasks`, `subtasksOf`, `subtaskProgress`), column rendering and drag maths use top-level cards only, cards show a `☑ 2/5` progress chip, and `TaskDrawer` has a checklist (add with Enter, toggle, delete, progress bar). Parent deletion is optimistic and removes the children from the cache too. A `?task=` pointing at a subtask is treated as stale and cleared.
+- Added 9 tests: helper unit tests, create/toggle/delete smoke, nesting / wrong-list / foreign-parent / cross-tenant rejection, cascade-delete with no orphans, move-with-parent + list-delete cascades, and a rebalance-isolation regression (mutation-checked: it fails if the subtask filter is removed).
+
+### Key Decisions & Trade-offs
+- **No FK on `parent_task_id`.** SQLite cannot add a constraint to an existing column without rebuilding the table, which is risky on D1, so integrity is enforced in the API and logged as RISK-08.
+- Subtasks always share the parent's `list_id`. This keeps the existing list/board `ON DELETE CASCADE` correct, at the cost of syncing children when the parent moves.
+- Checklists are one level deep and are not draggable or reorderable yet. Subtasks cannot be opened as cards, and their own priority, due date and description are ignored by the UI.
+- Same verification gap as earlier UI slices: the drawer checklist has not been exercised in a real browser.
+
+### Next Up
+- **S15 — Board Labels & Multi-Tag Assignment (#23)**.

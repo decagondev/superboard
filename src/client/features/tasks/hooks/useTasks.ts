@@ -15,6 +15,7 @@ export type TaskItem = {
   id: string;
   boardId: string;
   listId: string;
+  parentTaskId: string | null;
   title: string;
   position: number;
   isCompleted: boolean;
@@ -50,6 +51,7 @@ export function useTasks(boardId: string | null) {
           id: t.id,
           boardId: t.boardId,
           listId: t.listId,
+          parentTaskId: t.parentTaskId,
           title: t.title,
           position: t.position,
           isCompleted: t.isCompleted,
@@ -102,6 +104,7 @@ export function useCreateTask(boardId: string | null) {
           id: input.id,
           boardId: input.boardId,
           listId: input.listId,
+          parentTaskId: input.parentTaskId,
           title: input.title,
           position: input.position,
         },
@@ -118,14 +121,18 @@ export function buildNewTask(
   boardId: string,
   listId: string,
   title: string,
-  existing: TaskItem[]
+  existing: TaskItem[],
+  parentTaskId: string | null = null
 ): TaskItem {
-  const inList = existing.filter((t) => t.listId === listId);
+  const inList = existing.filter(
+    (t) => t.listId === listId && (t.parentTaskId ?? null) === parentTaskId
+  );
   const last = inList.length ? Math.max(...inList.map((t) => t.position)) : null;
   return {
     id: nanoid(),
     boardId,
     listId,
+    parentTaskId,
     title,
     position: getPositionBetween(last, null),
     isCompleted: false,
@@ -192,7 +199,8 @@ export function useDeleteTask(boardId: string | null) {
       if (!res.ok) throw new Error("Failed to delete task");
       return res.json();
     },
-    (tasks, taskId) => tasks.filter((t) => t.id !== taskId),
+    (tasks, taskId) =>
+      tasks.filter((t) => t.id !== taskId && t.parentTaskId !== taskId),
     "Couldn't delete the card. It has been restored."
   );
 }

@@ -6,6 +6,7 @@ const t = (id: string, listId: string, position: number): TaskItem => ({
   id,
   boardId: "b",
   listId,
+  parentTaskId: null,
   title: id,
   position,
   isCompleted: false,

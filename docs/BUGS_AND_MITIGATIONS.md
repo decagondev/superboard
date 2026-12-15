@@ -24,6 +24,7 @@ Track both **proactive architectural mitigations** (known Cloudflare/D1/DnD pitf
 | **RISK-05** | Hono RPC Types | Splitting routes carelessly breaks `hc<AppType>` type inference (falls back to `any`). | Chain route methods (`.get().post()`) and export `typeof apiRoutes` from `src/worker/index.ts`; verify with `pnpm typecheck` in CI. | Mitigated in Boilerplate |
 | **RISK-06** | Auth / Multi-Tenancy | User guesses another workspace's `boardId` or `taskId` (IDOR vulnerability). | Every board/list/task endpoint must verify the authenticated user is a member of the resource's `workspace_id`. | Mitigated (S05 membership guards, S06 admin role guard + regression tests) |
 | **RISK-07** | Auth / Invites | Better Auth email verification is not enforced, so someone could sign up with a victim's email and accept an invite addressed to it. | Invite acceptance requires the invitee email to match the session user; tokens are 24-char nanoids with 7-day expiry. Enable email verification before production. | Open (revisit before deploy) |
+| **RISK-08** | Data Integrity | `tasks.parent_task_id` has no foreign key, so a missed code path could leave orphaned subtasks or subtasks in a different list than their parent. | API-level invariants (S14): parent must be top-level and in the same list, parent delete cascades in one `db.batch()`, parent move re-points children, subtasks are not movable. Regression tests assert zero orphans. Revisit with a table-rebuild migration if more write paths appear. | Mitigated (S14, API-level) |
 
 ---
 
