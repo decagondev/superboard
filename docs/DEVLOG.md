@@ -692,3 +692,35 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S31 — Devlog Pipeline from Project Docs (#67)**.
+
+---
+
+## Entry #032 — S31: Devlog Pipeline from Project Docs (#67)
+**Slice(s):** `S31` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- Every entry in `docs/DEVLOG.md` becomes its own post page at `/devlog/entry-NNN/`: a sticky **entry rail** (Entry N, a Latest badge, the current entry marked), slice, wave and status pills, the entry's own sections (what was built, bugs found, decisions, next up) and previous/next links. Entries are parsed from the markdown at build time, so the site cannot drift from the repo.
+- `/devlog/`: the entry index, newest first, each card with its pills and a plain-text summary of the first "What Was Built" bullet, beside a sticky **Where it is now** card: latest entry, slices shipped, waves complete (a wave is complete when every one of its slices has a Completed entry, read from `slices.json`), test count and bugs logged.
+- `/bugs/`: the Bugs & Mitigations register generated from `docs/BUGS_AND_MITIGATIONS.md`: stat cards, the bug log as a table (severity and status pills, a "Root cause and fix" disclosure per row), the proactive risk table and the severity rubric. Severity and status **filters** appear once JavaScript runs (they are hidden otherwise, so no-JS visitors just see every row) and a deep link such as `/bugs/#bug-003` always lands on its row.
+- Links between documents now resolve: the Tour's "DEVLOG Entry #N" links go to the post pages, `BUGS_AND_MITIGATIONS.md#…` goes to the register; anything unmapped is still plain text.
+- Search indexes every post and **each bug and risk individually**, so a search for "same second ordering" lands on BUG-006.
+- `pnpm site:snapshot` records the test count (`site/data/quality.json`, committed) by actually running the suite and refuses to record if anything fails. 418 passing in 56 files at this commit. Keeping it a committed snapshot means the site build and CI never need to run the tests.
+
+### Tests Added (24 in `devlog.test.mjs`, 3 audit checks)
+- Parser against a fixture (template skipped, slices, wave, status, issue number, "Pre-S01" is not a slice, sections, meta line removed) and against the real files (one page per `## Entry #` heading, numbered consecutively, each with a wave, status and What Was Built).
+- Registers: every `BUG-`/`RISK-` row in the markdown is parsed, every bug has a valid severity, cause and fix; status bucketing; wave progress; link mapping.
+- Built output: a post for every entry; each has the rail, Latest badge, current marker and prev/next; the index is newest first; the register has a row per bug and risk with the filter data attributes; Tour links hit real posts; search finds bugs; and a changed DEVLOG fixture changes the pages.
+- Filters: reveal, hide per severity and status, count text, row-level logic.
+- `pnpm site:audit` additionally drives the filters, a deep link and an index card in real Chrome.
+
+### Bugs Found & Fixed
+- **BUG-018 (site build):** the first parser treated the template's example heading inside a code fence as a real entry (found by a fixture test, not by the real file, whose template happens not to match). The parser is now fence-aware for entries and sections.
+- Real-browser audit flagged horizontal overflow on phone width on seven entry pages (long unbroken code spans) and on the index; fixed with word-breaking and `minmax(0, 1fr)` grids. Not a logged bug as it never shipped.
+
+### Key Decisions & Trade-offs
+- **No dates on posts.** The DEVLOG's entries carry numbers, not dates, and the repository history was replayed when the project was renamed, so commit dates would be misleading. Entries show their number, slice and wave instead. Adding a date field to future entries is a small follow-up if wanted.
+- Test count is a committed snapshot rather than computed on every build, trading freshness for a fast, dependency-free build; the card states the snapshot date.
+- Bugs are a table with a disclosure for cause and fix rather than eight columns of long prose, so the table stays readable and still scans like a register.
+
+### Next Up
+- **S32 — Home, Plan, Quality & Gallery (#68)**.

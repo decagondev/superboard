@@ -74,6 +74,18 @@ try {
   await page.click("#search-open");
   await page.keyboard.press("Escape");
   check(await page.locator("#search-open").evaluate((b) => b === document.activeElement), "focus returns to the Search button when it opened the dialog");
+  await page.goto(base + "/bugs/", { waitUntil: "networkidle" });
+  check(await page.locator("[data-filter-root]").isVisible(), "bug filters appear once JavaScript runs");
+  const total = await page.locator("[data-filter-table] tbody tr").count();
+  await page.uncheck('input[name="severity"][value="P0"]');
+  const visibleRows = await page.locator("[data-filter-table] tbody tr:visible").count();
+  check(visibleRows < total && visibleRows > 0, `unchecking P0 hides P0 rows (${visibleRows} of ${total} shown)`);
+  check((await page.locator("[data-filter-count]").textContent()) === `Showing ${visibleRows} of ${total}`, "filter count text matches");
+  await page.goto(base + "/bugs/#bug-003", { waitUntil: "networkidle" });
+  check(await page.locator("#bug-003").isVisible(), "deep link to a bug scrolls to it");
+  await page.goto(base + "/devlog/", { waitUntil: "networkidle" });
+  await page.click(".entry-card a >> nth=0");
+  check(/\/devlog\/entry-\d+\/$/.test(page.url()), "an index card opens its post");
   await ctx.close();
 } finally {
   await browser.close();

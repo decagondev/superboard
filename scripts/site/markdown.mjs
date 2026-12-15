@@ -7,10 +7,10 @@ export const escapeHtml = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Plain text of a fragment of HTML, for the search index and descriptions. */
-export function stripHtml(html) {
+export function stripHtml(html, tagSeparator = " ") {
   return html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]+>/g, tagSeparator)
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -19,6 +19,11 @@ export function stripHtml(html) {
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Inline-only markdown (no wrapping paragraph) as HTML. */
+export function renderInline(text) {
+  return new Marked({ gfm: true }).parseInline(text);
 }
 
 const isExternal = (href) => /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//");

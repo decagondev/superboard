@@ -20,7 +20,9 @@ function snapshotDate(root) {
 
 export function buildSite({ root = ROOT, outDir = resolve(root, "site-dist"), date = snapshotDate(root) } = {}) {
   const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-  const pages = buildPages({ root, linkRegistry: {} });
+  const qualityFile = resolve(root, "site/data/quality.json");
+  const quality = existsSync(qualityFile) ? JSON.parse(readFileSync(qualityFile, "utf8")) : null;
+  const pages = buildPages({ root, quality });
   const nav = pages
     .filter((p) => p.nav)
     .sort((a, b) => a.nav.order - b.nav.order)
@@ -55,7 +57,10 @@ export function buildSite({ root = ROOT, outDir = resolve(root, "site-dist"), da
 
   const searchIndex = pages
     .filter((p) => !p.noindex)
-    .map((p) => ({ title: p.title, url: p.path, text: p.text.slice(0, 6000), headings: p.headings }));
+    .flatMap((p) => [
+      { title: p.title, url: p.path, text: p.text.slice(0, 12000), headings: p.headings },
+      ...(p.searchEntries ?? []),
+    ]);
   writeFileSync(join(outDir, "search-index.json"), JSON.stringify(searchIndex));
 
   return { pages, nav, outDir, date };

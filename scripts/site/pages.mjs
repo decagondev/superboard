@@ -3,16 +3,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { escapeHtml, renderMarkdown, stripHtml } from "./markdown.mjs";
-
-/** Maps a relative repo link (`DEVLOG.md#entry`) to a site URL. Unmapped links render as plain text. */
-export function makeLinkResolver(registry = {}) {
-  return (href) => {
-    const [file, hash] = href.split("#");
-    const base = registry[file];
-    if (!base) return null;
-    return hash ? `${base}#${hash}` : base;
-  };
-}
+import { DEFAULT_LINKS, makeLinkResolver } from "./links.mjs";
+import { buildDevlogPages } from "./devlog.mjs";
 
 const resolveImage = (src) => src.replace(/^(\.\/)?screenshots\//, "/assets/screenshots/");
 
@@ -32,7 +24,15 @@ function markdownPage({ root, file, path, title, description, nav, linkRegistry 
 
 /** @param {{ root: string, linkRegistry?: Record<string,string> }} ctx */
 export function buildPages(ctx) {
-  const { root, linkRegistry = {} } = ctx;
+  const { root, linkRegistry = DEFAULT_LINKS, quality = null } = ctx;
+  const read = (f) => readFileSync(resolve(root, f), "utf8");
+  const devlog = buildDevlogPages({
+    devlogMarkdown: read("docs/DEVLOG.md"),
+    registerMarkdown: read("docs/BUGS_AND_MITIGATIONS.md"),
+    slicesJson: JSON.parse(read("scripts/github/slices.json")),
+    quality,
+    linkRegistry,
+  });
   const content = [
     markdownPage({
       root,
@@ -43,9 +43,12 @@ export function buildPages(ctx) {
       nav: { order: 90 },
       linkRegistry,
     }),
+    ...devlog.pages,
   ];
 
   const cards = content
+    .filter((p) => p.nav)
+    .sort((a, b) => a.nav.order - b.nav.order)
     .map(
       (p) =>
         `<li><a class="card" href="${p.path}"><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.description)}</p></a></li>`,
