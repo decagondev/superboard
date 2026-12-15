@@ -20,7 +20,9 @@
     "smoke:realtime": "node scripts/smoke/realtime.mjs",
     "smoke:attachments": "node scripts/smoke/attachments.mjs",
     "shots": "node scripts/screenshots/capture.mjs",
-    "shots:list": "node scripts/screenshots/capture.mjs --list"
+    "shots:list": "node scripts/screenshots/capture.mjs --list",
+    "tour": "node scripts/docs/tour.mjs",
+    "tour:check": "node scripts/docs/tour.mjs --check"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

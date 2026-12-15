@@ -11,6 +11,12 @@ A full-stack, edge-native project management application built with a **Modular 
 - **Frontend:** React 19 + Vite + TypeScript + Tailwind CSS v4
 - **Client State & DnD:** TanStack Query + `@dnd-kit/core`
 
+## See it first
+
+Not ready to run it? **[Take the screenshot tour](docs/TOUR.md)**: 19 captures of the real app, from sign-in to real-time sync and failure states, each linked to the slice and DEVLOG entry that built it.
+
+![Superboard kanban board](docs/screenshots/board-kanban.png)
+
 ## Quick Start
 
 ```bash
@@ -55,6 +61,8 @@ pnpm dev
 | `docs/ARCHITECTURE.md` | Modular Vertical Slice architecture, Hono RPC, D1/Drizzle, and fractional indexing |
 | `docs/METHODOLOGY.md` | Delivery workflow, DoR/DoD, trunk-based branching, and testing pyramid |
 | `docs/GITHUB_PROJECT_SETUP.md` | Step-by-step GitHub Projects v2 views, custom fields, and automation rules |
+| `docs/TOUR.md` | Illustrated screenshot tour of the whole product (generated) |
+| `docs/SCREENSHOTS.md` | How the screenshots are captured and how to add one |
 | `docs/DEVLOG.md` | Living engineering journal (updated per slice/milestone) |
 | `docs/BUGS_AND_MITIGATIONS.md` | Living register of active bugs, Cloudflare/D1 gotchas, and post-mortems |
 | `docs/adr/` | Architecture Decision Records |
