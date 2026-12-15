@@ -573,3 +573,26 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S26 - Repeatable Screenshot Tooling & Demo Scenario (#62)**.
+
+---
+
+## Entry #027 — S26: Repeatable Screenshot Tooling & Demo Scenario (#62)
+**Slice(s):** `S26` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- `pnpm shots` (`scripts/screenshots/`): a manifest-driven capture tool. It starts the app on a throwaway database, seeds the demo workspace anchored to a fixed "today", drives the Chrome or Edge already installed (via `playwright-core`, so no browser download), freezes the browser clock, logs in as a demo user, and writes `docs/screenshots/<id>.png` plus an `index.json` that the docs and site will read. `--only`, `--list`, `--reuse` and `--keep-server` are supported.
+- A small declarative step language (goto, click, fill, press, hover, waitFor, scrollTo, `dragHold`/`mouseUp` for a drag in progress, viewport, evaluate) and a validated manifest (kebab-case ids, required captions, known viewports and step kinds). `docs/SCREENSHOTS.md` documents all of it.
+- Determinism: a warm-up page load (a cold Vite server re-optimises dependencies on first load), waiting for fonts, blurring the focused element, capturing until two consecutive frames match, and **keeping the committed file when the new capture differs by under 0.05% of pixels** (`pngjs` + `pixelmatch`). Five consecutive runs left the images byte-identical.
+- `vite.config.ts` honours `SUPERBOARD_STATE_DIR` to persist local state elsewhere; `scripts/dev/seed.mjs` honours `SEED_TODAY`.
+- Two shots prove the pipeline: `sign-in` and `workspace-dashboard`. S27 and S28 add the rest.
+- Added 17 tests: 12 for the tool (manifest validation, shot selection, argument parsing, locator building, image comparison including noise tolerance) and 5 ordering regressions.
+
+### Bugs Found & Fixed
+- **BUG-013:** the screenshot tool exposed that the workspace member list sometimes showed Grace before Ada. `joined_at` has one-second resolution, so people who join in the same second tie, and the query had no tiebreaker. The same flaw existed in the boards, workspaces, pending-invites and attachments lists (attachments fell back to a random id, so uploads could appear out of order). All five now fall back to insertion order (`rowid`). Mutation checks show the invites and attachments tests catch a missing tiebreaker; the members, boards and workspaces tests pass even without it, because Node's SQLite returns ties in insertion order for small tables. The flip was only visible in the real runtime, where repeated captures went from varying to identical.
+
+### Key Decisions & Trade-offs
+- Capturing uses your installed browser, so output varies slightly between machines (fonts, sub-pixel layout). The convention is to capture on one machine and commit; the visual comparison keeps files stable there.
+- The capture needs port 5173, so `pnpm dev` must be stopped first. A configurable port would also need `BETTER_AUTH_URL` to follow it.
+
+### Next Up
+- **S27 — Capture Core Flows (#63)**.

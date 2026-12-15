@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { boards, tasks, workspaceMembers } from "../../db/schema";
 import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
@@ -29,7 +29,7 @@ export const boardsRoutes = new Hono<AppEnv>()
         .select()
         .from(boards)
         .where(eq(boards.workspaceId, workspaceId))
-        .orderBy(desc(boards.isFavorite), boards.createdAt);
+        .orderBy(desc(boards.isFavorite), asc(boards.createdAt), sql`${boards}.rowid`);
       return c.json({ boards: rows });
     }
 
@@ -47,7 +47,7 @@ export const boardsRoutes = new Hono<AppEnv>()
       .select()
       .from(boards)
       .where(inArray(boards.workspaceId, wsIds))
-      .orderBy(desc(boards.isFavorite), boards.createdAt);
+      .orderBy(desc(boards.isFavorite), asc(boards.createdAt), sql`${boards}.rowid`);
     return c.json({ boards: rows });
   })
   .post("/", zValidator("json", createBoardSchema), async (c) => {

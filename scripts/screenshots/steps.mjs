@@ -1,0 +1,44 @@
+/** Declarative step interpreter. A step is an object with exactly one known key. */
+
+/** Turns a locator description into a Playwright locator. */
+export function locate(page, spec) {
+  if (typeof spec === "string") return page.locator(spec);
+  if (spec.role) return page.getByRole(spec.role, spec.name ? { name: spec.name, exact: spec.exact ?? false } : undefined).nth(spec.nth ?? 0);
+  if (spec.label) return page.getByLabel(spec.label, { exact: spec.exact ?? false }).nth(spec.nth ?? 0);
+  if (spec.placeholder) return page.getByPlaceholder(spec.placeholder).nth(spec.nth ?? 0);
+  if (spec.text) return page.getByText(spec.text, { exact: spec.exact ?? false }).nth(spec.nth ?? 0);
+  if (spec.selector) return page.locator(spec.selector).nth(spec.nth ?? 0);
+  throw new Error(`Cannot locate: ${JSON.stringify(spec)}`);
+}
+
+async function centre(locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Element has no bounding box");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+export async function runStep(page, step, { baseUrl, setViewport }) {
+  if ("goto" in step) return page.goto(new URL(step.goto, baseUrl).toString(), { waitUntil: "networkidle" });
+  if ("click" in step) return locate(page, step.click).click();
+  if ("fill" in step) return locate(page, step.fill.target).fill(step.fill.value);
+  if ("press" in step) return page.keyboard.press(step.press);
+  if ("hover" in step) return locate(page, step.hover).hover();
+  if ("wait" in step) return page.waitForTimeout(step.wait);
+  if ("waitFor" in step) return locate(page, step.waitFor).first().waitFor({ state: "visible", timeout: 15000 });
+  if ("scrollTo" in step) return locate(page, step.scrollTo).scrollIntoViewIfNeeded();
+  if ("viewport" in step) return setViewport(step.viewport);
+  if ("evaluate" in step) return page.evaluate(step.evaluate);
+  if ("dragHold" in step) {
+    // Picks a card up and leaves it hovering over the target, so the screenshot shows the drag in progress.
+    const from = await centre(locate(page, step.dragHold.from));
+    const to = await centre(locate(page, step.dragHold.to));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 12, from.y + 12, { steps: 4 }); // clears dnd-kit's 6px activation distance
+    await page.mouse.move(to.x, to.y, { steps: 18 });
+    return page.waitForTimeout(250);
+  }
+  if ("mouseUp" in step) return page.mouse.up();
+  throw new Error(`Unknown step: ${JSON.stringify(step)}`);
+}

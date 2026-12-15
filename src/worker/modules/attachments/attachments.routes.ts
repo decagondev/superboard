@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { attachments, users } from "../../db/schema";
 import { getTaskForMember } from "../../lib/permissions";
@@ -54,7 +54,8 @@ export const attachmentsRoutes = new Hono<AppEnv>()
       .from(attachments)
       .innerJoin(users, eq(users.id, attachments.uploaderId))
       .where(eq(attachments.taskId, taskId))
-      .orderBy(asc(attachments.createdAt), asc(attachments.id));
+      // one-second timestamps tie often, so fall back to insertion order (never the random id)
+      .orderBy(asc(attachments.createdAt), sql`${attachments}.rowid`);
     return c.json({ attachments: rows });
   })
   .post("/:taskId/attachments", async (c) => {
