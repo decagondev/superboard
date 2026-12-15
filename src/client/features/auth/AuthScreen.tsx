@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth";
 import { signInSchema, signUpSchema } from "@shared/validators/auth";
 
 export function AuthScreen() {
+  const fieldId = useId();
+  const nameId = `${fieldId}-name`;
+  const emailId = `${fieldId}-email`;
+  const passwordId = `${fieldId}-password`;
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -94,10 +98,11 @@ export function AuthScreen() {
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {mode === "signup" && (
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label htmlFor={nameId} className="mb-1 block text-xs font-medium text-slate-300">
               Full Name
             </label>
             <input
+              id={nameId}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -108,10 +113,11 @@ export function AuthScreen() {
         )}
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor={emailId} className="mb-1 block text-xs font-medium text-slate-300">
             Email
           </label>
           <input
+            id={emailId}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -121,10 +127,11 @@ export function AuthScreen() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">
+          <label htmlFor={passwordId} className="mb-1 block text-xs font-medium text-slate-300">
             Password
           </label>
           <input
+            id={passwordId}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

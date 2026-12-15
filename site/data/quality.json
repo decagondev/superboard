@@ -1,14 +1,14 @@
 {
   "generatedAt": "2026-12-15",
-  "files": 61,
-  "total": 488,
-  "passed": 488,
+  "files": 63,
+  "total": 496,
+  "passed": 496,
   "failed": 0,
   "areas": [
     {
       "name": "Accessibility (axe)",
-      "files": 1,
-      "tests": 7
+      "files": 2,
+      "tests": 9
     },
     {
       "name": "Real-time sync",
@@ -22,8 +22,8 @@
     },
     {
       "name": "Client UI",
-      "files": 29,
-      "tests": 151
+      "files": 30,
+      "tests": 157
     },
     {
       "name": "Shared logic",
