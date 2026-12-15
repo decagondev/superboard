@@ -12,6 +12,8 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DragHandle } from "@/components/DragHandle";
+import { SCREEN_READER_INSTRUCTIONS, buildAnnouncements, calendarLookup } from "@/features/lists/lib/announcements";
 import type { TaskItem } from "@/features/tasks/hooks/useTasks";
 import { PRIORITY_STYLES } from "@/features/tasks/components/TaskDrawer";
 import {
@@ -43,20 +45,29 @@ type Props = {
 };
 
 function Chip({ task, onOpen }: { task: TaskItem; onOpen: (t: TaskItem) => void }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: task.id,
     data: { type: "calendar-task" },
   });
+  const { onPointerDown, ...handleListeners } = (listeners ?? {}) as Record<string, unknown> & {
+    onPointerDown?: React.PointerEventHandler;
+  };
   return (
     <div
       ref={setNodeRef}
       data-testid="calendar-chip"
-      {...attributes}
-      {...listeners}
-      className={`flex cursor-grab touch-none items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${
+      onPointerDown={onPointerDown}
+      className={`flex touch-none items-center gap-0.5 rounded px-1 py-0.5 text-[11px] ${
         PRIORITY_STYLES[task.priority]
       } ${isDragging ? "opacity-40" : ""}`}
     >
+      <DragHandle
+        ref={setActivatorNodeRef}
+        size="sm"
+        label={`Move task ${task.title} to another day`}
+        {...attributes}
+        {...(handleListeners as Record<string, never>)}
+      />
       <button
         type="button"
         onClick={() => onOpen(task)}
@@ -196,6 +207,10 @@ export function CalendarView({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
+      accessibility={{
+        announcements: buildAnnouncements(calendarLookup(tasks, DAY_PREFIX)),
+        screenReaderInstructions: SCREEN_READER_INSTRUCTIONS,
+      }}
       onDragStart={(e) => setActiveId(String(e.active.id))}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveId(null)}

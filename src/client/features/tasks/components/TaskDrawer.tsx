@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "@/lib/focus-trap";
 import { Markdown } from "@/components/Markdown";
 import { TASK_PRIORITIES } from "@shared/validators/board";
 import { dueDateInputValue } from "../lib/due-date";
@@ -70,9 +71,13 @@ export function TaskDrawer({
   const [description, setDescription] = useState(task.description ?? "");
   const [tab, setTab] = useState<"write" | "preview">("write");
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      // another layer (e.g. the command palette) may already have handled this Escape
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -101,11 +106,13 @@ export function TaskDrawer({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/50"
       />
-      <aside
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Task details"
-        className="relative flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900 p-5 shadow-2xl"
+        className="relative flex outline-none h-full w-full max-w-md flex-col gap-4 overflow-y-auto border-l border-slate-800 bg-slate-900 p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -347,7 +354,7 @@ export function TaskDrawer({
           onAdd={(body) => addComment.mutateAsync(body).catch(() => undefined)}
           onDelete={(id) => deleteComment.mutate(id)}
         />
-      </aside>
+      </div>
     </div>
   );
 }

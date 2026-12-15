@@ -1,1 +1,22 @@
 @import "tailwindcss";
+
+@layer base {
+  /* One consistent, visible keyboard focus ring. Lives in a layer so components that draw their
+     own focus style (e.g. `outline-none` + border) still win. */
+  :focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+}
+
+/* Respect the OS "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -33,6 +33,7 @@ import { useBoardRealtime } from "@/features/realtime/useBoardRealtime";
 import { CalendarView } from "@/features/calendar/components/CalendarView";
 import { formatMonthParam, parseMonth } from "@/features/calendar/lib/calendar";
 import { ListView } from "./ListView";
+import { SCREEN_READER_INSTRUCTIONS, boardLookup, buildAnnouncements } from "../lib/announcements";
 import { groupIntoSections, parseView } from "../lib/view";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
 import { TaskDrawerContainer } from "@/features/tasks/components/TaskDrawerContainer";
@@ -117,6 +118,10 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
     );
     return (isListDrag ? closestCenter : closestCorners)({ ...args, droppableContainers });
   };
+
+  const announcements = buildAnnouncements(
+    boardLookup(lists, allTasks, { column: COLUMN_PREFIX, listDrop: LIST_DROP_PREFIX })
+  );
 
   function handleDragStart(event: DragStartEvent) {
     if (event.active.data.current?.type === "list") {
@@ -282,6 +287,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
         <DndContext
           sensors={sensors}
           collisionDetection={collisionDetection}
+          accessibility={{ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           onDragCancel={() => {

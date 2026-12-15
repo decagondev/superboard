@@ -1,6 +1,7 @@
 import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 import { Trash2 } from "lucide-react";
+import { DragHandle } from "@/components/DragHandle";
 import type { TaskItem } from "../hooks/useTasks";
 import { dueDateStatus, formatDueDate } from "../lib/due-date";
 import { PRIORITY_STYLES } from "./TaskDrawer";
@@ -123,9 +124,13 @@ export function TaskCardView({
 }
 
 const CARD_CLASS =
-  "group flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2.5 shadow-sm";
+  "group flex items-start gap-1.5 rounded-lg border border-slate-800 bg-slate-950 p-2 shadow-sm";
 
-/** Sortable card: draggable by pointer anywhere, by keyboard when the card itself is focused. */
+/**
+ * Sortable card. Pointer dragging works from anywhere on the card (the container only gets the
+ * pointer listener); keyboard dragging uses the dedicated handle, which carries the dnd-kit
+ * ARIA attributes, so the checkbox / title / delete controls stay individually reachable.
+ */
 export function TaskCard(props: Props) {
   const {
     attributes,
@@ -137,18 +142,25 @@ export function TaskCard(props: Props) {
     isDragging,
   } = useSortable({ id: props.task.id, data: { type: "task", listId: props.task.listId } });
 
+  const { onPointerDown, ...handleListeners } = (listeners ?? {}) as Record<string, unknown> & {
+    onPointerDown?: React.PointerEventHandler;
+  };
+
   return (
     <div
-      ref={(node) => {
-        setNodeRef(node);
-        setActivatorNodeRef(node);
-      }}
+      ref={setNodeRef}
       data-testid="task-card"
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`${CARD_CLASS} cursor-grab touch-none ${isDragging ? "opacity-40" : ""}`}
-      {...attributes}
-      {...listeners}
+      onPointerDown={onPointerDown}
+      className={`${CARD_CLASS} touch-none ${isDragging ? "opacity-40" : ""}`}
     >
+      <DragHandle
+        ref={setActivatorNodeRef}
+        label={`Move card ${props.task.title}`}
+        className="mt-0.5"
+        {...attributes}
+        {...(handleListeners as Record<string, never>)}
+      />
       <TaskCardView {...props} />
     </div>
   );

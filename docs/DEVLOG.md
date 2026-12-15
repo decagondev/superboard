@@ -525,3 +525,31 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S24 — Keyboard Shortcuts, Command Palette & Audit Polish (#32)**.
+
+---
+
+## Entry #025 — S24: Keyboard Shortcuts, Command Palette & Audit Polish (#32)
+**Slice(s):** `S24` | **Wave:** Wave 3 | **Status:** Completed (real-browser pass outstanding, see below)
+
+### What Was Built
+- **Command palette** (`Ctrl/Cmd+K`, also a header button): ARIA combobox + listbox with `aria-activedescendant`, arrow / Home / End / Enter / Esc, focus trapped in the input and restored on close. Pure ranking in `commands.ts` (exact > prefix > word-prefix > substring > fuzzy; every term must match; keywords). Commands: go to a board, My Tasks, all boards, switch view, clear filters, and, once a title is typed inside a board, "Add card "…" to <list>" for each list.
+- **`N` shortcut** focuses the first "Add a card…" composer, or opens the palette when none is on screen (calendar view). Guarded: never while typing, with a modifier (Ctrl+N stays the browser's), during IME composition, with auto-repeat, or while a modal dialog is open.
+- **Resilience:** a global `ErrorBoundary` (root plus an isolating section boundary around the main content, reset on navigation) with Try again / Reload, and global `unhandledrejection` / `error` handlers that raise one friendly toast (AbortError and CancelledError ignored). Toasts gained `kind` (error = `role="alert"`; success/info = `role="status"`) and 3-second de-duplication of identical messages.
+- **Accessibility pass:** an axe-core audit of 13 components, plus drag-and-drop announcements in plain language ("Picked up card Fix login", "…over To Do, position 2 of 4", calendar days as full dates) and screen-reader instructions for the board and calendar; a focus trap for the task drawer that restores focus to the opener; a skip link and `<main>` landmark; per-page document titles; a consistent `:focus-visible` ring in a CSS layer; and `prefers-reduced-motion`.
+- **Test infrastructure:** added dev-only `jsdom`, `@testing-library/react`, `/user-event`, `/dom`, `/jest-dom` and `axe-core`. DOM tests opt in per file (`// @vitest-environment jsdom` plus `import "@/test-utils/setup-dom"`), so the Node tests are untouched.
+- Added 71 tests: command ranking and building, shortcut rules, announcements, palette keyboard and ARIA behaviour, host integration (shortcut guards, create flow, `?view=`), error boundary, toasts, global handlers, focus trap, drawer focus and Escape layering, and the axe audit.
+
+### Bugs Found & Fixed (all by the new audit)
+- **BUG-010 (P1, accessibility):** the Kanban card, the most-used element, carried dnd-kit's `role="button"` on the whole card while containing a checkbox, a title button and a delete button, so screen readers treated those controls as inert. Cards and calendar chips now use a dedicated drag handle (the keyboard activator, labelled "Move card …") while pointer dragging still starts from anywhere on the card, via a shared `DragHandle`.
+- **BUG-011 (P1, accessibility):** the list view used `role="row"` with no `table` parent. It is now a proper `table` > `rowgroup` > `row` > `cell` structure with collapsible section rowgroups.
+- **BUG-012 (P3):** the task drawer used `role="dialog"` on an `<aside>`, which ARIA does not allow; it is a `<div>` now.
+- Layering fix: the drawer ignores an Escape another layer (the palette) already handled, so one Escape no longer closes both.
+
+### Key Decisions & Trade-offs
+- **Colour contrast is not verified.** jsdom has no rendering, so axe's `color-contrast` rule is off; it needs a real browser (or Lighthouse).
+- **The keyboard-drag flow is not exercised end to end.** dnd-kit needs real layout for collision detection, which jsdom cannot give. What is covered: the handle exists and is named, axe passes on the card, column and calendar chip inside a `DndContext`, and the announcement text is unit-tested.
+- Single-key shortcuts are a known accessibility risk (WCAG 2.1.4). `N` is limited to when focus is not in a field, has no modifiers, and the palette (`Ctrl+K`) is the primary path. A setting to turn `N` off is a possible follow-up.
+- **Real-browser verification was not possible in this session** (the Chrome extension was not connected). The handle restructure in BUG-010 changes how pointer and keyboard drags start on every card, so a manual pass is the first thing to do next: drag a card between lists with the mouse, repeat with Tab, Space, arrows and Space on the Move button, drag a calendar chip, and check that clicking the checkbox, title and delete button on a card still works and does not start a drag.
+
+### Next Up
+- All 24 slices are complete. Suggested follow-ups: the real-browser pass above, provisioning remote infrastructure (D1 id, `taskflow-attachments` bucket, first `wrangler deploy` which also creates the Durable Object), Better Auth email verification (RISK-07), and a colour-contrast audit.
