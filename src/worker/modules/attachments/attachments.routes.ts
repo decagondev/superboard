@@ -3,6 +3,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { attachments, users } from "../../db/schema";
 import { getTaskForMember } from "../../lib/permissions";
+import { publishChange } from "../../lib/realtime";
 import { requireAuth } from "../../middleware/auth";
 import {
   MAX_ATTACHMENTS_PER_TASK,
@@ -139,6 +140,7 @@ export const attachmentsRoutes = new Hono<AppEnv>()
       throw err;
     }
 
+    await publishChange(c, access.task.boardId, "attachments", { taskId });
     return c.json(
       {
         attachment: {
@@ -232,5 +234,6 @@ export const attachmentsRoutes = new Hono<AppEnv>()
     await c.env.ATTACHMENTS?.delete(row.r2Key).catch((err: unknown) => {
       console.error("R2 delete failed; object orphaned", { key: row.r2Key, err });
     });
+    await publishChange(c, access.task.boardId, "attachments", { taskId });
     return c.json({ deletedAttachmentId: attachmentId });
   });

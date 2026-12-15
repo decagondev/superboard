@@ -27,5 +27,11 @@
       "binding": "ATTACHMENTS",
       "bucket_name": "taskflow-attachments"
     }
-  ]
+  ],
+  // Real-time board sync (S23): one BoardRoom Durable Object per board. SQLite-backed so it also
+  // works on the free plan; the class keeps no storage, it only fans out invalidation events.
+  "durable_objects": {
+    "bindings": [{ "name": "BOARD_ROOM", "class_name": "BoardRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardRoom"] }]
 }

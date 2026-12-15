@@ -16,7 +16,9 @@
     "db:migrate:remote": "wrangler d1 migrations apply taskflow-db --remote",
     "db:studio": "drizzle-kit studio",
     "cf-typegen": "wrangler types",
-    "eval:gate": "node scripts/eval/gate.mjs"
+    "eval:gate": "node scripts/eval/gate.mjs",
+    "smoke:realtime": "node scripts/smoke/realtime.mjs",
+    "smoke:attachments": "node scripts/smoke/attachments.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

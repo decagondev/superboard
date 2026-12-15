@@ -27,6 +27,7 @@ import {
 import { setTaskLabelsSchema } from "@shared/validators/label";
 import { groupInbox } from "@shared/utils/inbox";
 import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
+import { publishChange } from "../../lib/realtime";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import { planRebalance } from "@shared/utils/rebalance";
 import type { AppEnv } from "../../types";
@@ -54,7 +55,7 @@ export const tasksRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Board not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -132,7 +133,7 @@ export const tasksRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Board not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -206,6 +207,7 @@ export const tasksRoutes = new Hono<AppEnv>()
       updatedAt: now,
     };
     await db.insert(tasks).values(task);
+    await publishChange(c, body.boardId, "tasks");
     return c.json({ task }, 201);
   })
   .patch("/:taskId", zValidator("json", updateTaskSchema), async (c) => {
@@ -245,6 +247,7 @@ export const tasksRoutes = new Hono<AppEnv>()
       })
       .where(eq(tasks.id, taskId));
     const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
+    await publishChange(c, access.task.boardId, "tasks");
     return c.json({ task });
   })
   .put("/:taskId/labels", zValidator("json", setTaskLabelsSchema), async (c) => {
@@ -281,6 +284,7 @@ export const tasksRoutes = new Hono<AppEnv>()
         db.insert(taskLabels).values(labelIds.map((labelId) => ({ taskId, labelId }))),
       ]);
     }
+    await publishChange(c, access.task.boardId, "tasks");
     return c.json({ taskId, labelIds: [...labelIds].sort() });
   })
   .delete("/:taskId", async (c) => {
@@ -292,7 +296,7 @@ export const tasksRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Task not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -308,6 +312,7 @@ export const tasksRoutes = new Hono<AppEnv>()
       db.delete(tasks).where(eq(tasks.id, taskId)),
     ]);
     await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await publishChange(c, access.task.boardId, "tasks");
     return c.json({ deletedTaskId: taskId });
   })
   .patch("/:taskId/move", zValidator("json", moveTaskSchema), async (c) => {
@@ -385,6 +390,7 @@ export const tasksRoutes = new Hono<AppEnv>()
       ]);
     }
 
+    await publishChange(c, access.task.boardId, "tasks");
     return c.json({
       taskId,
       listId: targetListId,

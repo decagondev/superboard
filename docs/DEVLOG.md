@@ -495,3 +495,33 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S23 — Real-Time Board Sync via Cloudflare Durable Objects (#31)**.
+
+---
+
+## Entry #024 — S23: Real-Time Board Sync via Cloudflare Durable Objects (#31)
+**Slice(s):** `S23` | **Wave:** Wave 3 | **Status:** Completed
+
+### What Was Built
+- **`BoardRoom` Durable Object** (`src/worker/realtime/board-room.ts`), one instance per board (`idFromName(boardId)`), using the WebSocket Hibernation API so idle boards cost nothing, with a runtime-handled `ping`/`pong` keep-alive. It is a plain class rather than `extends DurableObject` from `cloudflare:workers`, so the Worker entry stays importable in Node tests. Bound in `wrangler.jsonc` as `BOARD_ROOM` with a SQLite-backed `v1` migration (works on the free plan; the class keeps no storage).
+- **Authenticated entry point:** `GET /api/boards/:boardId/ws` requires a session and workspace membership, and checks the `Origin` header against the request host (cross-site WebSocket hijacking, since the session cookie would otherwise authenticate a hostile page). Only then is the upgrade handed to the room, with a server-set `X-Gravity-User` header the room trusts because rooms are reachable only through this Worker.
+- **Lightweight invalidation events** (`src/shared/realtime.ts`): `{v, type:"invalidate", scope, taskId?, workspaceId?, by?}` with scopes `tasks`, `lists`, `labels`, `comments`, `attachments` and `boards`. Events carry no titles or bodies, so clients refetch through the normal permission-checked API and the socket can never leak more than ids. The room re-serialises every broadcast through the validator, so unknown fields cannot be smuggled through. Every successful task, list, label, comment, attachment and board mutation publishes after the write (`publishChange`), including the extra `tasks` scope for deletes that cascade. Publishing is best-effort: it never fails or loses a write, and with no namespace bound, sync is simply off.
+- **Client:** `useBoardRealtime` with an injectable connection manager (`realtime.ts`): jittered exponential reconnect (1 s to 30 s), a heartbeat, a full resync after every reconnect because events may have been missed, and give-up after 12 consecutive failures. Invalidations are batched for 150 ms and deferred while the user has mutations in flight, so a teammate's refetch can never overwrite an optimistic update. A `LiveBadge` in the board header shows Live / Reconnecting / Offline and "N online".
+- **Removed members:** removing someone from a workspace now sends a `kick` to every board room in it. The room tells that user's sockets explicitly, closes them with code 4403, and recomputes presence from the remaining sockets. The client treats `kick` as a permanent stop.
+- Added 41 tests: protocol parsing and rejection, `scopeToQueryKeys`, backoff, the batcher (coalescing, deferral, bounded deferral, dispose), the connection (reconnect, resync flag, permanent close codes, give-up, heartbeat, kick, no late delivery after `close()`), 10 API tests (an event for every mutation type and cascade, board isolation, nothing published for rejected requests, a failing room never fails a write, no-namespace behaviour, kick fan-out, the upgrade route's auth, membership and Origin rules, spoofed header overwritten) and 11 Durable Object unit tests with fake sockets.
+- **Real-runtime verification (new):** `scripts/smoke/realtime.mjs` (22 checks) and `scripts/smoke/attachments.mjs` (11 checks) drive a live local `wrangler dev` (real workerd, real Durable Object, real local R2, real Better Auth sessions) and both pass: `pnpm smoke:realtime`, `pnpm smoke:attachments`. This also closes S22's gap of having only exercised an in-memory R2 double.
+
+### Bugs Found & Fixed
+- **BUG-009 (found only by the real-runtime smoke test):** after a member was removed, the room closed their socket but the client was left in `CLOSING` with no `close` event, because neither Node client (undici, `ws`) sees the connection end when the server initiates the close under local `wrangler dev`. That may be a local-proxy artifact, but a removed user's UI must not depend on handshake timing. The room now sends an explicit `kick` message first and the client stops permanently on receiving it.
+- **Presence accuracy:** a unit test with a fake that does not drop closed sockets showed the room counted a just-kicked socket. Presence is now computed from the sockets that remain.
+- **Stale build output:** the first smoke run failed because `wrangler dev` was serving a stale `dist/taskflow/wrangler.json` without the new binding. Always `pnpm build` before `wrangler dev` after changing `wrangler.jsonc` (documented in `scripts/smoke/*.mjs`).
+- A vacuous assertion in my own connection test (`expect(x).toBe(x)`) hid that a socket's late messages were still delivered after `close()`. The handlers now ignore closed or replaced sockets, and the test was made real (mutation-checked).
+
+### Key Decisions & Trade-offs
+- Events are invalidation hints, not data, so correctness never depends on WebSocket delivery. The worst case of a dropped event is a refetch on the next focus or mutation.
+- No server-side echo suppression: the originator is also notified, costing one extra refetch, in exchange for simplicity and correct behaviour with multiple tabs.
+- Closing sockets over `CLOSING` quirks: see BUG-009. Local `wrangler dev` plus Node clients do not complete a server-initiated close; this should be confirmed in a real browser.
+- Presence is the number of open sockets, so one person with two tabs counts twice.
+- Nothing is deployed. As with R2, the Durable Object namespace and migration are created by the first remote `wrangler deploy`.
+
+### Next Up
+- **S24 — Keyboard Shortcuts, Command Palette & Audit Polish (#32)**.

@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import app from "../index";
 import { createMigratedTestDb } from "./migrations";
+import { createTestBoardRooms } from "./board-room-mock";
 import { createTestR2 } from "./r2-mock";
 import type { Bindings } from "../types";
 
@@ -64,9 +65,11 @@ export async function api(
 export async function setupTwoUsers() {
   const { d1 } = createMigratedTestDb();
   const r2 = createTestR2();
+  const rooms = createTestBoardRooms();
   const env: Bindings = {
     DB: d1,
     ATTACHMENTS: r2.bucket,
+    BOARD_ROOM: rooms.namespace,
     BETTER_AUTH_SECRET: "test-secret-012345678901234567890123",
     BETTER_AUTH_URL: ORIGIN,
   };
@@ -74,7 +77,7 @@ export async function setupTwoUsers() {
   const guestCookie = await signUpUser(env, "Guest User", "guest@example.com");
   const ws = await api(env, adminCookie, "/api/workspaces");
   const workspaceId = ws.json.workspaces[0].id as string;
-  return { d1, env, r2, adminCookie, guestCookie, workspaceId };
+  return { d1, env, r2, rooms, adminCookie, guestCookie, workspaceId };
 }
 
 /** Adds the guest to the admin's workspace through the real invite flow. */
