@@ -8,6 +8,7 @@ import { nanoid } from "nanoid";
 import { api } from "@/lib/api";
 import { optimisticMutationOptions } from "@/lib/optimistic";
 import { getPositionBetween } from "@shared/utils/fractional-index";
+import type { TaskPriority } from "@shared/validators/board";
 import { applyMove, type MoveResult } from "../lib/move";
 
 export type TaskItem = {
@@ -17,6 +18,19 @@ export type TaskItem = {
   title: string;
   position: number;
   isCompleted: boolean;
+  description: string | null;
+  priority: TaskPriority;
+  /** ISO timestamp at UTC midnight, or null. */
+  dueDate: string | null;
+};
+
+export type TaskPatch = {
+  title?: string;
+  isCompleted?: boolean;
+  description?: string | null;
+  priority?: TaskPriority;
+  /** `YYYY-MM-DD` or null to clear. */
+  dueDate?: string | null;
 };
 
 type TasksData = { tasks: TaskItem[] };
@@ -39,6 +53,9 @@ export function useTasks(boardId: string | null) {
           title: t.title,
           position: t.position,
           isCompleted: t.isCompleted,
+          description: t.description,
+          priority: t.priority,
+          dueDate: t.dueDate,
         })),
       };
     },
@@ -112,6 +129,9 @@ export function buildNewTask(
     title,
     position: getPositionBetween(last, null),
     isCompleted: false,
+    description: null,
+    priority: "medium",
+    dueDate: null,
   };
 }
 
@@ -131,6 +151,36 @@ export function useToggleTask(boardId: string | null) {
         t.id === input.taskId ? { ...t, isCompleted: input.isCompleted } : t
       ),
     "Couldn't update the card. The change was reverted."
+  );
+}
+
+/** Applies a patch to the cached task exactly as the server will store it. */
+export function applyTaskPatch(task: TaskItem, patch: TaskPatch): TaskItem {
+  const next: TaskItem = { ...task };
+  if (patch.title !== undefined) next.title = patch.title.trim();
+  if (patch.isCompleted !== undefined) next.isCompleted = patch.isCompleted;
+  if (patch.priority !== undefined) next.priority = patch.priority;
+  if (patch.description !== undefined) {
+    next.description = patch.description?.trim() ? patch.description : null;
+  }
+  if (patch.dueDate !== undefined) {
+    next.dueDate = patch.dueDate ? `${patch.dueDate}T00:00:00.000Z` : null;
+  }
+  return next;
+}
+
+export function useUpdateTask(boardId: string | null) {
+  return useOptimisticTaskMutation(
+    boardId,
+    async (input: { taskId: string } & TaskPatch) => {
+      const { taskId, ...json } = input;
+      const res = await api.api.tasks[":taskId"].$patch({ param: { taskId }, json });
+      if (!res.ok) throw new Error("Failed to update task");
+      return res.json();
+    },
+    (tasks, { taskId, ...patch }) =>
+      tasks.map((t) => (t.id === taskId ? applyTaskPatch(t, patch) : t)),
+    "Couldn't save your changes. The task was reverted."
   );
 }
 

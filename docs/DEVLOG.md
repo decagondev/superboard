@@ -267,3 +267,25 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S13 — Task Detail Slide-Over (Description, Priority, Due Date) (#21)**.
+
+---
+
+## Entry #014 — S13: Task Detail Slide-Over (Description, Priority, Due Date) (#21)
+**Slice(s):** `S13` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- Extended `PATCH /api/tasks/:taskId` and `updateTaskSchema` with `description` (markdown, max 10,000 chars, blank stored as `null`), `priority` (`low` / `medium` / `high` / `urgent`, exported as `TASK_PRIORITIES`) and `dueDate` (`YYYY-MM-DD`, validated as a real calendar date, stored as UTC midnight). No migration was needed: the columns exist from S02.
+- Added `TaskDrawer`, a URL-synced slide-over (`role="dialog"`, closes on Escape, backdrop or ×). Title, priority, due date and completion save on commit via optimistic PATCH; the description has Write and Preview tabs and saves on blur. Board cards now show a priority badge (hidden for `medium`), a due chip (overdue / today / upcoming) and a description marker, and the card title opens the drawer.
+- Added `src/client/lib/url-state.ts` (`useSearchParam`, built on `useSyncExternalStore` + `popstate`). The open board and task now live in `?board=` and `?task=`, so deep links and the back button work, and stale ids are dropped once data has loaded. `App.tsx` derives the open board from the cached boards list instead of component state.
+- Added `Markdown` (`react-markdown`, new dependency): raw HTML is shown as inert text and `javascript:` URLs are stripped, and links open with `noopener`.
+- Extended the task cache (`TaskItem`) with the new fields, added `applyTaskPatch` (mirrors the server's normalisation for optimistic updates) and `useUpdateTask`.
+- Added 14 tests: validators, API persistence/partial update/clearing/invalid input/cross-tenant, due-date helpers, `applyTaskPatch` + rollback, and markdown XSS regressions.
+
+### Key Decisions & Trade-offs
+- Due dates are calendar dates, not instants. They are stored at UTC midnight and compared by `YYYY-MM-DD` so a timezone can never flip a card to overdue early.
+- Stored markdown is not sanitised at write time; it is rendered safely at read time. A test pins that the API keeps it verbatim and the renderer neutralises it.
+- The board task list returns full descriptions. Fine at current scale; move to a lazy detail fetch if boards grow large.
+- Same verification gap as S10/S11: the drawer itself (focus handling, date picker, tabs) has not been exercised in a real browser.
+
+### Next Up
+- **S14 — Subtasks / Checklists (parent_task_id) (#22)**.

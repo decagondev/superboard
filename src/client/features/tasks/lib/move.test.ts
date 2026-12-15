@@ -9,6 +9,9 @@ const t = (id: string, listId: string, position: number): TaskItem => ({
   title: id,
   position,
   isCompleted: false,
+  description: null,
+  priority: "medium",
+  dueDate: null,
 });
 
 const tasks = [

@@ -22,6 +22,7 @@ type Props = {
   onAddTask: (title: string) => void;
   onToggleTask: (task: TaskItem) => void;
   onDeleteTask: (task: TaskItem) => void;
+  onOpenTask: (task: TaskItem) => void;
 };
 
 export function ListColumn({
@@ -32,6 +33,7 @@ export function ListColumn({
   onAddTask,
   onToggleTask,
   onDeleteTask,
+  onOpenTask,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
@@ -78,7 +80,13 @@ export function ListColumn({
       <div ref={setNodeRef} className="min-h-8 space-y-2">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} onToggle={onToggleTask} onDelete={onDeleteTask} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              onToggle={onToggleTask}
+              onDelete={onDeleteTask}
+              onOpen={onOpenTask}
+            />
           ))}
         </SortableContext>
       </div>

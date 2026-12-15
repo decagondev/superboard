@@ -2,18 +2,29 @@ import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 import { Trash2 } from "lucide-react";
 import type { TaskItem } from "../hooks/useTasks";
+import { dueDateStatus, formatDueDate } from "../lib/due-date";
+import { PRIORITY_STYLES } from "./TaskDrawer";
 
 type Props = {
   task: TaskItem;
   onToggle: (task: TaskItem) => void;
   onDelete: (task: TaskItem) => void;
+  onOpen?: (task: TaskItem) => void;
 };
+
+const DUE_STYLES = {
+  overdue: "bg-rose-500/20 text-rose-200",
+  today: "bg-amber-500/20 text-amber-200",
+  upcoming: "bg-slate-800 text-slate-300",
+} as const;
 
 export function TaskCardView({
   task,
   onToggle,
   onDelete,
+  onOpen,
 }: Props) {
+  const due = dueDateStatus(task.dueDate, task.isCompleted);
   return (
     <>
       <input
@@ -23,13 +34,43 @@ export function TaskCardView({
         aria-label={`Mark "${task.title}" ${task.isCompleted ? "incomplete" : "complete"}`}
         className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500"
       />
-      <span
-        className={`flex-1 text-sm break-words ${
-          task.isCompleted ? "text-slate-500 line-through" : "text-slate-100"
-        }`}
-      >
-        {task.title}
-      </span>
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => onOpen?.(task)}
+          aria-label={`Open task ${task.title}`}
+          className={`block w-full text-left text-sm break-words hover:underline ${
+            task.isCompleted ? "text-slate-500 line-through" : "text-slate-100"
+          }`}
+        >
+          {task.title}
+        </button>
+        {(task.priority !== "medium" || task.dueDate || task.description) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+            {task.priority !== "medium" && (
+              <span
+                data-testid="priority-badge"
+                className={`rounded px-1.5 py-0.5 font-medium ${PRIORITY_STYLES[task.priority]}`}
+              >
+                {task.priority}
+              </span>
+            )}
+            {task.dueDate && (
+              <span
+                data-testid="due-chip"
+                className={`rounded px-1.5 py-0.5 ${DUE_STYLES[due ?? "upcoming"]}`}
+              >
+                {formatDueDate(task.dueDate)}
+              </span>
+            )}
+            {task.description && (
+              <span title="Has a description" className="text-slate-500">
+                ≡
+              </span>
+            )}
+          </div>
+        )}
+      </div>
       <button
         type="button"
         aria-label={`Delete task ${task.title}`}

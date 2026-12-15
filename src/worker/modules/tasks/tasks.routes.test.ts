@@ -14,6 +14,18 @@ describe("Task validators (S09 unit)", () => {
     expect(updateTaskSchema.safeParse({}).success).toBe(false);
     expect(updateTaskSchema.safeParse({ isCompleted: true }).success).toBe(true);
   });
+
+  it("validates S13 fields: priority enum, real calendar due dates, description size", () => {
+    expect(updateTaskSchema.safeParse({ priority: "urgent" }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ priority: "critical" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ dueDate: "2026-12-24" }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ dueDate: null }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ dueDate: "2026-02-31" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ dueDate: "24/12/2026" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ dueDate: "2026-12-24T10:00:00Z" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ description: null }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ description: "x".repeat(10_001) }).success).toBe(false);
+  });
 });
 
 async function makeBoardWithList(env: Env, cookie: string, workspaceId: string, name = "Sprint") {
@@ -344,6 +356,85 @@ describe("Task position rebalancing (S12 / RISK-03 regression)", () => {
       expect(res.json.rebalanced).toBe(true);
       const rows = d1.sqlite.prepare("SELECT position FROM tasks ORDER BY position").all() as Array<{ position: number }>;
       expect(rows.map((r) => r.position)).toEqual([1024, 2048, 3072]);
+    } finally {
+      d1.close();
+    }
+  });
+});
+
+describe("Task detail fields (S13)", () => {
+  it("persists description, priority and due date and returns them on the board list (smoke)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const created = await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "Spec" });
+      const id = created.json.task.id as string;
+
+      const patch = await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", {
+        description: "## Plan\n- [ ] ship",
+        priority: "urgent",
+        dueDate: "2026-12-24",
+      });
+      expect(patch.status).toBe(200);
+      expect(patch.json.task).toMatchObject({
+        description: "## Plan\n- [ ] ship",
+        priority: "urgent",
+        dueDate: "2026-12-24T00:00:00.000Z",
+      });
+
+      const list = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      expect(list.json.tasks[0]).toMatchObject({ priority: "urgent", dueDate: "2026-12-24T00:00:00.000Z" });
+
+      // partial update leaves the other fields alone
+      await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { priority: "low" });
+      const after = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      expect(after.json.tasks[0]).toMatchObject({
+        priority: "low",
+        description: "## Plan\n- [ ] ship",
+        dueDate: "2026-12-24T00:00:00.000Z",
+      });
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("clears the due date, nulls blank descriptions and rejects invalid input", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const created = await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "Spec" });
+      const id = created.json.task.id as string;
+      await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { dueDate: "2026-01-02", description: "hello" });
+
+      const cleared = await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { dueDate: null, description: "   " });
+      expect(cleared.json.task.dueDate).toBeNull();
+      expect(cleared.json.task.description).toBeNull();
+
+      expect((await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { priority: "critical" })).status).toBe(400);
+      expect((await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { dueDate: "2026-02-30" })).status).toBe(400);
+      expect((await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { description: "x".repeat(10_001) })).status).toBe(400);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("stores markdown/HTML verbatim (escaping is the renderer's job) and blocks cross-tenant edits", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const created = await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "Spec" });
+      const id = created.json.task.id as string;
+      const payload = "<script>alert(1)</script> **x**";
+      const ok = await api(env, adminCookie, `/api/tasks/${id}`, "PATCH", { description: payload });
+      expect(ok.json.task.description).toBe(payload);
+
+      const denied = await api(env, guestCookie, `/api/tasks/${id}`, "PATCH", { description: "pwned", priority: "urgent" });
+      expect(denied.status).toBe(403);
+      const row = d1.sqlite.prepare("SELECT description, priority FROM tasks WHERE id = ?").get(id) as {
+        description: string;
+        priority: string;
+      };
+      expect(row).toEqual({ description: payload, priority: "medium" });
     } finally {
       d1.close();
     }
