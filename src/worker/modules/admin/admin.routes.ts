@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { requireSiteAdmin } from "../../middleware/auth";
 import { getSettings, settingsMeta, updateSettings } from "../../lib/settings";
-import { listAudit, recordAudit } from "../../lib/admin-users";
+import { listAudit, overview, recordAudit } from "../../lib/admin-users";
 import { adminUsersRoutes } from "./admin-users.routes";
 import { updateSettingsSchema } from "@shared/validators/settings";
 import { listAuditQuerySchema } from "@shared/validators/admin";
@@ -14,6 +14,7 @@ import type { AppEnv } from "../../types";
  */
 export const adminRoutes = new Hono<AppEnv>()
   .use("*", requireSiteAdmin)
+  .get("/overview", async (c) => c.json(await overview(c.get("db"))))
   .get("/settings", async (c) => {
     const db = c.get("db");
     return c.json({ settings: await getSettings(db), meta: await settingsMeta(db) });

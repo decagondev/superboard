@@ -168,3 +168,20 @@ export async function listAudit(db: Db, limit: number, offset: number) {
   const [{ total }] = await db.select({ total: sql<number>`COUNT(*)` }).from(schema.adminAuditLog);
   return { entries: rows.map((r) => ({ ...r, details: r.details ? (JSON.parse(r.details) as Record<string, unknown>) : null })), total };
 }
+
+/** Headline numbers for the admin dashboard. */
+export async function overview(db: Db) {
+  const [row] = await db
+    .select({
+      users: sql<number>`(SELECT COUNT(*) FROM users)`,
+      admins: sql<number>`(SELECT COUNT(*) FROM users WHERE role = 'admin')`,
+      disabled: sql<number>`(SELECT COUNT(*) FROM users WHERE disabled = 1)`,
+      workspaces: sql<number>`(SELECT COUNT(*) FROM workspaces)`,
+      boards: sql<number>`(SELECT COUNT(*) FROM boards)`,
+      tasks: sql<number>`(SELECT COUNT(*) FROM tasks)`,
+      attachments: sql<number>`(SELECT COUNT(*) FROM attachments)`,
+      attachmentBytes: sql<number>`(SELECT COALESCE(SUM(size), 0) FROM attachments)`,
+    })
+    .from(sql`(SELECT 1)`);
+  return row;
+}

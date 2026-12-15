@@ -62,6 +62,26 @@ describe("every /api/admin route is admin-only (route table)", () => {
   });
 });
 
+describe("GET /api/admin/overview", () => {
+  it("reports the headline numbers, and they move with the data", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await world();
+    try {
+      const first = await api(env, adminCookie, "/api/admin/overview");
+      expect(first.status).toBe(200);
+      expect(first.json).toEqual({ users: 2, admins: 1, disabled: 0, workspaces: 2, boards: 0, tasks: 0, attachments: 0, attachmentBytes: 0 });
+      const { taskId } = await makeTask(env, adminCookie, workspaceId);
+      await upload(env, adminCookie, taskId, "a.pdf");
+      d1.sqlite.prepare("UPDATE users SET disabled = 1 WHERE email = 'guest@example.com'").run();
+      const next = await api(env, adminCookie, "/api/admin/overview");
+      expect(next.json).toMatchObject({ users: 2, disabled: 1, boards: 1, tasks: 1, attachments: 1 });
+      expect(next.json.attachmentBytes).toBeGreaterThan(0);
+      expect((await api(env, guestCookie, "/api/admin/overview")).status).toBe(401); // the disabled guest's session is gone
+    } finally {
+      d1.close();
+    }
+  });
+});
+
 describe("GET /api/admin/users", () => {
   it("lists users with their workspace counts and never returns a password or hash", async () => {
     const { d1, env, adminCookie } = await world();
