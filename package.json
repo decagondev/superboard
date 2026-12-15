@@ -27,6 +27,7 @@
     "site:dev": "node scripts/site/dev.mjs",
     "site:audit": "node scripts/site/audit.mjs",
     "site:snapshot": "node scripts/site/snapshot.mjs",
+    "admin:promote": "node scripts/admin/promote.mjs",
     "site:deploy": "node scripts/site/deploy.mjs",
     "changelog": "node scripts/release/release.mjs changelog",
     "changelog:check": "node scripts/release/release.mjs check",

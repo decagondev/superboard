@@ -9,6 +9,13 @@ export const users = sqliteTable("users", {
     .default(false),
   image: text("image"),
   avatarUrl: text("avatar_url"),
+  /**
+   * Platform role: "admin" can manage users and app settings; "user" is everyone else. Not to be
+   * confused with the per-workspace role in `workspace_members` (also "admin" or "member").
+   */
+  role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
+  /** A disabled user cannot sign in and their sessions stop working, but their data is kept. */
+  disabled: integer("disabled", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });

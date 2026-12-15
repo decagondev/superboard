@@ -36,6 +36,13 @@
       "when": 1797313713609,
       "tag": "0004_late_mad_thinker",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797317087403,
+      "tag": "0005_pink_sugar_man",
+      "breakpoints": true
     }
   ]
 }

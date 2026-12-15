@@ -65,9 +65,9 @@ Attachment metadata lives in D1; the file bytes live in a **configurable backend
 - Downloads set `X-Content-Type-Options: nosniff`, a locked-down `Content-Security-Policy` and `Cache-Control: private`; only verified images may render inline.
 - File bytes are not covered by SQL `ON DELETE CASCADE` on either backend, so every path that deletes tasks (task, list, board) collects keys first and purges them afterwards, grouped by backend. A failed purge orphans data (RISK-10).
 
-## 8. Auth and Multi-Tenancy
+## 8. Auth, Roles and Multi-Tenancy
 
-Better Auth (Drizzle D1 adapter, email and password) issues the session. Every board, list, task, label, comment and attachment route goes through a membership helper in `src/worker/lib/permissions.ts` (`getBoardForMember`, `getTaskForMember`, ...), which resolves the resource's workspace and checks the caller is a member (RISK-06). Workspace roles are `admin` and `member`; admins manage members, invites and other people's attachments. Cross-tenant references are rejected with 404 (BUG-003, BUG-004).
+Better Auth (Drizzle D1 adapter, email and password) issues the session. Every board, list, task, label, comment and attachment route goes through a membership helper in `src/worker/lib/permissions.ts` (`getBoardForMember`, `getTaskForMember`, ...), which resolves the resource's workspace and checks the caller is a member (RISK-06). There are two separate role systems. **Workspace roles** (`admin`, `member`) control what someone can do inside one workspace. The **platform role** (`users.role`: `user` or `admin`, plus `users.disabled`) controls the whole app: admin-only routes sit behind `requireSiteAdmin`, a disabled user cannot sign in and loses their sessions, and the first admin is made with `pnpm admin:promote` (see [ADR-0007](adr/0007-platform-roles.md)). Workspace roles are `admin` and `member`; admins manage members, invites and other people's attachments. Cross-tenant references are rejected with 404 (BUG-003, BUG-004).
 
 ## 9. One Dataset, Three Views
 
