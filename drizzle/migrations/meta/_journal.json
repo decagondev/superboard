@@ -15,6 +15,13 @@
       "when": 1797293611668,
       "tag": "0001_first_captain_flint",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797294062350,
+      "tag": "0002_silly_champions",
+      "breakpoints": true
     }
   ]
 }

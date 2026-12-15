@@ -20,6 +20,21 @@ export async function getWorkspaceMembership(
   return membership ?? null;
 }
 
+export async function requireWorkspaceAdmin(
+  db: DrizzleD1Database<typeof schema>,
+  workspaceId: string,
+  userId: string
+) {
+  const membership = await getWorkspaceMembership(db, workspaceId, userId);
+  if (!membership) {
+    return { status: "forbidden" as const };
+  }
+  if (membership.role !== "admin") {
+    return { status: "not_admin" as const };
+  }
+  return { status: "ok" as const, membership };
+}
+
 export async function getBoardForMember(
   db: DrizzleD1Database<typeof schema>,
   boardId: string,
