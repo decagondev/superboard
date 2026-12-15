@@ -8,6 +8,7 @@ import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 import { boardsRoutes } from "./modules/boards/boards.routes";
 import { labelsRoutes } from "./modules/labels/labels.routes";
 import { listsRoutes } from "./modules/lists/lists.routes";
+import { commentsRoutes } from "./modules/comments/comments.routes";
 import { tasksRoutes } from "./modules/tasks/tasks.routes";
 import type { AppEnv } from "./types";
 
@@ -31,7 +32,8 @@ const apiRoutes = app
   .route("/boards", boardsRoutes)
   .route("/lists", listsRoutes)
   .route("/labels", labelsRoutes)
-  .route("/tasks", tasksRoutes);
+  .route("/tasks", tasksRoutes)
+  .route("/tasks", commentsRoutes);
 
 export type AppType = typeof apiRoutes;
 export default app;
