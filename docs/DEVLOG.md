@@ -553,3 +553,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - All 24 slices are complete. Suggested follow-ups: the real-browser pass above, provisioning remote infrastructure (D1 id, `taskflow-attachments` bucket, first `wrangler deploy` which also creates the Durable Object), Better Auth email verification (RISK-07), and a colour-contrast audit.
+
+---
+
+## Entry #026 — S25: Rebrand to Superboard, and a Fresh Repository
+**Slice(s):** `S25` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- **Rebrand:** the product is now **Superboard** (it was TaskFlow). This covers UI text, the page title and document titles, the README and ARCHITECTURE docs, the `superboard` package and Worker, the `superboard-db` D1 database and the `superboard-attachments` R2 bucket (the Vite build output moved to `dist/superboard/`, and the eval gate checks it). `localStorage` keys (`superboard_*`) and custom DOM events (`superboard:*`) were renamed too. Infrastructure was safe to rename because nothing had been deployed yet. Earlier DEVLOG entries still say TaskFlow on purpose; they are the historical record.
+- **New repository:** the project now lives in `decagondev/superboard`. The previous repository was left untouched. The 24 slice PRs were replayed into the new one in order, so PR #33-#56 and issues #1-#32 keep their numbers, titles, bodies and merge order. Each replay step verified that the file tree matched the original byte for byte and refused to continue if any commit message or PR body contained attribution. A full mirror of the old repository, with every issue, PR, diff and the old board, is archived outside the repo.
+- **Attribution removed:** commit messages previously carried an automated co-author trailer, which showed a second "author" on GitHub. History was rewritten without it and replayed, so no commit, PR body or message in the new repository carries attribution. The standing rule is: commits and PRs are made as the repository owner, with no co-author or "generated with" lines.
+- **Tooling:** `scripts/github/ticket.py` now resolves its repository and project board dynamically instead of hard-coding IDs. `scripts/dev/seed.mjs` creates a demo workspace for local development. A real-browser pass over the running app confirmed pointer drag-and-drop, the task drawer, the command palette and the calendar.
+- **Planning:** Wave 4 and two new epics were added to the board: **E9 Rebrand & Screenshot Documentation** (S25-S29) and **E10 Devlog Site & v0.1.0 Release** (S30-S35).
+
+### Key Decisions & Trade-offs
+- The new repository restarts timestamps: PRs and issues carry today's dates, not the dates the work was done. The original timeline is preserved in the commits' author dates and in this devlog.
+- The visible "Cloudflare Workers · Hono RPC · D1 · React" subtitle in the app header was left as is; whether to replace it is a design decision for the site and polish work.
+- The site (E10) is deliberately not started yet: its look and approach depend on example sites the owner wants to share first.
+
+### Next Up
+- **S26 - Repeatable Screenshot Tooling & Demo Scenario (#62)**.

@@ -1,5 +1,5 @@
 {
-  "name": "taskflow",
+  "name": "superboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply taskflow-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply taskflow-db --remote",
+    "db:migrate:local": "wrangler d1 migrations apply superboard-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply superboard-db --remote",
     "db:studio": "drizzle-kit studio",
     "cf-typegen": "wrangler types",
     "eval:gate": "node scripts/eval/gate.mjs",

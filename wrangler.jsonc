@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "taskflow",
+  "name": "superboard",
   "main": "src/worker/index.ts",
   "compatibility_date": "2025-02-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -15,17 +15,17 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "taskflow-db",
+      "database_name": "superboard-db",
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
       "migrations_dir": "drizzle/migrations"
     }
   ],
   // Task attachments (S22). Local `wrangler dev` simulates R2 automatically. Before the first
-  // remote deploy, create the bucket once: `wrangler r2 bucket create taskflow-attachments`.
+  // remote deploy, create the bucket once: `wrangler r2 bucket create superboard-attachments`.
   "r2_buckets": [
     {
       "binding": "ATTACHMENTS",
-      "bucket_name": "taskflow-attachments"
+      "bucket_name": "superboard-attachments"
     }
   ],
   // Real-time board sync (S23): one BoardRoom Durable Object per board. SQLite-backed so it also

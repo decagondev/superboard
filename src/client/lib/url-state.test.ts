@@ -55,7 +55,7 @@ describe("url-state (S18 unit)", () => {
     expect(url.searchParams.get("task")).toBe("T1");
     expect(url.searchParams.get("q")).toBe("new");
     expect(url.searchParams.get("priority")).toBe("high,urgent");
-    expect(events).toEqual(["taskflow:urlchange"]);
+    expect(events).toEqual(["superboard:urlchange"]);
   });
 
   it("null removes a param and replace uses replaceState (no history spam while typing)", () => {

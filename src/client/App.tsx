@@ -16,7 +16,7 @@ import { useDocumentTitle } from "@/lib/use-document-title";
 import { setSearchParams, useSearchParam } from "@/lib/url-state";
 import { filtersToParams, EMPTY_FILTERS } from "@/features/tasks/lib/filter";
 
-const ACTIVE_WORKSPACE_KEY = "taskflow_active_workspace_id";
+const ACTIVE_WORKSPACE_KEY = "superboard_active_workspace_id";
 
 export function App() {
   const { data: health, isLoading: healthLoading, isError: healthError } = useHealth();
@@ -86,7 +86,7 @@ export function App() {
       <header className="border-b border-slate-800 px-6 py-4">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
-            <h1 className="text-lg font-bold tracking-tight">TaskFlow</h1>
+            <h1 className="text-lg font-bold tracking-tight">Superboard</h1>
             <p className="text-xs text-slate-400">
               Cloudflare Workers · Hono RPC · D1 · React
             </p>

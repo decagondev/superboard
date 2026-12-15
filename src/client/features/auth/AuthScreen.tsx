@@ -83,7 +83,7 @@ export function AuthScreen() {
       </div>
 
       <h2 className="text-lg font-semibold text-slate-100">
-        {mode === "signin" ? "Welcome back to TaskFlow" : "Create your TaskFlow account"}
+        {mode === "signin" ? "Welcome back to Superboard" : "Create your Superboard account"}
       </h2>
       <p className="mt-1 text-xs text-slate-400">
         {mode === "signin"
