@@ -16,6 +16,15 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 - **BUG-020** (P2, CI / Tests): The first CI run after GitHub Actions came back failed: the all-pages axe test in site.test.mjs timed out at Vitest's default 5 s.
 - **BUG-021** (P2, Accessibility): The sign-in and create-account forms had <label> elements that were not associated with their inputs, so screen readers announced the fields with no label,…
 
+### Planned
+
+- **S36** Platform Roles & Admin Bootstrap
+- **S37** App Settings & Sign-Up Gate
+- **S38** Admin User Management API
+- **S39** Admin Dashboard UI
+- **S40** User Account Page
+- **S41** Access-Control Hardening, Real-Runtime Smoke & v0.2.0
+
 ## [0.1.0] - 2026-12-15
 
 The first release: a Kanban and Asana-style task app built one vertical slice at a time, with its screenshots, devlog and documentation. It has been run and tested locally only; nothing is deployed (see Known issues).

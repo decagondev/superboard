@@ -181,7 +181,7 @@ describe("built site", () => {
     expect(order).toEqual(entries.map((e) => e.number).reverse());
     expect(html).toContain("Where it is now");
     expect(html).toMatch(/Slices<\/dt><dd>\d+ of \d+ shipped/);
-    expect(html).toMatch(/Waves<\/dt><dd>\d+ of 5 complete/);
+    expect(html).toMatch(new RegExp(`Waves</dt><dd>\\d+ of ${JSON.parse(read("scripts/github/slices.json")).milestones.length} complete`));
   });
 
   it("the bug register has a row per bug and risk, with filter data attributes", () => {

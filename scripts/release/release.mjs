@@ -119,6 +119,7 @@ export function buildReleaseNotes({ changelog, version, screenshotUrl }) {
   const lines = section.split("\n").slice(1); // drop the heading, the release title carries it
   const intro = lines.slice(0, lines.findIndex((l) => l.startsWith("### "))).join("\n").trim().replace("(see Known issues)", "(see the known gaps below)");
   const slices = lines.filter((l) => /^- \*\*S\d+ /.test(l)).length;
+  const waves = lines.filter((l) => l.startsWith("#### ")).length;
   const bugs = lines.filter((l) => /^- \*\*BUG-/.test(l)).length;
   return [
     `# Superboard v${version}`,
@@ -127,7 +128,7 @@ export function buildReleaseNotes({ changelog, version, screenshotUrl }) {
     "",
     intro,
     "",
-    `**${slices} slices** across 5 waves shipped, with **${bugs} bugs** found, fixed and recorded along the way.`,
+    `**${slices} slices** across ${waves} waves shipped, with **${bugs} bugs** found, fixed and recorded along the way.`,
     "",
     "## Highlights",
     "",

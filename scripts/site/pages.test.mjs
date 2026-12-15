@@ -159,11 +159,11 @@ describe("built pages", () => {
   it("pngSize rejects non-PNG data", () => {
     expect(() => pngSize(Buffer.from("not a png at all, definitely"))).toThrow(/PNG/);
   });
-  it("home shows the four stat cards, five wave cards and the latest entry", () => {
+  it("home shows the four stat cards, a card per wave and the latest entry", () => {
     const html = page("").replace(/^/, "");
     const home = readFileSync(join(out, "index.html"), "utf8");
     expect(home.match(/class="stat"/g)?.length).toBe(4);
-    expect(home.match(/class="card wave-card"/g)?.length).toBe(5);
+    expect(home.match(/class="card wave-card"/g)?.length).toBe(slicesJson.milestones.length);
     expect(home).toContain(`Entry ${entries[entries.length - 1].number}`);
     expect(home).toContain("tests passing");
     expect(html).toBeTypeOf("string");

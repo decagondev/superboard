@@ -97,7 +97,7 @@ describe("release notes", () => {
   const notes = buildReleaseNotes({ changelog: committed, version: pkg.version, screenshotUrl: "https://example.test/board.png" });
   it("has the screenshot, the counts, highlights and the known gaps taken from KNOWN_GAPS.md", () => {
     expect(notes).toContain("![The Superboard kanban board](https://example.test/board.png)");
-    expect(notes).toMatch(/\*\*\d+ slices\*\* across 5 waves shipped, with \*\*\d+ bugs\*\*/);
+    expect(notes).toMatch(/\*\*\d+ slices\*\* across 5 waves shipped, with \*\*\d+ bugs\*\*/); // v0.1.0 spanned waves 0 to 4
     expect(notes).toContain("## Highlights");
     const bullets = knownGapsBullets(read("docs/KNOWN_GAPS.md"));
     expect(bullets.length).toBeGreaterThan(5);

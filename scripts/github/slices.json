@@ -19,6 +19,10 @@
     {
       "title": "Wave 4 — Docs, Site & Release",
       "description": "Rebrand to Superboard, screenshot documentation, devlog/docs website and the v0.1.0 release (S25–S35)."
+    },
+    {
+      "title": "Wave 5 — Roles & Admin",
+      "description": "Platform roles, an admin dashboard with user management and a sign-up switch, and an account page for everyone (S36–S41)."
     }
   ],
   "epics": [
@@ -145,6 +149,21 @@
         "S33",
         "S34",
         "S35"
+      ]
+    },
+    {
+      "id": "E11",
+      "wave": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "title": "[EPIC E11] Roles, Admin Dashboard & Access Control",
+      "goal": "Add a platform role (admin or user), an admin dashboard with full user management and a sign-up on/off switch, and an account page for every user, so the owner controls who can use the app.",
+      "slices": [
+        "S36",
+        "S37",
+        "S38",
+        "S39",
+        "S40",
+        "S41"
       ]
     }
   ],
@@ -744,6 +763,153 @@
         "Checks pass (`pnpm test`, `pnpm typecheck`, and the site build where relevant)",
         "Output reviewed in a browser, with a11y checks where there is UI",
         "`docs/DEVLOG.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S36",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:M",
+      "priority_label": "priority:p0",
+      "title": "[S36] Platform Roles & Admin Bootstrap",
+      "user_story": "As the owner, I want every account to have a platform role (admin or user) and a safe way to make myself the admin, so that I control who can administer the app.",
+      "acceptance_criteria": [
+        "`users.role` (`user` default, `admin`) and `users.disabled` added by a migration; kept distinct from the per-workspace `admin`/`member` roles in naming, code and docs",
+        "The signed-in user (`/api/me` and the client session) exposes the platform role; a `requireSiteAdmin` guard answers 401 when signed out and 403 to non-admins",
+        "A disabled user cannot sign in, and an existing session of a disabled user is refused and revoked",
+        "`pnpm admin:promote <email>` (with `--remote` for the live database, and `--demote`) changes a role through `wrangler d1 execute`, escapes its input, refuses an unknown email, and is documented in `docs/DEPLOYMENT.md`",
+        "ADR records the decision between Better Auth's admin plugin and our own routes",
+        "Tests: guard behaviour for anonymous, user and admin (mutation-checked), disabled users, and the promote command's SQL"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S37",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:M",
+      "priority_label": "priority:p0",
+      "title": "[S37] App Settings & Sign-Up Gate",
+      "user_story": "As the admin, I want to switch public sign-ups on or off with a setting, so that I decide who can create an account.",
+      "acceptance_criteria": [
+        "`app_settings` table (key, value) with a typed, validated settings service; `signupEnabled` defaults to on",
+        "Public `GET /api/config` returns only what the sign-in screen needs (whether sign-up is open); admin-only `GET/PATCH /api/admin/settings` reads and changes it",
+        "Server-side enforcement: when sign-ups are off, the sign-up endpoint refuses everyone except an email that has a valid pending workspace invite; accounts created by an admin bypass the gate",
+        "The sign-in screen hides Create Account and explains when sign-ups are closed, and recovers if the setting changes while it is open",
+        "Tests: gate on and off, invited email allowed, expired and accepted invites refused, non-admin cannot change it (mutation-checked), existing users unaffected"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S38",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:L",
+      "priority_label": "priority:p0",
+      "title": "[S38] Admin User Management API",
+      "user_story": "As the admin, I want to create, edit, disable and delete users and reset their passwords, so that I can manage who is in the app without touching the database.",
+      "acceptance_criteria": [
+        "`GET /api/admin/users` with search, role and disabled filters and pagination, including each user's workspace count",
+        "`POST` creates a user with a name, email, role and initial password (hashed the way sign-in expects, so they can sign in at once); `PATCH` edits name, email (unique) and role",
+        "Disable and enable (disabling revokes sessions); reset password (revokes sessions); delete with an impact preview (`GET /:id/impact`: workspaces that would be removed, tasks, files) and a purge of the user's stored attachment files",
+        "Guards: you cannot delete, demote or disable yourself or the last remaining admin; every route is admin-only",
+        "An append-only admin audit log (who did what to whom, when) with a read endpoint",
+        "Tests for every route and guard, the last-admin and self protections (mutation-checked), cascade and file purge on delete, and password reset then sign-in"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S39",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:L",
+      "priority_label": "priority:p1",
+      "title": "[S39] Admin Dashboard UI",
+      "user_story": "As the admin, I want a dashboard where I can see the app at a glance and manage users and settings, so that I can run it from the browser.",
+      "acceptance_criteria": [
+        "An Admin area, shown in the navigation to admins only, with a route guard and a clear not-authorised screen for everyone else",
+        "Overview cards (users, admins, disabled, workspaces, boards, tasks, storage used)",
+        "A users table with search, filters and paging; create and edit dialogs; disable and enable; reset password; delete with a confirmation that shows the impact preview",
+        "A settings panel with the sign-up switch (with a confirmation when closing sign-ups) and a read-only audit log view",
+        "Accessible and responsive: labelled controls, focus managed in dialogs, axe clean, usable on a phone",
+        "Component tests, an axe audit and a real-browser pass with screenshots"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S40",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:M",
+      "priority_label": "priority:p1",
+      "title": "[S40] User Account Page",
+      "user_story": "As any signed-in user, I want an Account page where I can manage my own details and sessions, so that I am not dependent on an admin for basic account care.",
+      "acceptance_criteria": [
+        "Account page reachable from the header: shows name, email and platform role",
+        "Change display name; change password (current and new, validated, other sessions signed out)",
+        "My workspaces and my role in each; active sessions with sign out of other sessions; sign out",
+        "Disabled or signed-out states handled cleanly; admins also see a link to the Admin area",
+        "Component and API tests, an axe audit, and a real-browser pass with screenshots"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
+        "Merged via PR with no attribution lines"
+      ]
+    },
+    {
+      "id": "S41",
+      "epic": "E11",
+      "milestone": "Wave 5 — Roles & Admin",
+      "wave_label": "wave:5",
+      "size_label": "size:M",
+      "priority_label": "priority:p1",
+      "title": "[S41] Access-Control Hardening, Real-Runtime Smoke & v0.2.0",
+      "user_story": "As the owner, I want the new access control proven end to end and shipped, so that I can trust it and turn it on for real.",
+      "acceptance_criteria": [
+        "A route-table test that every `/api/admin/*` route rejects anonymous and non-admin callers, so a future route cannot ship unguarded",
+        "`pnpm smoke:admin` runs against a real Worker: promote, create a user, disable, sign-up off and on, invited sign-up while closed, delete, and the last-admin protection; also run against the live deployment",
+        "Screenshots of the admin dashboard, users, settings, account page and the closed sign-up screen added to the gallery and tour",
+        "The migrations applied to the live database, the owner promoted to admin on the live app, and sign-ups switched as the owner decides",
+        "Docs: deployment, architecture, known gaps and ADR updated; version 0.2.0 with changelog and a GitHub Release"
+      ],
+      "dod": [
+        "Checks pass (`pnpm eval:gate`) and CI is green",
+        "Tests at the right layers; security-relevant checks are mutation-checked (the test fails without the guard)",
+        "UI reviewed in a real browser, with axe and keyboard checks, and screenshots where they document the feature",
+        "`docs/DEVLOG.md` and `docs/BUGS_AND_MITIGATIONS.md` updated with what was built, decisions and any bugs found",
         "Merged via PR with no attribution lines"
       ]
     }
