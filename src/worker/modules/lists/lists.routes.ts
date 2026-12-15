@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { lists } from "../../db/schema";
+import { lists, tasks } from "../../db/schema";
+import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
 import { getBoardForMember, getListForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
@@ -100,7 +101,10 @@ export const listsRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
+    // Tasks cascade with the list in SQL, but their R2 objects do not.
+    const objectKeys = await attachmentKeysForTasks(db, eq(tasks.listId, listId));
     await db.delete(lists).where(eq(lists.id, listId));
+    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
     return c.json({ deletedListId: listId });
   })
   .patch("/:listId/move", zValidator("json", moveListSchema), async (c) => {

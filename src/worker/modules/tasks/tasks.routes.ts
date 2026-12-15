@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import {
   boards,
@@ -26,6 +26,7 @@ import {
 } from "@shared/validators/board";
 import { setTaskLabelsSchema } from "@shared/validators/label";
 import { groupInbox } from "@shared/utils/inbox";
+import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import { planRebalance } from "@shared/utils/rebalance";
 import type { AppEnv } from "../../types";
@@ -295,11 +296,18 @@ export const tasksRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
+    // R2 objects are not covered by SQL cascades: collect their keys (task + subtasks) first.
+    const objectKeys = await attachmentKeysForTasks(
+      db,
+      or(eq(tasks.id, taskId), eq(tasks.parentTaskId, taskId))
+    );
+
     // parent_task_id has no FK (SQLite cannot add one in place), so cascade explicitly.
     await db.batch([
       db.delete(tasks).where(eq(tasks.parentTaskId, taskId)),
       db.delete(tasks).where(eq(tasks.id, taskId)),
     ]);
+    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
     return c.json({ deletedTaskId: taskId });
   })
   .patch("/:taskId/move", zValidator("json", moveTaskSchema), async (c) => {

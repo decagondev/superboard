@@ -19,12 +19,13 @@
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
       "migrations_dir": "drizzle/migrations"
     }
+  ],
+  // Task attachments (S22). Local `wrangler dev` simulates R2 automatically. Before the first
+  // remote deploy, create the bucket once: `wrangler r2 bucket create taskflow-attachments`.
+  "r2_buckets": [
+    {
+      "binding": "ATTACHMENTS",
+      "bucket_name": "taskflow-attachments"
+    }
   ]
-  // Uncomment in Wave 2+ for file attachments and avatars:
-  // "r2_buckets": [
-  //   {
-  //     "binding": "ATTACHMENTS",
-  //     "bucket_name": "taskflow-attachments"
-  //   }
-  // ]
 }

@@ -74,6 +74,9 @@ export function TaskDrawerContainer({ workspaceId, boardId, taskId, onClose }: P
       labels={labelsData?.labels ?? []}
       members={membersData?.members ?? []}
       currentUserId={session?.user.id ?? null}
+      isWorkspaceAdmin={
+        membersData?.members.find((m) => m.userId === session?.user.id)?.role === "admin"
+      }
       onToggleLabel={(labelId) =>
         setTaskLabels.mutate({
           taskId: task.id,

@@ -5,6 +5,7 @@ import { TASK_PRIORITIES } from "@shared/validators/board";
 import { dueDateInputValue } from "../lib/due-date";
 import type { TaskItem, TaskPatch } from "../hooks/useTasks";
 import { Avatar } from "@/features/members/Avatar";
+import { AttachmentsSection } from "@/features/attachments/components/AttachmentsSection";
 import { CommentThread } from "@/features/comments/components/CommentThread";
 import {
   useAddComment,
@@ -37,6 +38,7 @@ type Props = {
   onDeleteLabel: (labelId: string) => void;
   members: Array<{ userId: string; name: string; email: string }>;
   currentUserId: string | null;
+  isWorkspaceAdmin: boolean;
 };
 
 /** URL-synced slide-over. Each field saves on commit (blur / change) via an optimistic PATCH. */
@@ -56,6 +58,7 @@ export function TaskDrawer({
   onDeleteLabel,
   members,
   currentUserId,
+  isWorkspaceAdmin,
 }: Props) {
   const [newSubtask, setNewSubtask] = useState("");
   const done = subtasks.filter((s) => s.isCompleted).length;
@@ -329,6 +332,12 @@ export function TaskDrawer({
             </div>
           )}
         </div>
+
+        <AttachmentsSection
+          taskId={task.id}
+          currentUserId={currentUserId}
+          isWorkspaceAdmin={isWorkspaceAdmin}
+        />
 
         <CommentThread
           comments={commentsData?.comments ?? []}

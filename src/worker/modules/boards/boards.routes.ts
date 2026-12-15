@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { desc, eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { boards, workspaceMembers } from "../../db/schema";
+import { boards, tasks, workspaceMembers } from "../../db/schema";
+import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
 import {
   getBoardForMember,
   getWorkspaceMembership,
@@ -120,6 +121,9 @@ export const boardsRoutes = new Hono<AppEnv>()
       return c.json({ error: "Admin role required" }, 403);
     }
 
+    // Tasks cascade with the board in SQL, but their R2 objects do not.
+    const objectKeys = await attachmentKeysForTasks(db, eq(tasks.boardId, boardId));
     await db.delete(boards).where(eq(boards.id, boardId));
+    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
     return c.json({ deletedBoardId: boardId });
   });
