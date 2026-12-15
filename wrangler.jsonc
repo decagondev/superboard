@@ -16,12 +16,14 @@
     {
       "binding": "DB",
       "database_name": "superboard-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "e341c9ca-9969-49e1-b89b-c5f11ebf1fff",
       "migrations_dir": "drizzle/migrations"
     }
   ],
-  // Task attachments (S22). Local `wrangler dev` simulates R2 automatically. Before the first
-  // remote deploy, create the bucket once: `wrangler r2 bucket create superboard-attachments`.
+  // Task attachments (S22). Local `wrangler dev` simulates R2 automatically. Cloudflare needs a card
+  // on file to enable R2, so `pnpm run deploy` leaves this binding out when the account has no
+  // such bucket (attachments then answer 503) and includes it once the bucket exists; see
+  // docs/DEPLOYMENT.md.
   "r2_buckets": [
     {
       "binding": "ATTACHMENTS",

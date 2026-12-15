@@ -11,6 +11,7 @@ export const SECTIONS = [
   { path: "/engineering/", label: "How it works" },
   { path: "/engineering/decisions/", label: "Decisions" },
   { path: "/engineering/process/", label: "Process" },
+  { path: "/engineering/deployment/", label: "Deployment" },
   { path: "/engineering/testing/", label: "Testing" },
   { path: "/engineering/known-gaps/", label: "Known gaps" },
 ];
@@ -77,6 +78,14 @@ export function buildEngineeringPages({ root, linkRegistry }) {
       markdown: read("docs/METHODOLOGY.md"),
       linkRegistry,
       lead: "How work was planned and delivered. Generated from <code>docs/METHODOLOGY.md</code>.",
+    }),
+    docPage({
+      path: "/engineering/deployment/",
+      title: "Deployment",
+      description: "What is deployed on Cloudflare, how it was set up and how to ship a change.",
+      markdown: read("docs/DEPLOYMENT.md"),
+      linkRegistry,
+      lead: "Generated from <code>docs/DEPLOYMENT.md</code>.",
     }),
     docPage({
       path: "/engineering/testing/",

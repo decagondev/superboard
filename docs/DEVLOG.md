@@ -856,3 +856,30 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - Decide whether to publish the site; then link it from the README and the release.
+
+---
+
+## Entry #038 — Deploy the App to Cloudflare (#87)
+**Slice(s):** Post-S35 (deployment) | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- **The app is live** on Cloudflare Workers at `https://superboard.tomtarpeydev.workers.dev`, deployed with Wrangler from the repository: a new D1 database `superboard-db` (WEUR) with all four migrations applied remotely, the SQLite-backed `BoardRoom` Durable Object, static assets, and two Worker secrets. The auth secret is a freshly generated 32-byte random value piped straight into `wrangler secret put` and never printed or written to disk; `BETTER_AUTH_URL` is the live address. The real D1 id now replaces the placeholder in `wrangler.jsonc` (it is an identifier, not a credential).
+- **`pnpm run deploy`** (`scripts/deploy/deploy.mjs`): builds, then deploys. R2 needs a payment method to enable, even on the free tier, and a deploy that binds a missing bucket fails, so the script checks the account and **drops the R2 binding from the built config when the bucket does not exist**. The binding stays in `wrangler.jsonc`, so local dev, the screenshot tool and the smoke tests keep their simulated bucket. If a bucket is created later, the next deploy picks it up with no config change. (`pnpm deploy` without `run` is a different, built-in pnpm command.)
+- **`docs/DEPLOYMENT.md`:** what exists on the account, first-time setup, how to ship a change, rollback, and what the smoke tests leave behind. README, architecture, testing and known-gaps pages updated, and the deployment page added to the site's Engineering section.
+
+### Verification on the live deployment
+- `/api/health` reports D1 connected; unauthenticated API calls get 401; SPA routes fall back to the app.
+- A real-browser sign-up through the UI created an account and a personal workspace with no console errors.
+- **`pnpm smoke:realtime`: all 22 checks pass against real Cloudflare**, the first time the Durable Object, WebSockets and the member-removal `kick` have run anywhere but local `wrangler dev`.
+- The smoke runs and browser check created throwaway `@example.com` accounts. The database was brand new (checked: every user was `@example.com`), so all of it was removed afterwards and the database is empty.
+
+### Bugs Found & Fixed
+- Found while automating the live sign-up: the auth form's labels are not associated with its inputs, which is an accessibility bug that the axe audit missed because `AuthScreen` was not audited. Filed as #88 (its own ticket and PR).
+
+### Key Decisions & Trade-offs
+- **Zero payment method.** Everything deployed is on free tiers and needs no card. File attachments are the one feature lost, and are off until a storage backend that needs no card exists. Their endpoints answer 503 by design rather than failing.
+- Deploys stay manual. There is no CI deployment of the app: D1 migrations are applied by hand before the deploy that needs them, because a deploy that races a migration can break a live app.
+- The deployment is public and **email verification is still not enforced** (RISK-07): anyone can create an account. It is listed in the known gaps and the README.
+
+### Next Up
+- #88 (auth labels), then file storage without R2.
