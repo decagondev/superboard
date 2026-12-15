@@ -2,9 +2,20 @@ import { z } from "zod";
 
 export const createBoardSchema = z.object({
   workspaceId: z.string().min(1),
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"),
 });
+
+export const updateBoardSchema = z
+  .object({
+    name: z.string().trim().min(1, "Board name is required").max(100),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    isFavorite: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "At least one field is required",
+  });
 
 export const createTaskSchema = z.object({
   id: z.string().min(1).optional(), // Optional client-generated NanoID for optimistic UI

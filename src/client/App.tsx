@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useHealth } from "@/features/board/hooks/useHealth";
-import { KanbanBoardSkeleton } from "@/features/board/components/KanbanBoardSkeleton";
+import { BoardDashboard } from "@/features/boards/components/BoardDashboard";
+import { useBoards } from "@/features/boards/hooks/useBoards";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
@@ -23,6 +24,9 @@ export function App() {
   const workspaces = workspacesData?.workspaces ?? [];
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
+
+  const { data: boardsData } = useBoards(activeWorkspace?.id ?? null);
+  const favoriteBoards = (boardsData?.boards ?? []).filter((b) => b.isFavorite);
 
   useEffect(() => {
     if (activeWorkspace && activeWorkspace.id !== activeWorkspaceId) {
@@ -98,6 +102,7 @@ export function App() {
             workspaces={workspaces}
             activeWorkspaceId={activeWorkspace?.id ?? null}
             onSelectWorkspace={handleSelectWorkspace}
+            favoriteBoards={favoriteBoards}
           />
           <main className="flex-1 px-6 py-8">
             <div className="mb-6">
@@ -123,7 +128,12 @@ export function App() {
                 />
               </div>
             )}
-            <KanbanBoardSkeleton />
+            {activeWorkspace && (
+              <BoardDashboard
+                workspaceId={activeWorkspace.id}
+                currentUserRole={activeWorkspace.role}
+              />
+            )}
           </main>
         </div>
       )}

@@ -1,11 +1,14 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { boards, workspaceMembers } from "../../db/schema";
-import { getWorkspaceMembership } from "../../lib/permissions";
+import {
+  getBoardForMember,
+  getWorkspaceMembership,
+} from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
-import { createBoardSchema } from "@shared/validators/board";
+import { createBoardSchema, updateBoardSchema } from "@shared/validators/board";
 import type { AppEnv } from "../../types";
 
 export const boardsRoutes = new Hono<AppEnv>()
@@ -23,7 +26,8 @@ export const boardsRoutes = new Hono<AppEnv>()
       const rows = await db
         .select()
         .from(boards)
-        .where(eq(boards.workspaceId, workspaceId));
+        .where(eq(boards.workspaceId, workspaceId))
+        .orderBy(desc(boards.isFavorite), boards.createdAt);
       return c.json({ boards: rows });
     }
 
@@ -40,7 +44,8 @@ export const boardsRoutes = new Hono<AppEnv>()
     const rows = await db
       .select()
       .from(boards)
-      .where(inArray(boards.workspaceId, wsIds));
+      .where(inArray(boards.workspaceId, wsIds))
+      .orderBy(desc(boards.isFavorite), boards.createdAt);
     return c.json({ boards: rows });
   })
   .post("/", zValidator("json", createBoardSchema), async (c) => {
@@ -64,4 +69,57 @@ export const boardsRoutes = new Hono<AppEnv>()
     };
     await db.insert(boards).values(newBoard);
     return c.json({ board: newBoard }, 201);
+  })
+  .get("/:boardId", async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const result = await getBoardForMember(db, c.req.param("boardId"), userId);
+    if (result.status === "not_found") {
+      return c.json({ error: "Board not found" }, 404);
+    }
+    if (result.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    return c.json({ board: result.board });
+  })
+  .patch("/:boardId", zValidator("json", updateBoardSchema), async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const boardId = c.req.param("boardId");
+    const body = c.req.valid("json");
+
+    const result = await getBoardForMember(db, boardId, userId);
+    if (result.status === "not_found") {
+      return c.json({ error: "Board not found" }, 404);
+    }
+    if (result.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    await db.update(boards).set(body).where(eq(boards.id, boardId));
+    const [board] = await db
+      .select()
+      .from(boards)
+      .where(eq(boards.id, boardId))
+      .limit(1);
+    return c.json({ board });
+  })
+  .delete("/:boardId", async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const boardId = c.req.param("boardId");
+
+    const result = await getBoardForMember(db, boardId, userId);
+    if (result.status === "not_found") {
+      return c.json({ error: "Board not found" }, 404);
+    }
+    if (result.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    if (result.membership.role !== "admin") {
+      return c.json({ error: "Admin role required" }, 403);
+    }
+
+    await db.delete(boards).where(eq(boards.id, boardId));
+    return c.json({ deletedBoardId: boardId });
   });
