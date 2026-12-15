@@ -5,33 +5,33 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 ## Deployment
 
 - **Nothing is deployed.** The D1 `database_id` in `wrangler.jsonc` is a placeholder; the R2 bucket and the Durable Object namespace are created by the first remote `wrangler deploy`, which has not been run. Everything has been exercised against local `wrangler dev` (real workerd with simulated D1, R2 and Durable Objects).
-- Behaviour on a real Cloudflare account is therefore unverified. In particular, real R2 has not been exercised (only local R2 and an in-memory double), and the WebSocket close behaviour noted in BUG-009 was seen under local `wrangler dev`.
+- **Behaviour on a real Cloudflare account is unverified.** In particular, real R2 has not been exercised (only local R2 and an in-memory double), and the WebSocket close behaviour noted in BUG-009 was seen under local `wrangler dev`.
 
 ## Security
 
 - **Email verification is not enforced** (RISK-07, status Open). Invite acceptance requires the invitee's email to match the session user, but without verification someone could register with another person's address. Enable verification before production.
-- Uploaded files are validated by type, size and content but **not virus-scanned**.
+- **Uploaded files are not virus-scanned.** They are validated by type, size and content.
 - **R2 cleanup is best effort** (RISK-10): if a purge fails after the database rows are deleted, objects are orphaned and logged. A reconciliation sweep is not built.
 
 ## Accessibility
 
 - **Colour contrast of the app has not been audited.** axe's contrast rule needs rendering, so it is off in the component tests. The project site is audited for contrast; the app is not.
 - **Keyboard drag-and-drop is not tested end to end.** The drag handle exists, is named and passes axe, and the announcements are unit-tested, but dnd-kit needs real layout for collisions. A manual pass with Tab, Space and the arrow keys is still outstanding, as is a real-browser check of the member-removal `kick` (BUG-009, BUG-010).
-- The single-key `N` shortcut cannot be turned off (it is guarded to never fire while typing, and the palette is the primary path).
-- The drag screen-reader announcement was seen to say "position 2 of 2" in a three-card list once; not yet investigated.
+- **The single-key `N` shortcut cannot be turned off** (it is guarded to never fire while typing, and the palette is the primary path).
+- **A drag announcement may be wrong.** The screen-reader announcement was seen to say "position 2 of 2" in a three-card list once; not yet investigated.
 
 ## Real-time
 
-- Presence is the number of open sockets, so one person with two tabs counts twice.
-- There is no echo suppression: the person who makes a change also refetches. This is deliberate (simplicity, and correct with several tabs).
+- **Presence counts sockets.** One person with two tabs counts twice.
+- **No echo suppression.** The person who makes a change also refetches. This is deliberate (simplicity, and correct with several tabs).
 
 ## Product
 
-- The header subtitle ("Cloudflare Workers · Hono RPC · D1 · React") is a developer-facing line that still appears on every screen.
-- Auth is email and password only.
+- **A developer-facing subtitle is still in the header.** "Cloudflare Workers · Hono RPC · D1 · React" appears on every screen.
+- **Sign-in is email and password only.**
 
 ## This site
 
-- Plan pages link to GitHub issues in a private repository; those links only work for people with access.
-- Devlog entries are numbered, not dated: the entries carry no dates and the repository history was rewritten when the project was renamed, so commit dates would mislead.
-- The test counts and the project-board view are committed snapshots refreshed with `pnpm site:snapshot`, not live data, and the pages say when they were taken.
+- **Plan pages link to a private repository.** The GitHub issue links only work for people with access.
+- **Devlog entries are numbered, not dated.** The entries carry no dates and the repository history was rewritten when the project was renamed, so commit dates would mislead.
+- **Test counts and the board view are snapshots.** They are committed files refreshed with `pnpm site:snapshot`, not live data, and the pages say when they were taken.
