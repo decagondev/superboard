@@ -11,7 +11,9 @@ export function optimisticMutationOptions<TData, TVars, TResult>(
   mutationFn: (vars: TVars) => Promise<TResult>,
   apply: (data: TData, vars: TVars) => TData,
   emptyData: TData,
-  errorMessage: string
+  errorMessage: string,
+  /** Other caches derived from the same data (e.g. the My Tasks inbox). */
+  alsoInvalidate: readonly QueryKey[] = []
 ) {
   return {
     mutationFn,
@@ -33,6 +35,9 @@ export function optimisticMutationOptions<TData, TVars, TResult>(
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey });
+      for (const key of alsoInvalidate) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
     },
   };
 }

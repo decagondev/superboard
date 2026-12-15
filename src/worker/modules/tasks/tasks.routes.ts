@@ -1,8 +1,17 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { labels, lists, taskLabels, tasks } from "../../db/schema";
+import {
+  boards,
+  labels,
+  lists,
+  taskLabels,
+  tasks,
+  workspaceMembers,
+  workspaces,
+} from "../../db/schema";
 import {
   getBoardForMember,
   getTaskForMember,
@@ -11,13 +20,24 @@ import {
 import { requireAuth } from "../../middleware/auth";
 import {
   createTaskSchema,
+  dueDateSchema,
   moveTaskSchema,
   updateTaskSchema,
 } from "@shared/validators/board";
 import { setTaskLabelsSchema } from "@shared/validators/label";
+import { groupInbox } from "@shared/utils/inbox";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import { planRebalance } from "@shared/utils/rebalance";
 import type { AppEnv } from "../../types";
+
+const myTasksQuerySchema = z.object({
+  /** The caller's local calendar date; the server cannot know their time zone. */
+  today: dueDateSchema.optional(),
+  includeCompleted: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+});
 
 export const tasksRoutes = new Hono<AppEnv>()
   .use("*", requireAuth)
@@ -54,6 +74,52 @@ export const tasksRoutes = new Hono<AppEnv>()
     }
     return c.json({
       tasks: rows.map((t) => ({ ...t, labelIds: (byTask.get(t.id) ?? []).sort() })),
+    });
+  })
+  .get("/me", zValidator("query", myTasksQuerySchema), async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const { today, includeCompleted } = c.req.valid("query");
+    const todayKey = today ?? new Date().toISOString().slice(0, 10);
+
+    // Only top-level tasks on boards in workspaces the user currently belongs to.
+    const rows = await db
+      .select({
+        id: tasks.id,
+        boardId: tasks.boardId,
+        listId: tasks.listId,
+        title: tasks.title,
+        priority: tasks.priority,
+        dueDate: tasks.dueDate,
+        isCompleted: tasks.isCompleted,
+        boardName: boards.name,
+        boardColor: boards.color,
+        workspaceId: workspaces.id,
+        workspaceName: workspaces.name,
+        listTitle: lists.title,
+      })
+      .from(tasks)
+      .innerJoin(boards, eq(boards.id, tasks.boardId))
+      .innerJoin(lists, eq(lists.id, tasks.listId))
+      .innerJoin(workspaces, eq(workspaces.id, boards.workspaceId))
+      .innerJoin(
+        workspaceMembers,
+        and(eq(workspaceMembers.workspaceId, boards.workspaceId), eq(workspaceMembers.userId, userId))
+      )
+      .where(
+        and(
+          eq(tasks.assigneeId, userId),
+          isNull(tasks.parentTaskId),
+          includeCompleted ? undefined : eq(tasks.isCompleted, false)
+        )
+      );
+
+    const items = rows.map((r) => ({ ...r, dueDate: r.dueDate ? r.dueDate.toISOString() : null }));
+    const groups = groupInbox(items, todayKey);
+    return c.json({
+      today: todayKey,
+      total: items.length,
+      groups,
     });
   })
   .post("/", zValidator("json", createTaskSchema), async (c) => {

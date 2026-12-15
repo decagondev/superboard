@@ -444,3 +444,27 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S21 — My Tasks Cross-Board Inbox (#29)**.
+
+---
+
+## Entry #022 — S21: My Tasks Cross-Board Inbox (#29)
+**Slice(s):** `S21` | **Wave:** Wave 3 | **Status:** Completed
+
+### What Was Built
+- `GET /api/tasks/me?today=YYYY-MM-DD[&includeCompleted=true]` returns the caller's assigned top-level tasks across every board and workspace, grouped into `overdue`, `today`, `upcoming` and `noDate`, with the board name and colour, list title and workspace name on each item. The query is joined through `workspace_members`, so only boards in workspaces the caller currently belongs to are visible. Completed tasks are hidden by default.
+- `src/shared/utils/inbox.ts` (`bucketFor`, `groupInbox`): the bucketing and ordering live in a shared pure module. Buckets compare calendar dates, never instants. Overdue and Upcoming sort by date then urgency, Today and No date by urgency, with ties broken on id.
+- The server cannot know the user's time zone, so the client sends its local calendar date as `today` (validated by the same real-calendar-date schema as due dates; the server UTC date is the fallback).
+- Client: a "My Tasks" entry in the sidebar (`?page=my-tasks`), `useMyTasks`, `InboxList` (grouped sections, board and list context, due date, priority, open-task highlight, "all caught up" state) and `MyTasksPage`.
+- **Drawer without losing context:** the drawer wiring moved out of `BoardView` into a self-contained `TaskDrawerContainer` (task, lists, labels, members, session and every mutation), now used by both the board and the inbox. The inbox remembers the open task in state rather than deriving it from the list, so completing or reassigning a task inside the drawer does not make the drawer vanish mid-edit, and the list underneath stays put. `?task=` restores it on refresh. Task mutations now also invalidate the inbox cache, so edits made anywhere refresh it.
+- Added 15 tests: grouping and sorting unit tests, 4 API tests (cross-board and cross-workspace grouping, exclusion of completed tasks, subtasks, other people's and unassigned tasks, a membership-scoping regression, query validation and auth), `InboxList` rendering, the cross-cache invalidation test, and two tests for the D1 adapter fix below.
+
+### Bugs Found & Fixed
+- **BUG-008:** the first run of the new join query returned the list's title as the task title. The cause was the in-memory D1 test adapter, not production: its `raw()` rebuilt positional rows from object keys, so duplicate column names in a join (`tasks.title` and `lists.title`) collapsed. Real D1 is positional and would have been correct. The adapter now uses `node:sqlite` array mode (with a fallback for older runtimes) and has its own regression test. Without this fix, tests would have disagreed with production on any join with duplicate column names.
+
+### Key Decisions & Trade-offs
+- The inbox lists top-level tasks only. The assignee UI exists only for top-level cards, and subtasks cannot be opened as drawers. Subtasks are filtered defensively even if one is assigned in the database.
+- Counts and groups are computed on the server, but the client refetches rather than patching the inbox cache, since an edit can move a task between buckets or out of the inbox entirely.
+- Same verification gap as earlier UI slices: the sidebar entry, the inbox, and the drawer-from-inbox flow have not been exercised in a real browser.
+
+### Next Up
+- **S22 — Cloudflare R2 File Attachments (#30)**.

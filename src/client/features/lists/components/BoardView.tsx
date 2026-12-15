@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowLeft, CalendarDays, KanbanSquare, List as ListIcon, Plus } from "lucide-react";
 import {
   useCreateList,
@@ -33,21 +33,16 @@ import { formatMonthParam, parseMonth } from "@/features/calendar/lib/calendar";
 import { ListView } from "./ListView";
 import { groupIntoSections, parseView } from "../lib/view";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
-import { TaskDrawer } from "@/features/tasks/components/TaskDrawer";
+import { TaskDrawerContainer } from "@/features/tasks/components/TaskDrawerContainer";
 import { useSearchParam } from "@/lib/url-state";
 import { computeMove } from "@/features/tasks/lib/move";
-import {
-  useCreateLabel,
-  useDeleteLabel,
-  useLabels,
-  useUpdateLabel,
-} from "@/features/labels/hooks/useLabels";
+import { useLabels } from "@/features/labels/hooks/useLabels";
 import { authClient } from "@/lib/auth";
 import { useWorkspaceMembers } from "@/features/workspaces/hooks/useWorkspaces";
 import { FilterBar } from "@/features/tasks/components/FilterBar";
 import { useTaskFilters } from "@/features/tasks/hooks/useTaskFilters";
 import { filterTasks, hasActiveFilters } from "@/features/tasks/lib/filter";
-import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
+import { subtaskProgress, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
   buildNewTask,
   useCreateTask,
@@ -80,9 +75,6 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const updateTask = useUpdateTask(boardId);
   const setTaskLabels = useSetTaskLabels(boardId);
   const { data: labelsData } = useLabels(boardId);
-  const createLabel = useCreateLabel(boardId);
-  const updateLabel = useUpdateLabel(boardId);
-  const deleteLabel = useDeleteLabel(boardId);
   const boardLabels = labelsData?.labels ?? [];
   const { data: membersData } = useWorkspaceMembers(workspaceId);
   const members = membersData?.members ?? [];
@@ -110,12 +102,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
     currentUserId: session?.user.id ?? null,
     knownLabelIds: labelsData ? new Set(boardLabels.map((l) => l.id)) : undefined,
   });
-  const openTask = openTaskId ? topTasks.find((t) => t.id === openTaskId) ?? null : null;
 
-  // A stale or foreign ?task= id (deleted card, shared link) is dropped once tasks have loaded.
-  useEffect(() => {
-    if (openTaskId && tasksData && !openTask) setOpenTaskId(null, { replace: true });
-  }, [openTaskId, tasksData, openTask, setOpenTaskId]);
 
   // Lists only collide with other columns; cards only with cards and list drop zones.
   const collisionDetection: CollisionDetection = (args) => {
@@ -370,37 +357,12 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
         </DragOverlay>
         </DndContext>
       )}
-      {openTask && (
-        <TaskDrawer
-          key={openTask.id}
-          task={openTask}
-          listTitle={lists.find((l) => l.id === openTask.listId)?.title}
-          onClose={() => setOpenTaskId(null)}
-          onUpdate={(patch) => updateTask.mutate({ taskId: openTask.id, ...patch })}
-          subtasks={subtasksOf(allTasks, openTask.id)}
-          onAddSubtask={(subTitle) =>
-            createTask.mutate(
-              buildNewTask(boardId, openTask.listId, subTitle, allTasks, openTask.id)
-            )
-          }
-          onToggleSubtask={(t) =>
-            toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
-          }
-          onDeleteSubtask={(t) => deleteTask.mutate(t.id)}
-          labels={boardLabels}
-          members={members}
-          currentUserId={session?.user.id ?? null}
-          onToggleLabel={(labelId) =>
-            setTaskLabels.mutate({
-              taskId: openTask.id,
-              labelIds: openTask.labelIds.includes(labelId)
-                ? openTask.labelIds.filter((id) => id !== labelId)
-                : [...openTask.labelIds, labelId],
-            })
-          }
-          onCreateLabel={(input) => createLabel.mutateAsync(input)}
-          onUpdateLabel={(input) => updateLabel.mutate(input)}
-          onDeleteLabel={(id) => deleteLabel.mutate(id)}
+      {openTaskId && (
+        <TaskDrawerContainer
+          workspaceId={workspaceId}
+          boardId={boardId}
+          taskId={openTaskId}
+          onClose={() => setOpenTaskId(null, { replace: true })}
         />
       )}
     </section>

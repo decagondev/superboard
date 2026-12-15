@@ -5,6 +5,7 @@ import { BoardView } from "@/features/lists/components/BoardView";
 import { useBoards } from "@/features/boards/hooks/useBoards";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
+import { MyTasksPage } from "@/features/inbox/components/MyTasksPage";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
@@ -26,6 +27,8 @@ export function App() {
   );
 
   const [openBoardId] = useSearchParam("board");
+  const [page] = useSearchParam("page");
+  const onMyTasks = page === "my-tasks";
 
   const workspaces = workspacesData?.workspaces ?? [];
   const activeWorkspace =
@@ -46,7 +49,11 @@ export function App() {
 
   function openBoardById(id: string | null) {
     // Filters belong to a board, so they never leak into the next one.
-    setSearchParams({ task: null, board: id, ...filtersToParams(EMPTY_FILTERS) });
+    setSearchParams({ task: null, board: id, page: null, ...filtersToParams(EMPTY_FILTERS) });
+  }
+
+  function openMyTasks() {
+    setSearchParams({ page: "my-tasks", board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
   }
 
   useEffect(() => {
@@ -125,8 +132,14 @@ export function App() {
             activeWorkspaceId={activeWorkspace?.id ?? null}
             onSelectWorkspace={handleSelectWorkspace}
             favoriteBoards={favoriteBoards}
+            onOpenMyTasks={openMyTasks}
+            myTasksActive={onMyTasks}
           />
           <main className="flex-1 px-6 py-8">
+            {onMyTasks ? (
+              <MyTasksPage />
+            ) : (
+              <>
             <div className="mb-6">
               <h2 className="text-xl font-semibold">
                 {workspacesLoading
@@ -165,6 +178,8 @@ export function App() {
                 currentUserRole={activeWorkspace.role}
                 onOpenBoard={(b) => openBoardById(b.id)}
               />
+            )}
+              </>
             )}
           </main>
         </div>

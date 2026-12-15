@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Building2, Check, ChevronDown, Plus, Star } from "lucide-react";
+import { Building2, Check, ChevronDown, Inbox, Plus, Star } from "lucide-react";
 import { useCreateWorkspace } from "../hooks/useWorkspaces";
 
 export type WorkspaceSummary = {
@@ -19,6 +19,8 @@ type SidebarProps = {
   activeWorkspaceId: string | null;
   onSelectWorkspace: (workspaceId: string) => void;
   favoriteBoards?: FavoriteBoard[];
+  onOpenMyTasks?: () => void;
+  myTasksActive?: boolean;
 };
 
 export function Sidebar({
@@ -26,6 +28,8 @@ export function Sidebar({
   activeWorkspaceId,
   onSelectWorkspace,
   favoriteBoards = [],
+  onOpenMyTasks,
+  myTasksActive = false,
 }: SidebarProps) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -46,6 +50,22 @@ export function Sidebar({
 
   return (
     <aside className="w-full shrink-0 border-b border-slate-800 bg-slate-900/60 p-4 md:w-64 md:border-r md:border-b-0">
+      {onOpenMyTasks && (
+        <button
+          type="button"
+          onClick={onOpenMyTasks}
+          aria-current={myTasksActive ? "page" : undefined}
+          className={`mb-4 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
+            myTasksActive
+              ? "bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40"
+              : "text-slate-300 hover:bg-slate-800/70"
+          }`}
+        >
+          <Inbox className="h-4 w-4" />
+          My Tasks
+        </button>
+      )}
+
       <div className="mb-3 flex items-center justify-between">
         <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
           Workspaces
