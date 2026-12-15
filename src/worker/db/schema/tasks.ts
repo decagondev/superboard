@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, primaryKey } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, primaryKey, blob } from "drizzle-orm/sqlite-core";
 import { boards, lists } from "./boards";
 import { users } from "./users";
 
@@ -72,7 +72,24 @@ export const attachments = sqliteTable("attachments", {
   fileName: text("file_name").notNull(),
   contentType: text("content_type").notNull(),
   size: integer("size").notNull(),
-  /** R2 object key: attachments/<workspaceId>/<taskId>/<attachmentId>. */
+  /** Storage key: attachments/<workspaceId>/<taskId>/<attachmentId>. Used by both backends (column name is historical). */
   r2Key: text("r2_key").notNull().unique(),
+  /** Which backend holds the bytes, so switching the configured backend never strands existing files. */
+  storage: text("storage", { enum: ["r2", "d1"] }).notNull().default("r2"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+/**
+ * File bytes for attachments stored in D1: one row per chunk (D1 limits a row to about 2 MB), keyed
+ * by the attachment's storage key. There is deliberately no foreign key: deleting tasks, lists and
+ * boards purges these through the same key-collecting path as R2, so both backends behave alike.
+ */
+export const attachmentBlobs = sqliteTable(
+  "attachment_blobs",
+  {
+    key: text("key").notNull(),
+    idx: integer("idx").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.key, table.idx] })]
+);

@@ -30,12 +30,12 @@ export function isImageType(type: string): boolean {
 }
 
 /** Metadata check used by the client for instant feedback and by the server as the first gate. */
-export function checkAttachment(file: { size: number; type: string }): AttachmentCheck {
+export function checkAttachment(file: { size: number; type: string }, maxBytes: number = MAX_ATTACHMENT_BYTES): AttachmentCheck {
   if (!Number.isFinite(file.size) || file.size <= 0) {
     return { ok: false, reason: "empty", message: "That file is empty." };
   }
-  if (file.size > MAX_ATTACHMENT_BYTES) {
-    return { ok: false, reason: "too_large", message: `Files must be ${formatBytes(MAX_ATTACHMENT_BYTES)} or smaller.` };
+  if (file.size > maxBytes) {
+    return { ok: false, reason: "too_large", message: `Files must be ${formatBytes(maxBytes)} or smaller.` };
   }
   if (!ALLOWED_ATTACHMENT_TYPES.includes(normalizeMime(file.type))) {
     return { ok: false, reason: "type_not_allowed", message: "That file type isn't allowed." };

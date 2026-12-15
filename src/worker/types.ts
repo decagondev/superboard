@@ -4,8 +4,12 @@ import type * as schema from "./db/schema";
 
 export type Bindings = {
   DB: D1Database;
-  /** R2 bucket for task attachments. Optional so environments without storage degrade to 503. */
+  /** R2 bucket for task attachments. Optional: only needed when `ATTACHMENT_STORAGE` is `r2`. */
   ATTACHMENTS?: R2Bucket;
+  /** Where attachment bytes are stored: "d1" (default, no extra service) or "r2". See lib/attachment-store.ts. */
+  ATTACHMENT_STORAGE?: string;
+  /** Optional lower per-file cap in bytes for the D1 backend (never above the 10 MB maximum). */
+  ATTACHMENT_MAX_BYTES?: string;
   /** One BoardRoom Durable Object per board for real-time sync. Optional: without it, sync is simply off. */
   BOARD_ROOM?: DurableObjectNamespace;
   BETTER_AUTH_SECRET: string;

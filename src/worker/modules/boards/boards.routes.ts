@@ -167,7 +167,7 @@ export const boardsRoutes = new Hono<AppEnv>()
     // Tasks cascade with the board in SQL, but their R2 objects do not.
     const objectKeys = await attachmentKeysForTasks(db, eq(tasks.boardId, boardId));
     await db.delete(boards).where(eq(boards.id, boardId));
-    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await purgeObjects(c.env, objectKeys);
     await publishChange(c, boardId, "boards", { workspaceId: result.board.workspaceId });
     return c.json({ deletedBoardId: boardId });
   });

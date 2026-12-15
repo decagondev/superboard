@@ -11,6 +11,8 @@ type SqlValue = string | number | bigint | Uint8Array | null;
 function normalizeParam(value: unknown): SqlValue {
   if (value === undefined || value === null) return null;
   if (value instanceof Date) return Math.floor(value.getTime() / 1000);
+  // D1 binds an ArrayBuffer as a BLOB.
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
   if (typeof value === "boolean") return value ? 1 : 0;
   if (
     typeof value === "string" ||

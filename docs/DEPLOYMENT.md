@@ -1,6 +1,6 @@
 # Deploying Superboard to Cloudflare
 
-The application is one Worker (`superboard`): the React app as static assets, the Hono API, a D1 database, an R2 bucket for attachments and the `BoardRoom` Durable Object. This page records what exists on the Cloudflare account and how to repeat or change it. (The docs site is a separate Worker, `superboard-site`, see `docs/SITE.md`.)
+The application is one Worker (`superboard`): the React app as static assets, the Hono API, a D1 database (which also stores attachment files by default) and the `BoardRoom` Durable Object, with an optional R2 bucket for attachments. This page records what exists on the Cloudflare account and how to repeat or change it. (The docs site is a separate Worker, `superboard-site`, see `docs/SITE.md`.)
 
 ## Current state
 
@@ -9,10 +9,11 @@ The application is one Worker (`superboard`): the React app as static assets, th
 | Worker `superboard` | Deployed: https://superboard.tomtarpeydev.workers.dev |
 | D1 `superboard-db` (id in `wrangler.jsonc`, region WEUR) | Created; all migrations applied |
 | Durable Object `BoardRoom` (SQLite-backed, migration `v1`) | Created by the first deploy |
+| Attachment storage | `ATTACHMENT_STORAGE=d1`: files are stored in the database (5 MiB per file). Migration `0004` applied |
 | Secrets `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Set with `wrangler secret put` (values are not in the repository) |
-| R2 bucket `superboard-attachments` | Not created (R2 needs a payment method). The Worker runs without the binding and attachment endpoints answer `503` |
+| R2 bucket `superboard-attachments` | Not created: optional, and R2 needs a payment method to enable |
 
-Verified on the live deployment: `/api/health` reports D1 connected, sign-up and session work in a real browser, and `pnpm smoke:realtime` passes all 22 checks against it (real Durable Object and WebSockets, including the member-removal `kick`).
+Verified on the live deployment: `/api/health` reports D1 connected, sign-up and session work in a real browser, `pnpm smoke:realtime` passes all 22 checks against it (real Durable Object and WebSockets, including the member-removal `kick`), and `pnpm smoke:attachments` passes all 13 (uploads, a 2.5 MB multi-chunk round trip, validation, tenant checks, cleanup). A 5 MiB file, the cap, uploads in about 1.7 s and downloads in about 1.1 s on the free plan.
 
 ## First-time setup (what was done)
 
@@ -28,11 +29,22 @@ printf 'https://<your-worker-address>' | wrangler secret put BETTER_AUTH_URL
 
 `BETTER_AUTH_URL` must be the address people use in the browser (the `workers.dev` address or a custom domain); Better Auth uses it as its base and trusted origin, and the WebSocket route checks `Origin` against the request host.
 
-## Attachments and R2 (optional, needs a card)
+## Where attachment files are stored
 
-Cloudflare requires a payment method on file to enable R2, even though R2 has a free tier. To keep deployment free of that, the R2 binding stays in `wrangler.jsonc` (so local development, the screenshot tool and the smoke test keep using a simulated bucket), and **`pnpm run deploy` leaves it out of the built config when the account has no such bucket**. The Worker then runs with attachments off (their endpoints answer `503`).
+Attachment storage is a **deploy-time switch**, `ATTACHMENT_STORAGE`, with two backends (design and trade-offs in [ADR-0006](adr/0006-configurable-attachment-storage.md)):
 
-If you do want R2 later: enable it in the dashboard (R2), run `wrangler r2 bucket create superboard-attachments`, and `pnpm run deploy` again; the script finds the bucket and keeps the binding. Then `pnpm smoke:attachments https://<your-worker-address>` checks real R2.
+| Option | `d1` (default) | `r2` |
+| :-- | :-- | :-- |
+| Needs | nothing extra | R2 enabled on the account, which **requires a payment method**, and the bucket |
+| Where bytes live | chunked BLOBs in the app's D1 database | an R2 bucket |
+| Largest file | 5 MiB (`ATTACHMENT_MAX_BYTES` can lower it) | 10 MB |
+| Deploy | `pnpm run deploy` | `pnpm run deploy -- --storage r2` |
+
+`pnpm run deploy` sets the variable on the built config and wires the R2 binding to match: D1 leaves the binding out (so a deploy never needs R2); `--storage r2` keeps it and **refuses to deploy unless the bucket exists** (`wrangler r2 bucket create superboard-attachments`, after enabling R2 in the dashboard). The binding stays in `wrangler.jsonc` so local development uses a simulated bucket.
+
+**Switching is safe.** Every attachment records which backend holds its bytes, so after a switch old files are still served and deleted from where they live, and new uploads go to the new backend. A file whose backend is no longer available answers 503. Nothing is migrated between backends automatically.
+
+Locally, `ATTACHMENT_STORAGE` in `.dev.vars` (or `wrangler dev --var ATTACHMENT_STORAGE:r2`) chooses the backend, and `pnpm smoke:attachments` checks whichever one the running Worker uses.
 
 ## Shipping a change
 
@@ -50,4 +62,4 @@ Roll back by deploying an earlier commit, or with `wrangler rollback` (code only
 
 ## Cost and limits
 
-Everything used is on Cloudflare's free tier (Workers, D1, SQLite-backed Durable Objects; R2 once enabled). The Worker is about 1.9 MB (375 KB gzipped). Observability is on in `wrangler.jsonc`, so requests appear in the dashboard's Workers logs.
+Everything used is on Cloudflare's free tier (Workers, D1, SQLite-backed Durable Objects). With D1 storage, attachment files count towards the database's quota (500 MB per database on the free plan, plus daily row-write limits); R2 has its own free allowance once enabled. The Worker is about 1.9 MB (375 KB gzipped). Observability is on in `wrangler.jsonc`, so requests appear in the dashboard's Workers logs.

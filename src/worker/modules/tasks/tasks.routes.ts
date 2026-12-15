@@ -311,7 +311,7 @@ export const tasksRoutes = new Hono<AppEnv>()
       db.delete(tasks).where(eq(tasks.parentTaskId, taskId)),
       db.delete(tasks).where(eq(tasks.id, taskId)),
     ]);
-    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await purgeObjects(c.env, objectKeys);
     await publishChange(c, access.task.boardId, "tasks");
     return c.json({ deletedTaskId: taskId });
   })

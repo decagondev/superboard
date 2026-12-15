@@ -24,7 +24,7 @@ describe("ADRs", () => {
   });
   it("finds every ADR in docs/adr, each with a status and a date", () => {
     const adrs = readAdrs(ROOT);
-    expect(adrs.map((a) => a.number)).toEqual(["0001", "0002", "0003", "0004", "0005"]);
+    expect(adrs.map((a) => a.number)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006"]);
     for (const a of adrs) {
       expect(a.status, a.file).toBeTruthy();
       expect(a.date, a.file).toMatch(/^\d{4}-\d{2}-\d{2}/);
@@ -92,7 +92,7 @@ describe("built engineering pages", () => {
 
   it("has the four notes pages, the decisions index and one page per ADR", () => {
     for (const p of ["engineering", "engineering/process", "engineering/deployment", "engineering/testing", "engineering/known-gaps", "engineering/decisions"]) expect(page(p)).toContain("<h1>");
-    for (const n of ["0001", "0002", "0003", "0004", "0005"]) expect(page(`engineering/decisions/${n}`)).toContain(`ADR-${n}`);
+    for (const n of ["0001", "0002", "0003", "0004", "0005", "0006"]) expect(page(`engineering/decisions/${n}`)).toContain(`ADR-${n}`);
   });
 
   it("marks the current section in the sub-navigation and keeps ADRs under Decisions", () => {

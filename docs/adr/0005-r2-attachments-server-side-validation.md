@@ -1,6 +1,6 @@
 # ADR-0005: R2 Attachments with Server-Side Validation
 
-- **Status:** Accepted
+- **Status:** Accepted; the storage backend is now configurable, see ADR-0006
 - **Date:** 2026-12-14 (recorded retroactively in S33; the decision was made and built in S22)
 
 ## Context

@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { D1_CHUNK_BYTES, D1_DEFAULT_MAX_BYTES } from "../../lib/attachment-store";
 import app from "../../index";
 import { MAX_ATTACHMENTS_PER_TASK, MAX_ATTACHMENT_BYTES } from "@shared/validators/attachment";
 import { addGuestAsMember, api, setupTwoUsers } from "../../test-utils/api";
@@ -42,9 +43,29 @@ const download = (env: Env, cookie: string, taskId: string, id: string, query = 
 const count = (d1: { sqlite: { prepare: (s: string) => { get: () => unknown } } }) =>
   (d1.sqlite.prepare("SELECT COUNT(*) AS n FROM attachments").get() as { n: number }).n;
 
-describe("Attachments API (S22)", () => {
+type Kind = "d1" | "r2";
+type Setup = Awaited<ReturnType<typeof setupTwoUsers>>;
+
+/** A view of what a backend actually holds, so the same assertions run against R2 and D1. */
+function holdings(kind: Kind, { d1, r2 }: Pick<Setup, "d1" | "r2">) {
+  return {
+    count: () =>
+      kind === "r2"
+        ? r2.store.size
+        : (d1.sqlite.prepare("SELECT COUNT(DISTINCT key) AS n FROM attachment_blobs").get() as { n: number }).n,
+    keys: () =>
+      kind === "r2"
+        ? [...r2.store.keys()]
+        : (d1.sqlite.prepare("SELECT DISTINCT key FROM attachment_blobs").all() as { key: string }[]).map((r) => r.key),
+  };
+}
+
+describe.each(["d1", "r2"] as const)("Attachments API (S22), %s storage", (kind) => {
+  const setup = () => setupTwoUsers({ storage: kind });
+
   it("uploads, lists, previews, downloads and deletes a file (smoke)", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
       const up = await upload(env, adminCookie, taskId, { name: "diagram.png", type: "image/png", bytes: PNG });
@@ -72,7 +93,7 @@ describe("Attachments API (S22)", () => {
       expect(preview.headers.get("content-disposition")).toMatch(/^inline/);
 
       expect((await api(env, adminCookie, `/api/tasks/${taskId}/attachments/${id}`, "DELETE")).status).toBe(200);
-      expect(r2.store.size).toBe(0);
+      expect(held.count()).toBe(0);
       expect(count(d1)).toBe(0);
     } finally {
       d1.close();
@@ -80,22 +101,24 @@ describe("Attachments API (S22)", () => {
   });
 
   it("stores objects under an id-only key scoped to workspace and task, never the user's file name", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
       const up = await upload(env, adminCookie, taskId, { name: "../../secret passwords.pdf", type: "application/pdf", bytes: PDF });
       expect(up.json.attachment.fileName).toBe("secret passwords.pdf");
-      const [key] = [...r2.store.keys()];
+      const [key] = held.keys();
       expect(key).toBe(`attachments/${workspaceId}/${taskId}/${up.json.attachment.id}`);
       expect(key).not.toContain("secret");
-      expect(r2.store.get(key)!.contentType).toBe("application/pdf");
+      if (kind === "r2") expect(r2.store.get(key)!.contentType).toBe("application/pdf");
     } finally {
       d1.close();
     }
   });
 
   it("validates the upload: missing field, empty, oversized, disallowed and spoofed types", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
 
@@ -114,7 +137,7 @@ describe("Attachments API (S22)", () => {
       expect(spoof.status).toBe(415);
       expect(spoof.json.error).toMatch(/does not match/);
 
-      expect(r2.store.size).toBe(0);
+      expect(held.count()).toBe(0);
       expect(count(d1)).toBe(0);
     } finally {
       d1.close();
@@ -122,7 +145,8 @@ describe("Attachments API (S22)", () => {
   });
 
   it("caps the number of attachments per task", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
       const adminId = (await api(env, adminCookie, "/api/me")).json.user.id as string;
@@ -134,14 +158,14 @@ describe("Attachments API (S22)", () => {
       }
       const over = await upload(env, adminCookie, taskId, { name: "one-too-many.pdf", type: "application/pdf", bytes: PDF });
       expect(over.status).toBe(409);
-      expect(r2.store.size).toBe(0);
+      expect(held.count()).toBe(0);
     } finally {
       d1.close();
     }
   });
 
   it("serves non-images only as downloads, with hardening headers", async () => {
-    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, adminCookie, workspaceId } = await setup();
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
       const pdf = await upload(env, adminCookie, taskId, { name: "spec.pdf", type: "application/pdf", bytes: PDF });
@@ -162,7 +186,8 @@ describe("Attachments API (S22)", () => {
   });
 
   it("blocks cross-workspace access and ties downloads/deletes to the task in the URL (RISK-06 regression)", async () => {
-    const { d1, env, r2, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, guestCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const a = await makeTask(env, adminCookie, workspaceId, "A", "Board A");
       const b = await makeTask(env, adminCookie, workspaceId, "B", "Board B");
@@ -183,14 +208,15 @@ describe("Attachments API (S22)", () => {
       expect((await api(env, adminCookie, "/api/tasks/nope/attachments")).status).toBe(404);
 
       expect(count(d1)).toBe(1);
-      expect(r2.store.size).toBe(1);
+      expect(held.count()).toBe(1);
     } finally {
       d1.close();
     }
   });
 
   it("lets only the uploader or a workspace admin delete a file", async () => {
-    const { d1, env, r2, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    const { d1, env, r2, adminCookie, guestCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       await addGuestAsMember(env, adminCookie, guestCookie, workspaceId, "member");
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
@@ -201,19 +227,20 @@ describe("Attachments API (S22)", () => {
       expect((await download(env, guestCookie, taskId, adminFile)).status).toBe(200);
       // but a plain member cannot delete the admin's file
       expect((await api(env, guestCookie, `/api/tasks/${taskId}/attachments/${adminFile}`, "DELETE")).status).toBe(403);
-      expect(r2.store.size).toBe(2);
+      expect(held.count()).toBe(2);
       // the uploader can delete their own, and the admin can delete anyone's
       expect((await api(env, guestCookie, `/api/tasks/${taskId}/attachments/${guestFile}`, "DELETE")).status).toBe(200);
       expect((await api(env, adminCookie, `/api/tasks/${taskId}/attachments/${adminFile}`, "DELETE")).status).toBe(200);
-      expect(r2.store.size).toBe(0);
+      expect(held.count()).toBe(0);
       expect(count(d1)).toBe(0);
     } finally {
       d1.close();
     }
   });
 
-  it("purges R2 objects when a task, list or board is deleted (no orphans)", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+  it("purges the stored files when a task, list or board is deleted (no orphans)", async () => {
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const keep = await makeTask(env, adminCookie, workspaceId, "Keep", "Keep board");
       await upload(env, adminCookie, keep.taskId, { name: "keep.pdf", type: "application/pdf", bytes: PDF });
@@ -223,49 +250,48 @@ describe("Attachments API (S22)", () => {
       const sub = (await api(env, adminCookie, "/api/tasks", "POST", { boardId: t.boardId, listId: t.listId, title: "Sub", parentTaskId: t.taskId })).json.task.id as string;
       await upload(env, adminCookie, t.taskId, { name: "p.pdf", type: "application/pdf", bytes: PDF });
       await upload(env, adminCookie, sub, { name: "s.pdf", type: "application/pdf", bytes: PDF });
-      expect(r2.store.size).toBe(3);
+      expect(held.count()).toBe(3);
       await api(env, adminCookie, `/api/tasks/${t.taskId}`, "DELETE");
-      expect(r2.store.size).toBe(1);
+      expect(held.count()).toBe(1);
 
       // 2) deleting a list removes the objects of every task in it
       const l = await makeTask(env, adminCookie, workspaceId, "InList", "Board 2");
       await upload(env, adminCookie, l.taskId, { name: "l.pdf", type: "application/pdf", bytes: PDF });
-      expect(r2.store.size).toBe(2);
+      expect(held.count()).toBe(2);
       await api(env, adminCookie, `/api/lists/${l.listId}`, "DELETE");
-      expect(r2.store.size).toBe(1);
+      expect(held.count()).toBe(1);
 
       // 3) deleting a board removes the objects of every task on it
       const b = await makeTask(env, adminCookie, workspaceId, "OnBoard", "Board 3");
       await upload(env, adminCookie, b.taskId, { name: "b.pdf", type: "application/pdf", bytes: PDF });
-      expect(r2.store.size).toBe(2);
+      expect(held.count()).toBe(2);
       await api(env, adminCookie, `/api/boards/${b.boardId}`, "DELETE");
-      expect(r2.store.size).toBe(1);
+      expect(held.count()).toBe(1);
 
       // the unrelated task's file survives, and rows match objects exactly
       expect(count(d1)).toBe(1);
-      expect([...r2.store.keys()][0]).toContain(keep.taskId);
+      expect(held.keys()[0]).toContain(keep.taskId);
     } finally {
       d1.close();
     }
   });
 
-  it("handles storage failures: 503 without a bucket, 502 on R2 errors, and compensates a failed DB insert", async () => {
-    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers();
+  it("handles storage failures: 502 on an outage with no row left behind, and compensates a failed DB insert", async () => {
+    const { d1, env, r2, adminCookie, workspaceId } = await setup();
+    const held = holdings(kind, { d1, r2 });
     try {
       const { taskId } = await makeTask(env, adminCookie, workspaceId);
 
-      // no bucket bound
-      const noBucket = await upload({ ...env, ATTACHMENTS: undefined } as Env, adminCookie, taskId, { type: "application/pdf", bytes: PDF });
-      expect(noBucket.status).toBe(503);
-
-      // R2 outage: clean error, no row
-      r2.failNextPut = true;
+      // storage outage: clean error, no row
+      if (kind === "r2") r2.failNextPut = true;
+      else d1.sqlite.exec("ALTER TABLE attachment_blobs RENAME TO attachment_blobs_gone");
       const outage = await upload(env, adminCookie, taskId, { type: "application/pdf", bytes: PDF });
       expect(outage.status).toBe(502);
       expect(count(d1)).toBe(0);
-      expect(r2.store.size).toBe(0);
+      if (kind === "d1") d1.sqlite.exec("ALTER TABLE attachment_blobs_gone RENAME TO attachment_blobs");
+      expect(held.count()).toBe(0);
 
-      // R2 succeeds but the DB insert fails: the object must be removed again
+      // the file is stored but the DB insert fails: the stored file must be removed again
       d1.sqlite.exec("DROP TABLE attachments");
       const form = new FormData();
       form.set("file", new File([PDF as unknown as ArrayBuffer], "a.pdf", { type: "application/pdf" }));
@@ -273,8 +299,157 @@ describe("Attachments API (S22)", () => {
         app.request(`${ORIGIN}/api/tasks/${taskId}/attachments`, { method: "POST", headers: { cookie: adminCookie }, body: form }, env as Bindings)
       ).catch(() => ({ status: 500 }));
       expect(res.status).toBeGreaterThanOrEqual(500);
-      expect(r2.store.size).toBe(0);
+      expect(held.count()).toBe(0);
     } finally {
+      d1.close();
+    }
+  });
+
+});
+
+const same = (a: Uint8Array, b: Uint8Array) => a.byteLength === b.byteLength && Buffer.compare(a, b) === 0;
+function pdfOf(n: number): Uint8Array {
+  const out = new Uint8Array(n);
+  out.set(PDF);
+  for (let i = PDF.length; i < n; i++) out[i] = (i * 13 + 5) & 255;
+  return out;
+}
+const storageOf = (d1: Setup["d1"], id: string) => (d1.sqlite.prepare("SELECT storage FROM attachments WHERE id = ?").get(id) as { storage: string }).storage;
+
+describe("Attachments in D1 (the default, needs no R2)", () => {
+  it("works with no R2 bucket bound at all", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const noBucket = { ...env, ATTACHMENTS: undefined } as Env;
+      const { taskId } = await makeTask(noBucket, adminCookie, workspaceId);
+      const up = await upload(noBucket, adminCookie, taskId, { name: "a.pdf", type: "application/pdf", bytes: PDF });
+      expect(up.status).toBe(201);
+      expect(storageOf(d1, up.json.attachment.id)).toBe("d1");
+      const res = await download(noBucket, adminCookie, taskId, up.json.attachment.id);
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(PDF);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("stores a multi-chunk file and serves it back byte for byte, with a correct Content-Length", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { taskId } = await makeTask(env, adminCookie, workspaceId);
+      const big = pdfOf(2 * D1_CHUNK_BYTES + 321);
+      const up = await upload(env, adminCookie, taskId, { name: "big.pdf", type: "application/pdf", bytes: big });
+      expect(up.status).toBe(201);
+      expect(up.json.attachment.size).toBe(big.byteLength);
+      const chunks = (d1.sqlite.prepare("SELECT COUNT(*) AS n FROM attachment_blobs").get() as { n: number }).n;
+      expect(chunks).toBe(3);
+      const res = await download(env, adminCookie, taskId, up.json.attachment.id);
+      expect(res.headers.get("content-length")).toBe(String(big.byteLength));
+      expect(same(new Uint8Array(await res.arrayBuffer()), big)).toBe(true);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("enforces the D1 cap: a file at the cap is accepted, one byte over is refused with the limit in the message", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { taskId } = await makeTask(env, adminCookie, workspaceId);
+      const ok = await upload(env, adminCookie, taskId, { name: "cap.pdf", type: "application/pdf", bytes: pdfOf(D1_DEFAULT_MAX_BYTES) });
+      expect(ok.status).toBe(201);
+      const over = await upload(env, adminCookie, taskId, { name: "over.pdf", type: "application/pdf", bytes: pdfOf(D1_DEFAULT_MAX_BYTES + 1) });
+      expect(over.status).toBe(413);
+      expect(over.json.error).toBe("Files must be 5.0 MB or smaller.");
+      // the oversized Content-Length shortcut uses the backend's cap too, not the global one
+      const early = await upload(env, adminCookie, taskId, { name: "x.pdf", type: "application/pdf", bytes: PDF }, { "content-length": String(D1_DEFAULT_MAX_BYTES + 200_000) });
+      expect(early.status).toBe(413);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("honours a lower ATTACHMENT_MAX_BYTES", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const small = { ...env, ATTACHMENT_MAX_BYTES: "100" } as Env;
+      const { taskId } = await makeTask(small, adminCookie, workspaceId);
+      expect((await upload(small, adminCookie, taskId, { type: "application/pdf", bytes: pdfOf(100) })).status).toBe(201);
+      expect((await upload(small, adminCookie, taskId, { type: "application/pdf", bytes: pdfOf(101) })).status).toBe(413);
+    } finally {
+      d1.close();
+    }
+  });
+});
+
+describe("Choosing the backend (ATTACHMENT_STORAGE)", () => {
+  it("r2 selected without a bucket answers 503 and stores nothing", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers({ storage: "r2" });
+    try {
+      const noBucket = { ...env, ATTACHMENTS: undefined } as Env;
+      const { taskId } = await makeTask(noBucket, adminCookie, workspaceId);
+      const res = await upload(noBucket, adminCookie, taskId, { type: "application/pdf", bytes: PDF });
+      expect(res.status).toBe(503);
+      expect(count(d1)).toBe(0);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("an unknown value falls back to D1", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const odd = { ...env, ATTACHMENT_STORAGE: "ftp" } as Env;
+      const { taskId } = await makeTask(odd, adminCookie, workspaceId);
+      const up = await upload(odd, adminCookie, taskId, { type: "application/pdf", bytes: PDF });
+      expect(storageOf(d1, up.json.attachment.id)).toBe("d1");
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("switching backends never strands files: each file is served and deleted by the backend that holds it", async () => {
+    const { d1, env, r2, adminCookie, workspaceId } = await setupTwoUsers({ storage: "d1" });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { taskId } = await makeTask(env, adminCookie, workspaceId);
+      const inD1 = (await upload(env, adminCookie, taskId, { name: "old.pdf", type: "application/pdf", bytes: PDF })).json.attachment.id as string;
+
+      // the deployment is switched to R2: the new upload goes there, the old file is still served from D1
+      const toR2 = { ...env, ATTACHMENT_STORAGE: "r2" } as Env;
+      const inR2 = (await upload(toR2, adminCookie, taskId, { name: "new.pdf", type: "application/pdf", bytes: PDF })).json.attachment.id as string;
+      expect([storageOf(d1, inD1), storageOf(d1, inR2)]).toEqual(["d1", "r2"]);
+      expect(r2.store.size).toBe(1);
+      expect(new Uint8Array(await (await download(toR2, adminCookie, taskId, inD1)).arrayBuffer())).toEqual(PDF);
+      expect(new Uint8Array(await (await download(toR2, adminCookie, taskId, inR2)).arrayBuffer())).toEqual(PDF);
+
+      // and back to D1 with no bucket: the D1 file is fine, the R2 file reports storage unavailable (503), not a crash
+      const backToD1 = { ...env, ATTACHMENTS: undefined } as Env;
+      expect((await download(backToD1, adminCookie, taskId, inD1)).status).toBe(200);
+      expect((await download(backToD1, adminCookie, taskId, inR2)).status).toBe(503);
+
+      // deleting the whole task purges each file from its own backend
+      await api(toR2, adminCookie, `/api/tasks/${taskId}`, "DELETE");
+      expect(r2.store.size).toBe(0);
+      expect((d1.sqlite.prepare("SELECT COUNT(*) AS n FROM attachment_blobs").get() as { n: number }).n).toBe(0);
+      expect(count(d1)).toBe(0);
+    } finally {
+      spy.mockRestore();
+      d1.close();
+    }
+  });
+
+  it("when the R2 bucket is no longer bound, deleting a task still purges its D1 files and reports the R2 ones as orphaned", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers({ storage: "r2" });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { taskId } = await makeTask(env, adminCookie, workspaceId);
+      await upload(env, adminCookie, taskId, { type: "application/pdf", bytes: PDF }); // r2
+      const d1Env = { ...env, ATTACHMENT_STORAGE: "d1", ATTACHMENTS: undefined } as Env;
+      await upload(d1Env, adminCookie, taskId, { type: "application/pdf", bytes: PDF }); // d1
+      await api(d1Env, adminCookie, `/api/tasks/${taskId}`, "DELETE");
+      expect((d1.sqlite.prepare("SELECT COUNT(*) AS n FROM attachment_blobs").get() as { n: number }).n).toBe(0);
+      expect(spy).toHaveBeenCalledWith("Storage backend unavailable; files orphaned", { kind: "r2", count: 1 });
+    } finally {
+      spy.mockRestore();
       d1.close();
     }
   });
