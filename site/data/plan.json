@@ -421,7 +421,7 @@
       "kind": "slice",
       "number": 68,
       "title": "Product Tour & Feature Pages",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/68",
       "size": "M",
       "priority": "p2"
@@ -431,7 +431,7 @@
       "kind": "slice",
       "number": 69,
       "title": "Engineering Notes: Architecture, Testing & Quality Gates",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/69",
       "size": "M",
       "priority": "p2"

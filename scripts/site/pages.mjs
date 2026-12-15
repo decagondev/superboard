@@ -3,7 +3,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { escapeHtml, renderMarkdown, stripHtml } from "./markdown.mjs";
-import { DEFAULT_LINKS, makeLinkResolver } from "./links.mjs";
+import { buildLinkRegistry, makeLinkResolver } from "./links.mjs";
+import { buildEngineeringPages } from "./engineering.mjs";
 import { buildDevlogPages } from "./devlog.mjs";
 import { buildPlanPages } from "./plan.mjs";
 import { buildQualityPage } from "./quality.mjs";
@@ -28,7 +29,8 @@ function markdownPage({ root, file, path, title, description, nav, linkRegistry 
 
 /** @param {{ root: string, linkRegistry?: object, quality?: object|null, plan?: object|null, linkIssues?: boolean }} ctx */
 export function buildPages(ctx) {
-  const { root, linkRegistry = DEFAULT_LINKS, quality = null, plan = null, linkIssues = true } = ctx;
+  const { root, quality = null, plan = null, linkIssues = true } = ctx;
+  const linkRegistry = ctx.linkRegistry ?? buildLinkRegistry(root);
   const read = (f) => readFileSync(resolve(root, f), "utf8");
   const slicesJson = JSON.parse(read("scripts/github/slices.json"));
   const index = JSON.parse(read("docs/screenshots/index.json"));
@@ -52,6 +54,7 @@ export function buildPages(ctx) {
     }),
     ...devlog.pages,
     ...planPages.pages,
+    ...buildEngineeringPages({ root, linkRegistry }).pages,
     buildQualityPage({ root, quality, bugs: devlog.registers.bugs }),
     buildGalleryPage({ root, index, entries: devlog.entries }),
   ];
@@ -61,7 +64,7 @@ export function buildPages(ctx) {
     .sort((a, b) => a.nav.order - b.nav.order)
     .map(
       (p) =>
-        `<li><a class="card" href="${p.path}"><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.description)}</p></a></li>`,
+        `<li><a class="card" href="${p.path}"><h3>${escapeHtml(p.nav.title ?? p.title)}</h3><p>${escapeHtml(p.description)}</p></a></li>`,
     )
     .join("");
 

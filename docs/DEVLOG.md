@@ -754,3 +754,29 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S33 — Engineering Notes: Architecture, Testing & Quality Gates (#69)**.
+
+---
+
+## Entry #034 — S33: Engineering Notes: Architecture, Testing & Quality Gates (#69)
+**Slice(s):** `S33` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- An **Engineering** section of the site with five pages, all rendered from markdown in `docs/`: *How it works* (architecture), *Decisions* (an ADR index and one page per ADR), *Process* (the delivery method), *Testing* and *Known gaps*, tied together by a sub-navigation.
+- **`docs/ARCHITECTURE.md` brought up to date.** It still described real-time sync as "future" and had nothing on R2. It now covers real-time sync as built (Durable Object per board, invalidation events, reconnect and kick behaviour), attachments and R2, auth and multi-tenancy, how the three views share one query, the code layout and what is and is not deployed.
+- **Two ADRs recorded retroactively:** ADR-0004 (real-time via Durable Objects and invalidation events) and ADR-0005 (R2 attachments with server-side validation). Each says in its header that it was written in S33 for a decision made in S23 and S22 respectively, with the alternatives that were considered at the time as recorded in the devlog.
+- **`docs/TESTING.md`:** seven layers (unit, API and integration, component, axe, smoke against real workerd, real-browser checks, testing the tests), each with the real bugs it caught and what it cannot see. **`docs/KNOWN_GAPS.md`:** deployment, security, accessibility, real-time, product and this site, stated plainly. `docs/METHODOLOGY.md`'s old three-line "testing pyramid" now points at the real thing.
+- Search covers every page and ADR; Home and the header link to the section.
+
+### Tests Added (12, plus audit coverage)
+- ADR parsing (including CRLF files) and discovery; **every relative link in the engineering docs and ADRs resolves to a site page** (none quietly degrade to plain text; mutation-checked with a bogus link); **every BUG- and RISK- id they mention exists in the register** (mutation-checked); **Known gaps must mention every register item that is Open or pending**, so it cannot silently fall behind the register; the "seven layers" claim matches the document; the built pages, sub-navigation state, architecture-to-ADR links and search entries; code blocks and checklists.
+
+### Bugs Found & Fixed
+- Found by the real-browser audit and the structure tests while adding these pages (not product bugs, fixed before merge): code blocks that scroll sideways were not keyboard-reachable (axe `scrollable-region-focusable`), so code blocks are now labelled, focusable regions, numbered so each landmark name is unique (`landmark-unique`; tables got the same treatment); markdown checklists rendered as unlabelled disabled inputs (`label`), so they are now static, labelled marks; ADR cards skipped a heading level; and CRLF line endings on Windows checkouts broke the title stripping on one ADR page (found by the duplicate-h1 test).
+
+### Key Decisions & Trade-offs
+- The testing and known-gaps pages are **checked against the register by tests**, not just written: a stale bug id or a forgotten open item fails the build. That keeps honest documentation honest as the project moves.
+- Real-browser coverage was credited only for what was actually run (pointer drag, palette, upload, real-time add and the site, via the screenshot tool and the audit). Keyboard drag-and-drop, the member-removal `kick` and the app's colour contrast are listed as still unverified.
+- ADRs written after the fact are labelled as such rather than back-dated.
+
+### Next Up
+- **S34 — Release v0.1.0 (#70)**.

@@ -13,7 +13,9 @@ Cloudflare Worker (Single Deployment)
    └── /api/* → Hono Router
         ├── Request-Scoped Middleware (Drizzle D1 + Better Auth Session)
         ├── Domain Modules (workspaces, boards, lists, tasks, comments)
-        └── Cloudflare D1 (SQLite)  [+ R2 & Durable Objects in Wave 3]
+        ├── Cloudflare D1 (SQLite)           rows: workspaces, boards, lists, tasks, comments, attachments
+        ├── Cloudflare R2 (ATTACHMENTS)      file bytes, id-only keys
+        └── Durable Object (BOARD_ROOM)      one room per board: WebSocket fan-out
 ```
 
 ## 2. End-to-End Type Safety via Hono RPC
@@ -44,6 +46,44 @@ For drag-and-drop and card creation:
 2. `onError` rolls back to the snapshot and displays a non-intrusive toast.
 3. `onSettled` invalidates the board query to reconcile with D1.
 
-## 6. Future Realtime Scaling (Wave 3)
+## 6. Real-Time Sync (Durable Objects)
 
-D1 does not include native pub/sub. In Wave 3 (`S23`), we attach a **Cloudflare Durable Object (`BoardRoom`)** keyed by `boardId`. When any mutation succeeds in Hono, it fires a lightweight notify call to the board's Durable Object, which broadcasts `{ type: "BOARD_UPDATED", boardId, actorId }` over WebSockets so other clients invalidate their TanStack Query cache immediately.
+D1 has no pub/sub, so each board gets a **`BoardRoom` Durable Object** (`idFromName(boardId)`) that holds the board's WebSockets using the Hibernation API (idle boards cost nothing). The design choice is recorded in [ADR-0004](adr/0004-realtime-invalidation-events.md).
+
+- `GET /api/boards/:boardId/ws` requires a session, workspace membership and a same-origin `Origin` header (the session cookie would otherwise let a hostile page open a socket as the victim). Only then is the upgrade handed to the room.
+- After every successful mutation the Worker publishes a tiny **invalidation event** (`{ type: "invalidate", scope, taskId? }`, scopes `tasks`, `lists`, `labels`, `comments`, `attachments`, `boards`). Events carry ids only, never content, so clients refetch through the normal permission-checked API and the socket can never leak more than ids. Publishing is best-effort: it never fails or loses a write.
+- Clients reconnect with jittered exponential backoff, resync fully after every reconnect, batch invalidations for 150 ms and hold them while the user has a mutation in flight, so a teammate's refetch cannot overwrite an optimistic update.
+- Removing a workspace member sends an explicit `kick` to their sockets, which the client treats as a permanent stop (see BUG-009).
+- Presence ("N online") is the number of open sockets, so one person with two tabs counts twice.
+
+## 7. File Attachments (R2)
+
+File bytes live in an R2 bucket (`ATTACHMENTS`); rows describing them live in D1. See [ADR-0005](adr/0005-r2-attachments-server-side-validation.md).
+
+- Uploads go through the Worker (multipart, 10 MB, 20 files per task) so validation is exact: an allowlist of types, magic-byte checks for images and PDFs, and early `Content-Length` rejection. SVG and HTML are not allowed.
+- Objects are stored under an id-only key (`attachments/<workspaceId>/<taskId>/<attachmentId>`), never the user's file name.
+- Downloads set `X-Content-Type-Options: nosniff`, a locked-down `Content-Security-Policy` and `Cache-Control: private`; only verified images may render inline.
+- SQL `ON DELETE CASCADE` cannot reach R2, so every path that deletes tasks (task, list, board) collects object keys first and purges them afterwards. A failed purge orphans objects (RISK-10).
+
+## 8. Auth and Multi-Tenancy
+
+Better Auth (Drizzle D1 adapter, email and password) issues the session. Every board, list, task, label, comment and attachment route goes through a membership helper in `src/worker/lib/permissions.ts` (`getBoardForMember`, `getTaskForMember`, ...), which resolves the resource's workspace and checks the caller is a member (RISK-06). Workspace roles are `admin` and `member`; admins manage members, invites and other people's attachments. Cross-tenant references are rejected with 404 (BUG-003, BUG-004).
+
+## 9. One Dataset, Three Views
+
+Board, List and Calendar are three presentations of the same tasks query in the TanStack Query cache, so an optimistic move or a real-time invalidation updates all of them at once. My Tasks is a cross-board query over the caller's assigned tasks, grouped by due date.
+
+## 10. Code Layout
+
+```text
+src/shared/      validators (Zod), fractional index, realtime protocol: used by client and Worker
+src/worker/      Hono app, middleware, modules/<domain> (routes, tests), db/schema, realtime/BoardRoom, lib/
+src/client/      React app, features/<domain> (components, hooks, lib), shared components
+scripts/         eval gate, smoke tests, screenshots, GitHub tooling, dev seed, static site generator
+docs/            architecture, ADRs, devlog, bug register, tour, screenshots
+site/            site assets and committed data snapshots
+```
+
+## 11. Environments
+
+Local development runs the real Workers runtime (`pnpm dev`, `wrangler dev`) with simulated D1, R2 and Durable Objects. **Nothing has been deployed to a Cloudflare account**: the D1 `database_id` in `wrangler.jsonc` is a placeholder, and the R2 bucket and Durable Object namespace are created by the first remote `wrangler deploy`. See [KNOWN_GAPS.md](KNOWN_GAPS.md).

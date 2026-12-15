@@ -82,7 +82,7 @@ export function buildQualityPage({ root, quality, bugs }) {
 <p>Unit and integration tests use in-memory fakes. These scripts run against a real local Worker (workerd) to check what fakes cannot: the real Durable Object, WebSockets and R2.</p>
 <ul class="grid">${smoke.map((s) => `<li class="card"><h3><code>${escapeHtml(s.script ? "pnpm " + s.script : s.file)}</code></h3><p>${escapeHtml(s.summary)}</p></li>`).join("")}</ul>
 <h2 id="a11y">Accessibility</h2>
-<p>Components and the generated site are checked with axe-core in tests, and the site is audited in real Chrome (including colour contrast, in both themes, at desktop and phone width) with <code>pnpm site:audit</code>. A real-browser accessibility pass over the app itself is still outstanding.</p></div>`,
+<p>Components and the generated site are checked with axe-core in tests, and the site is audited in real Chrome (including colour contrast, in both themes, at desktop and phone width) with <code>pnpm site:audit</code>. A real-browser accessibility pass over the app itself is still outstanding; see the <a href="/engineering/known-gaps/">known gaps</a> and the <a href="/engineering/testing/">testing strategy</a>.</p></div>`,
     text: "Quality tests eval gate smoke accessibility " + gate.join(" "),
     headings: ["Tests by area", "The eval gate", "Smoke scripts", "Accessibility"],
   };
