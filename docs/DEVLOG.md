@@ -106,3 +106,18 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S05 — Workspace Creation, Listing & Switcher (#13)**.
+
+---
+
+## Entry #006 — S05: Workspace Creation, Listing & Switcher (#13)
+**Slice(s):** `S05` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Added Better Auth `databaseHooks.user.create.after` in `src/worker/lib/auth.ts` to atomically provision a personal workspace and `admin` membership via `db.batch()` on first signup.
+- Implemented `GET/POST /api/workspaces` and `GET /api/workspaces/:workspaceId` (`src/worker/modules/workspaces/workspaces.routes.ts`) + `createWorkspaceSchema` (`src/shared/validators/workspace.ts`).
+- Added workspace membership & board access guards (`src/worker/lib/permissions.ts`) and enforced them across `boards.routes.ts` and `tasks.routes.ts` (resolving `RISK-06` IDOR exposure).
+- Added React workspace hooks (`useWorkspaces`, `useCreateWorkspace`), `Sidebar` switcher component, and `App.tsx` active workspace persistence.
+- Added integration & cross-tenant IDOR regression tests (`src/worker/modules/workspaces/workspaces.routes.test.ts`).
+
+### Next Up
+- **S06 — Workspace Member Invites & Roles (#14)**.

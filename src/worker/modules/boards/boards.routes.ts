@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { boards } from "../../db/schema";
+import { boards, workspaceMembers } from "../../db/schema";
+import { getWorkspaceMembership } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import { createBoardSchema } from "@shared/validators/board";
 import type { AppEnv } from "../../types";
@@ -11,15 +12,47 @@ export const boardsRoutes = new Hono<AppEnv>()
   .use("*", requireAuth)
   .get("/", async (c) => {
     const db = c.get("db");
+    const userId = c.get("userId")!;
     const workspaceId = c.req.query("workspaceId");
-    const rows = workspaceId
-      ? await db.select().from(boards).where(eq(boards.workspaceId, workspaceId))
-      : await db.select().from(boards);
+
+    if (workspaceId) {
+      const membership = await getWorkspaceMembership(db, workspaceId, userId);
+      if (!membership) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
+      const rows = await db
+        .select()
+        .from(boards)
+        .where(eq(boards.workspaceId, workspaceId));
+      return c.json({ boards: rows });
+    }
+
+    const memberships = await db
+      .select({ workspaceId: workspaceMembers.workspaceId })
+      .from(workspaceMembers)
+      .where(eq(workspaceMembers.userId, userId));
+
+    const wsIds = memberships.map((m) => m.workspaceId);
+    if (wsIds.length === 0) {
+      return c.json({ boards: [] });
+    }
+
+    const rows = await db
+      .select()
+      .from(boards)
+      .where(inArray(boards.workspaceId, wsIds));
     return c.json({ boards: rows });
   })
   .post("/", zValidator("json", createBoardSchema), async (c) => {
     const db = c.get("db");
+    const userId = c.get("userId")!;
     const body = c.req.valid("json");
+
+    const membership = await getWorkspaceMembership(db, body.workspaceId, userId);
+    if (!membership) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
     const newBoard = {
       id: nanoid(),
       workspaceId: body.workspaceId,

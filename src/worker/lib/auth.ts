@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { nanoid } from "nanoid";
 import * as schema from "../db/schema";
 import type { Bindings } from "../types";
 
@@ -35,5 +36,32 @@ export function createAuth(
       "http://127.0.0.1:5173",
       "http://localhost",
     ],
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            const workspaceId = nanoid();
+            const now = new Date();
+            const label = user.name?.trim()
+              ? `${user.name.trim()}'s Workspace`
+              : "Personal Workspace";
+            await db.batch([
+              db.insert(schema.workspaces).values({
+                id: workspaceId,
+                name: label,
+                ownerId: user.id,
+                createdAt: now,
+              }),
+              db.insert(schema.workspaceMembers).values({
+                workspaceId,
+                userId: user.id,
+                role: "admin",
+                joinedAt: now,
+              }),
+            ]);
+          },
+        },
+      },
+    },
   });
 }
