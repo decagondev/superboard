@@ -3,6 +3,7 @@ import { useHealth } from "@/features/board/hooks/useHealth";
 import { KanbanBoardSkeleton } from "@/features/board/components/KanbanBoardSkeleton";
 import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
+import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
 
@@ -114,6 +115,14 @@ export function App() {
                 </span>
               </p>
             </div>
+            {activeWorkspace && (
+              <div className="mb-6">
+                <WorkspaceMembersPanel
+                  workspaceId={activeWorkspace.id}
+                  currentUserRole={activeWorkspace.role}
+                />
+              </div>
+            )}
             <KanbanBoardSkeleton />
           </main>
         </div>

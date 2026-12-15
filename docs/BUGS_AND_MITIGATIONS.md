@@ -22,7 +22,8 @@ Track both **proactive architectural mitigations** (known Cloudflare/D1/DnD pitf
 | **RISK-03** | Drag-and-Drop | Repeatedly inserting cards between the same two items exhausts floating-point midpoint precision (~50 drops). | Detect gap `< MIN_GAP` (`0.001`) in `fractional-index.ts` and trigger atomic `db.batch()` rebalance in `S12`. | Mitigated in Shared Utils |
 | **RISK-04** | Optimistic UI | Failed `PATCH /api/tasks/:id/move` leaves the UI out of sync with D1. | Snapshot TanStack Query cache in `onMutate`, restore in `onError`, and always invalidate in `onSettled`. | Planned (S10) |
 | **RISK-05** | Hono RPC Types | Splitting routes carelessly breaks `hc<AppType>` type inference (falls back to `any`). | Chain route methods (`.get().post()`) and export `typeof apiRoutes` from `src/worker/index.ts`; verify with `pnpm typecheck` in CI. | Mitigated in Boilerplate |
-| **RISK-06** | Auth / Multi-Tenancy | User guesses another workspace's `boardId` or `taskId` (IDOR vulnerability). | Every board/list/task endpoint must verify the authenticated user is a member of the resource's `workspace_id`. | Planned (S05/S06) |
+| **RISK-06** | Auth / Multi-Tenancy | User guesses another workspace's `boardId` or `taskId` (IDOR vulnerability). | Every board/list/task endpoint must verify the authenticated user is a member of the resource's `workspace_id`. | Mitigated (S05 membership guards, S06 admin role guard + regression tests) |
+| **RISK-07** | Auth / Invites | Better Auth email verification is not enforced, so someone could sign up with a victim's email and accept an invite addressed to it. | Invite acceptance requires the invitee email to match the session user; tokens are 24-char nanoids with 7-day expiry. Enable email verification before production. | Open (revisit before deploy) |
 
 ---
 

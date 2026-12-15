@@ -121,3 +121,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S06 — Workspace Member Invites & Roles (#14)**.
+
+---
+
+## Entry #007 — S06: Workspace Member Invites & Roles (#14)
+**Slice(s):** `S06` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Added `workspace_invites` table (unique token, role, 7-day expiry, `accepted_at`) and migration `0002_silly_champions.sql`.
+- Added `requireWorkspaceAdmin` guard (`src/worker/lib/permissions.ts`) and admin-only routes: `PATCH /api/workspaces/:id`, `POST /:id/invites`, `PATCH/DELETE /:id/members/:userId`.
+- Added `GET /:id/members` (members for all members, pending invites for admins only), `GET /invites/pending` and `POST /invites/:token/accept` for the invitee.
+- Added `WorkspaceMembersPanel` (member list with roles, invite form, role change, removal, pending-invite accept) and TanStack Query hooks; mounted in `App.tsx`.
+- Added 5 integration/regression tests (invite smoke flow, wrong-email/expired/unknown token, admin-only middleware, owner protection and post-removal access revocation, payload validation).
+
+### Key Decisions & Trade-offs
+- Invite-link model (token returned to admin, matched on invitee email) instead of sending email, since no mail provider exists yet. Email delivery is deferred.
+- The workspace owner can never be removed or demoted, so a workspace always keeps an admin.
+- Accepting binds to the signed-in user's email, so a leaked token alone is not enough (see RISK-07).
+
+### Next Up
+- **S07 — Board CRUD (#15)**.
