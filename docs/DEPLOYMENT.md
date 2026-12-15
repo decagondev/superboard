@@ -6,7 +6,8 @@ The application is one Worker (`superboard`): the React app as static assets, th
 
 | Piece | State |
 | :-- | :-- |
-| Worker `superboard` | Deployed: https://superboard.tomtarpeydev.workers.dev |
+| Worker `superboard` | Deployed at **https://superboard.vortixwave.com** (a custom domain attached in the Cloudflare dashboard; the original `superboard.tomtarpeydev.workers.dev` address still serves the app but can no longer sign anyone in, see below) |
+| Worker `superboard-site` | The docs site, at **https://superboard-devlog.vortixwave.com** (custom domain). See `docs/SITE.md` |
 | D1 `superboard-db` (id in `wrangler.jsonc`, region WEUR) | Created; all migrations applied |
 | Durable Object `BoardRoom` (SQLite-backed, migration `v1`) | Created by the first deploy |
 | Attachment storage | `ATTACHMENT_STORAGE=d1`: files are stored in the database (5 MiB per file). Migration `0004` applied |
@@ -27,7 +28,7 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))
 printf 'https://<your-worker-address>' | wrangler secret put BETTER_AUTH_URL
 ```
 
-`BETTER_AUTH_URL` must be the address people use in the browser (the `workers.dev` address or a custom domain); Better Auth uses it as its base and trusted origin, and the WebSocket route checks `Origin` against the request host.
+`BETTER_AUTH_URL` must be the address people use in the browser (here the custom domain, `https://superboard.vortixwave.com`); a sign-in from any other address is rejected with `INVALID_ORIGIN`, which is why the `workers.dev` address no longer signs anyone in. After changing a custom domain, update it with `wrangler secret put BETTER_AUTH_URL` (it can take a few seconds to take effect); Better Auth uses it as its base and trusted origin, and the WebSocket route checks `Origin` against the request host.
 
 ## Where attachment files are stored
 

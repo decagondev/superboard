@@ -18,14 +18,14 @@ Nothing on the site is typed in by hand: pages are rendered from `docs/*.md`, `s
 
 The site is built to be served as a **static-assets Cloudflare Worker** named `superboard-site` (`wrangler.site.jsonc`). Security headers, including a Content-Security-Policy that allows only the one inline theme script by hash, are generated into `site-dist/_headers`; the dev server and the audit apply the same headers, so a policy that breaks a page is caught before deploy.
 
-**It is not published, and must not be without the owner's explicit go-ahead.** The repository is public, so the content is not secret, but putting a site online under the owner's Cloudflare account is the owner's call.
+**It is published at https://superboard-devlog.vortixwave.com** (the `superboard-site` Worker, with a custom domain attached in the Cloudflare dashboard). Publishing and re-publishing is still the owner's call: the deploy command refuses without `--owner-approved`, and CI only deploys when the repository variable is switched on.
 
 When the owner approves, either:
 
 - **By hand:** `wrangler login` (or set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`), then `pnpm site:deploy -- --owner-approved`. The script refuses without that flag.
 - **From CI:** add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set the repository variable `SITE_DEPLOY_ENABLED` to `true`. `.github/workflows/site.yml` then deploys on every push to `main`. Unset the variable to stop.
 
-After publishing, add the address to the README and the GitHub Release.
+The addresses the site links to (the live app, the repository, the releases and the site itself) are all in `site/data/links.json`; change them there. After a deploy, check the live site and keep the README and the GitHub Release links in step.
 
 ## Decisions to make before publishing
 
