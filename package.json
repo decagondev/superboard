@@ -25,7 +25,8 @@
     "tour:check": "node scripts/docs/tour.mjs --check",
     "site:build": "node scripts/site/build.mjs",
     "site:dev": "node scripts/site/dev.mjs",
-    "site:audit": "node scripts/site/audit.mjs"
+    "site:audit": "node scripts/site/audit.mjs",
+    "site:snapshot": "node scripts/site/snapshot.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

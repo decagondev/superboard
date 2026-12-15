@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import axe from "axe-core";
 import { buildSite } from "./build.mjs";
 import { renderMarkdown, stripHtml } from "./markdown.mjs";
-import { makeLinkResolver } from "./pages.mjs";
+import { makeLinkResolver } from "./links.mjs";
 import { resolveFile } from "./dev.mjs";
 import { search } from "../../site/assets/search.js";
 
