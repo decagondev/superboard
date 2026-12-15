@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, KanbanSquare, List as ListIcon, Plus } from "lucide-react";
+import { ArrowLeft, CalendarDays, KanbanSquare, List as ListIcon, Plus } from "lucide-react";
 import {
   useCreateList,
   useDeleteList,
@@ -28,6 +28,8 @@ import {
 import { sortByPosition } from "@shared/utils/fractional-index";
 import { computeReorder } from "@shared/utils/reorder";
 import { COLUMN_PREFIX, ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
+import { CalendarView } from "@/features/calendar/components/CalendarView";
+import { formatMonthParam, parseMonth } from "@/features/calendar/lib/calendar";
 import { ListView } from "./ListView";
 import { groupIntoSections, parseView } from "../lib/view";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
@@ -88,6 +90,8 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const [openTaskId, setOpenTaskId] = useSearchParam("task");
   const [viewParam, setViewParam] = useSearchParam("view");
   const view = parseView(viewParam);
+  const [monthParam, setMonthParam] = useSearchParam("month");
+  const calendarMonth = parseMonth(monthParam);
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeListId, setActiveListId] = useState<string | null>(null);
@@ -207,6 +211,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
             [
               ["board", "Board", KanbanSquare],
               ["list", "List", ListIcon],
+              ["calendar", "Calendar", CalendarDays],
             ] as const
           ).map(([value, label, Icon]) => (
             <button
@@ -237,6 +242,16 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
 
       {isLoading ? (
         <p className="text-sm text-slate-400">Loading lists...</p>
+      ) : view === "calendar" ? (
+        <CalendarView
+          tasks={visibleTasks}
+          month={calendarMonth}
+          onMonthChange={(m) =>
+            setMonthParam(m === "today" ? null : formatMonthParam(m), { replace: true })
+          }
+          onOpenTask={(t) => setOpenTaskId(t.id)}
+          onSetDueDate={(taskId, dueDate) => updateTask.mutate({ taskId, dueDate })}
+        />
       ) : view === "list" ? (
         <>
           <ListView

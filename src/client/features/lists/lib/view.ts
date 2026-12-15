@@ -1,6 +1,6 @@
 import { sortByPosition } from "@shared/utils/fractional-index";
 
-export const BOARD_VIEWS = ["board", "list"] as const;
+export const BOARD_VIEWS = ["board", "list", "calendar"] as const;
 export type BoardView = (typeof BOARD_VIEWS)[number];
 
 /** `?view=` value -> view; anything unknown falls back to the board. */

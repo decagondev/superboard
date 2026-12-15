@@ -421,3 +421,26 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S20 — Monthly Calendar View (#28)**.
+
+---
+
+## Entry #021 — S20: Monthly Calendar View (#28)
+**Slice(s):** `S20` | **Wave:** Wave 3 | **Status:** Completed
+
+### What Was Built
+- A third view, **Calendar**, in the board header switcher (`?view=calendar`), with the month in `?month=YYYY-MM` (invalid values fall back to the current month; "Today" clears the param). `parseView` now accepts `calendar` and still falls back to the board for unknown values.
+- `features/calendar/lib/calendar.ts`: pure date maths on UTC `YYYY-MM-DD` keys, the same representation S13 uses for due dates, so a timezone can never move a task to another day. It covers a stable 6×7 `monthGrid` (leap years and month-length edges), `shiftMonth` across year boundaries, `parseMonth` / `formatMonthParam`, `groupByDueDate` (card order, undated skipped) and `resolveDrop`, which maps a drop target to a new due date (or a no-op for the same day, unknown targets or impossible dates like `2026-02-31`).
+- `CalendarView`: month grid with weekday headers, today highlight, priority-coloured chips (click opens the shared task drawer), days with more than three tasks collapse behind "+N more", and padding days from adjacent months show their tasks too. Dragging a chip to another day sets `due_date` through the existing optimistic `useUpdateTask`, so the card also moves in the Board and List views at once. A "No due date" panel lists undated cards and doubles as a drop zone: dropping there clears the date, and dragging from it schedules the card.
+- Honours the S18 filters (same `visibleTasks`); subtasks are never shown. Client-only: no API or schema changes (the `dueDate` PATCH validation from S13 already rejects invalid dates).
+- Added 16 tests: 10 date-maths and `resolveDrop` unit tests (leap years, 6-week grid invariants, year-boundary shifts, malformed params, impossible dates, no-op drops) and 6 `CalendarView` rendering tests (grid, placement and ordering, today marker, unscheduled zone, "+N more", escaping, leap day), plus updates to the `parseView` test.
+
+### Bugs Found & Fixed
+- Caught in review before commit: the "No due date" drop zone called `useDroppable` in the same component that renders `<DndContext>`, i.e. outside the context, so it would never have registered as a drop target and clearing a date by drag would silently do nothing. It is now its own child component. A static render test cannot detect this class of bug, which is one more reason a real-browser pass is on the list (see below).
+
+### Key Decisions & Trade-offs
+- Weeks start on Sunday and the grid is always six rows. A locale-aware first day of the week is not included.
+- Dates are calendar days with no time of day, so there are no all-day versus timed events and no multi-day ranges.
+- **Verification gap, now explicit:** the drag-to-reschedule interaction (pointer and keyboard) has been exercised only through its pure logic and static renders. dnd-kit needs real layout for collision detection, which jsdom cannot provide. A manual or real-browser smoke pass over all drag, drawer and view interactions (S10 to S20) is still outstanding and is planned for the end of the wave.
+
+### Next Up
+- **S21 — My Tasks Cross-Board Inbox (#29)**.
