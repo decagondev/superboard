@@ -107,7 +107,7 @@ export const listsRoutes = new Hono<AppEnv>()
     // Tasks cascade with the list in SQL, but their R2 objects do not.
     const objectKeys = await attachmentKeysForTasks(db, eq(tasks.listId, listId));
     await db.delete(lists).where(eq(lists.id, listId));
-    await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await purgeObjects(c.env, objectKeys);
     await publishChange(c, access.list.boardId, ["lists", "tasks"]);
     return c.json({ deletedListId: listId });
   })

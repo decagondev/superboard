@@ -903,3 +903,35 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - File storage without R2, so attachments work on the card-free deployment.
+
+---
+
+## Entry #040 — Configurable Attachment Storage: D1 by Default, R2 Optional (#91)
+**Slice(s):** Post-S35 (feature) | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- **Attachment files can now live in D1.** Cloudflare needs a payment method to enable R2 even on its free tier, which left the card-free deployment without attachments. File bytes now go through an `AttachmentStore` interface with two backends: **D1** (chunked BLOBs in a new `attachment_blobs` table, 1,000,000-byte chunks to stay under D1's ~2 MB row limit, written in one batch so a file is stored completely or not at all, streamed back chunk by chunk and erroring rather than truncating if a chunk is missing) and **R2** (the existing behaviour, unchanged). Design and alternatives are in **ADR-0006**; ADR-0005 now points to it.
+- **A deploy-time switch.** `ATTACHMENT_STORAGE` (`d1` default, `r2`) chooses the backend for new uploads. `pnpm run deploy` deploys with D1; `pnpm run deploy -- --storage r2` uses R2 and **refuses to deploy unless the bucket exists**. Anything else falls back to D1. The R2 binding stays in `wrangler.jsonc` so local development, the screenshot tool and the smoke tests keep a simulated bucket; a D1 deploy leaves it out of the built config. Locally, `ATTACHMENT_STORAGE` in `.dev.vars` or `wrangler dev --var` picks the backend.
+- **Switching never strands files.** Each attachment row records its backend (`attachments.storage`, migration `0004`, existing rows default to `r2`). Downloads, deletes and the purge on task, list and board deletion use the file's own backend; a file whose backend is unavailable answers 503, and the purge logs and carries on.
+- **Limits.** D1 files are capped at 5 MiB (lowerable with `ATTACHMENT_MAX_BYTES`, never above the global 10 MB); the cap is enforced from `Content-Length` before buffering and again on the real size, with the limit in the error message.
+- **Live.** Migration `0004` applied to the real database and the app redeployed with D1 storage.
+
+### Verification
+- **Tests (both backends):** the whole attachment API suite now runs once per backend (D1 and R2), plus new ones: a multi-chunk round trip byte for byte, the cap (exactly at the cap accepted, one byte over refused), `ATTACHMENT_MAX_BYTES`, working with no R2 bucket bound at all, an unknown setting falling back to D1, R2 selected without a bucket answering 503, switching backends in both directions, and purging files from each backend when the other is gone. 15 store unit tests cover chunk boundaries (1 byte, a chunk minus one, exactly a chunk, a chunk plus one, two chunks, and more), atomic writes, missing-chunk truncation, bulk deletes past one statement's parameter limit, swallowed purge failures and the shapes D1 can return a BLOB in. Deploy tests cover argument parsing and the R2-needs-a-bucket rule. **Mutation-checked:** not recording the backend on upload fails 9 tests; purging with the wrong backend fails 3.
+- **Real runtime:** `pnpm smoke:attachments` (now with a 2.5 MB multi-chunk round trip) passes 13/13 under local workerd on **both** backends, and 13/13 against the **live Cloudflare deployment on D1**. The screenshot tool's attachments capture, which drives real Chrome through upload, preview and download, is unchanged on the D1 backend.
+- **Measured on the free plan:** a 5 MiB file uploads in about 1.7 s and downloads in about 1.1 s, byte for byte, with no CPU-limit errors, which is why 5 MiB became the default cap. The throwaway accounts from these checks were removed; the live database is empty (and the purge on deleting a task had already removed every chunk).
+
+### Bugs Found & Fixed
+- None in shipped code. In the tests: comparing megabyte arrays with `toEqual` made one test take 10 seconds (Vitest walks typed arrays element by element); a direct byte comparison runs in milliseconds.
+
+### Process notes
+- The delivery board's **Delivery** view is filtered to `type:slice`, so tickets labelled `type:bug` or `enhancement` (#86 to #91) are on the project but hidden from that view. It is a view filter the API cannot change; it needs a one-click edit in the board UI (for example `-label:"type:epic"`).
+
+### Key Decisions & Trade-offs
+- D1 as the default trades a lower cap (5 MiB) and the database's free quota (500 MB, daily row writes) for needing nothing but the app's own database. R2 remains one flag away for larger files.
+- No foreign key from file chunks to attachments: both backends are purged by the same collect-keys-then-purge path, so there is one behaviour to reason about and test, at the cost of a possible orphan if a purge fails (RISK-10).
+- No automatic migration between backends. Changing the setting only affects new uploads.
+- The client still pre-checks against 10 MB, so a 6 MB file on D1 is refused by the server rather than before upload.
+
+### Next Up
+- Real R2 is still unexercised; a client that learns the server's cap; decide whether to publish a fresh build of the docs site.

@@ -23,7 +23,7 @@ The devlog, plan, quality evidence, gallery, bug register and engineering notes 
 
 ## Live app
 
-Superboard is deployed on Cloudflare Workers: https://superboard.tomtarpeydev.workers.dev (file attachments are off there for now; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Anyone can create an account, and email verification is not enforced yet.
+Superboard is deployed on Cloudflare Workers: https://superboard.tomtarpeydev.workers.dev (file attachments are stored in the database, so no R2 or card is needed; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Anyone can create an account, and email verification is not enforced yet.
 
 ## Quick Start
 

@@ -14,7 +14,7 @@ Cloudflare Worker (Single Deployment)
         ├── Request-Scoped Middleware (Drizzle D1 + Better Auth Session)
         ├── Domain Modules (workspaces, boards, lists, tasks, comments)
         ├── Cloudflare D1 (SQLite)           rows: workspaces, boards, lists, tasks, comments, attachments
-        ├── Cloudflare R2 (ATTACHMENTS)      file bytes, id-only keys
+        ├── File storage: D1 (default) or R2 (ATTACHMENTS)   file bytes, id-only keys
         └── Durable Object (BOARD_ROOM)      one room per board: WebSocket fan-out
 ```
 
@@ -56,14 +56,14 @@ D1 has no pub/sub, so each board gets a **`BoardRoom` Durable Object** (`idFromN
 - Removing a workspace member sends an explicit `kick` to their sockets, which the client treats as a permanent stop (see BUG-009).
 - Presence ("N online") is the number of open sockets, so one person with two tabs counts twice.
 
-## 7. File Attachments (R2)
+## 7. File Attachments (D1 or R2)
 
-File bytes live in an R2 bucket (`ATTACHMENTS`); rows describing them live in D1. See [ADR-0005](adr/0005-r2-attachments-server-side-validation.md).
+Attachment metadata lives in D1; the file bytes live in a **configurable backend** behind an `AttachmentStore` interface: chunked BLOBs in D1 (the default, no extra service or payment method) or an R2 bucket. `ATTACHMENT_STORAGE` picks the backend for new uploads and each attachment records where its bytes are, so switching never strands files. See [ADR-0005](adr/0005-r2-attachments-server-side-validation.md) (validation and safe serving) and [ADR-0006](adr/0006-configurable-attachment-storage.md) (the backends).
 
-- Uploads go through the Worker (multipart, 10 MB, 20 files per task) so validation is exact: an allowlist of types, magic-byte checks for images and PDFs, and early `Content-Length` rejection. SVG and HTML are not allowed.
-- Objects are stored under an id-only key (`attachments/<workspaceId>/<taskId>/<attachmentId>`), never the user's file name.
+- Uploads go through the Worker (multipart, 20 files per task; 5 MiB per file on D1, 10 MB on R2) so validation is exact: an allowlist of types, magic-byte checks for images and PDFs, and early `Content-Length` rejection. SVG and HTML are not allowed.
+- Files are stored under an id-only key (`attachments/<workspaceId>/<taskId>/<attachmentId>`), never the user's file name.
 - Downloads set `X-Content-Type-Options: nosniff`, a locked-down `Content-Security-Policy` and `Cache-Control: private`; only verified images may render inline.
-- SQL `ON DELETE CASCADE` cannot reach R2, so every path that deletes tasks (task, list, board) collects object keys first and purges them afterwards. A failed purge orphans objects (RISK-10).
+- File bytes are not covered by SQL `ON DELETE CASCADE` on either backend, so every path that deletes tasks (task, list, board) collects keys first and purges them afterwards, grouped by backend. A failed purge orphans data (RISK-10).
 
 ## 8. Auth and Multi-Tenancy
 
@@ -86,4 +86,4 @@ site/            site assets and committed data snapshots
 
 ## 11. Environments
 
-Local development runs the real Workers runtime (`pnpm dev`, `wrangler dev`) with simulated D1, R2 and Durable Objects. Production is a single Worker on Cloudflare (`superboard`) with a real D1 database, secrets and the `BoardRoom` Durable Object; attachments are off there until a storage backend that needs no payment method is in place. How it was set up and how to ship a change is in [DEPLOYMENT.md](DEPLOYMENT.md); what is still unverified is in [KNOWN_GAPS.md](KNOWN_GAPS.md).
+Local development runs the real Workers runtime (`pnpm dev`, `wrangler dev`) with simulated D1, R2 and Durable Objects. Production is a single Worker on Cloudflare (`superboard`) with a real D1 database, secrets and the `BoardRoom` Durable Object; attachments are stored in D1 (no R2 needed). How it was set up and how to ship a change is in [DEPLOYMENT.md](DEPLOYMENT.md); what is still unverified is in [KNOWN_GAPS.md](KNOWN_GAPS.md).

@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-15",
-  "files": 63,
-  "total": 496,
-  "passed": 496,
+  "files": 64,
+  "total": 535,
+  "passed": 535,
   "failed": 0,
   "areas": [
     {
@@ -17,8 +17,8 @@
     },
     {
       "name": "API and data (Worker)",
-      "files": 12,
-      "tests": 85
+      "files": 13,
+      "tests": 117
     },
     {
       "name": "Client UI",
@@ -43,7 +43,7 @@
     {
       "name": "Other",
       "files": 2,
-      "tests": 25
+      "tests": 32
     }
   ]
 }

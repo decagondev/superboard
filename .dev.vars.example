@@ -1,3 +1,5 @@
 # Copy to .dev.vars for local Cloudflare Workers development
 BETTER_AUTH_SECRET="replace-with-32-char-random-secret"
 BETTER_AUTH_URL="http://localhost:5173"
+# Where attachment files are stored: "d1" (default, in the database, no extra service) or "r2" (needs R2 enabled).
+# ATTACHMENT_STORAGE="r2"

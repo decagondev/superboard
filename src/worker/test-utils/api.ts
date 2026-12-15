@@ -62,13 +62,14 @@ export async function api(
 }
 
 /** Fresh migrated DB + env with two signed-up users (admin owns a personal workspace). */
-export async function setupTwoUsers() {
+export async function setupTwoUsers(options: { storage?: "d1" | "r2" } = {}) {
   const { d1 } = createMigratedTestDb();
   const r2 = createTestR2();
   const rooms = createTestBoardRooms();
   const env: Bindings = {
     DB: d1,
     ATTACHMENTS: r2.bucket,
+    ATTACHMENT_STORAGE: options.storage,
     BOARD_ROOM: rooms.namespace,
     BETTER_AUTH_SECRET: "test-secret-012345678901234567890123",
     BETTER_AUTH_URL: ORIGIN,

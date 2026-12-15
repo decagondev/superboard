@@ -12,7 +12,7 @@ Fractional indexing, Zod validators (including the shared attachment validator),
 
 ## 2. API and integration tests: Hono routes against a real SQL engine
 
-Route handlers are called with `app.request(...)` against an in-memory SQLite database exposed through a D1-shaped adapter, with in-memory doubles for R2 and the BoardRoom. They exercise validation, permissions, cascades and the real Drizzle queries.
+Route handlers are called with `app.request(...)` (the attachment suite runs once per storage backend, D1 and R2) against an in-memory SQLite database exposed through a D1-shaped adapter, with in-memory doubles for R2 and the BoardRoom. They exercise validation, permissions, cascades and the real Drizzle queries.
 
 **What they caught.**
 - **BUG-003 and BUG-004 (P0):** creating or moving a task into a list on another board or workspace was accepted, because only the board was authorised, not the list. Tenant-isolation regression tests now cover every resource type.
@@ -39,7 +39,7 @@ axe runs over the real components (cards, columns, list view, calendar, drawer, 
 
 ## 5. Smoke tests: the real runtime
 
-`pnpm smoke:realtime` (22 checks) and `pnpm smoke:attachments` (11 checks) drive a live local `wrangler dev`: real workerd, a real Durable Object, local R2, real Better Auth sessions and real WebSockets. The real-time script has also been run against the live Cloudflare deployment, where all 22 checks pass (including the member-removal `kick`).
+`pnpm smoke:realtime` (22 checks) and `pnpm smoke:attachments` (11 checks) drive a live local `wrangler dev`: real workerd, a real Durable Object, local R2, real Better Auth sessions and real WebSockets. The real-time script has also been run against the live Cloudflare deployment, where all 22 checks pass (including the member-removal `kick`), and the attachments script runs against whichever storage backend the Worker is configured with: both locally, D1 on the live deployment.
 
 **What they caught.** BUG-009 was found only here: after a member was removed, the room closed their socket but the client never saw a close. The unit tests, which used fakes, could not have shown it. The first run also exposed a stale build output being served after a config change.
 
@@ -57,4 +57,4 @@ The screenshot tool drives the production build in Chrome with a fixed demo work
 
 ## What is not covered
 
-See [Known gaps](KNOWN_GAPS.md): keyboard drag-and-drop end to end, the app's colour contrast, and real R2 (the deployment runs without it, since enabling R2 needs a card).
+See [Known gaps](KNOWN_GAPS.md): keyboard drag-and-drop end to end, the app's colour contrast, and real R2 (the live deployment uses D1 storage, since enabling R2 needs a card).

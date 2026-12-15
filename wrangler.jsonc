@@ -20,10 +20,16 @@
       "migrations_dir": "drizzle/migrations"
     }
   ],
-  // Task attachments (S22). Local `wrangler dev` simulates R2 automatically. Cloudflare needs a card
-  // on file to enable R2, so `pnpm run deploy` leaves this binding out when the account has no
-  // such bucket (attachments then answer 503) and includes it once the bucket exists; see
-  // docs/DEPLOYMENT.md.
+  // Where attachment files are stored: "d1" (default: chunked in the database, needs no extra service or
+  // payment method) or "r2" (Cloudflare R2, which needs a card to enable). Switch at deploy time with
+  // `pnpm run deploy -- --storage r2`; existing files stay readable from the backend that holds them.
+  // Locally, set ATTACHMENT_STORAGE in .dev.vars to try the other one. See docs/DEPLOYMENT.md.
+  "vars": {
+    "ATTACHMENT_STORAGE": "d1"
+  },
+  // R2 binding for the "r2" backend. Local `wrangler dev` simulates it automatically. `pnpm run deploy`
+  // keeps it only with `--storage r2` (and a bucket that exists); otherwise it is left out, so a deploy
+  // never needs R2.
   "r2_buckets": [
     {
       "binding": "ATTACHMENTS",

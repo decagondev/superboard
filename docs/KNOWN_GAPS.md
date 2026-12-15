@@ -4,16 +4,18 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 ## Deployment
 
-- **The app is live, but without attachments.** It runs at https://superboard.tomtarpeydev.workers.dev with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). R2 needs a payment method to enable, so the deployment runs without it and attachment endpoints answer `503`.
-- **Real R2 has not been exercised.** Attachments have only run against local R2 and an in-memory double; `pnpm smoke:attachments` has not been run against a real bucket.
+- **The app is live.** It runs at https://superboard.tomtarpeydev.workers.dev with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). Attachments are stored in D1, so no payment method is needed.
+- **Attachment files share the database's quota.** With D1 storage the cap is 5 MiB per file, and files count towards D1's free limits (500 MB per database, daily row writes). R2 (`pnpm run deploy -- --storage r2`) lifts the cap to 10 MB but needs a payment method.
+- **Real R2 has not been exercised.** The R2 backend passes the same tests and local smoke test as D1, but has only run against local R2 and an in-memory double, never a real bucket.
 - **Anyone can sign up.** The deployment is public and email verification is not enforced (see Security).
+- **The client pre-checks files against 10 MB**, so on the D1 backend a 6 MB file is uploaded and then refused by the server (with a clear message) instead of being caught up front.
 - Deploys are manual (`pnpm run deploy`); there is no CI deployment of the app, and D1 migrations are applied by hand before the deploy that needs them.
 
 ## Security
 
 - **Email verification is not enforced** (RISK-07, status Open). Invite acceptance requires the invitee's email to match the session user, but without verification someone could register with another person's address. Enable verification before production.
 - **Uploaded files are not virus-scanned.** They are validated by type, size and content.
-- **R2 cleanup is best effort** (RISK-10): if a purge fails after the database rows are deleted, objects are orphaned and logged. A reconciliation sweep is not built.
+- **File cleanup is best effort** (RISK-10): if a purge fails after the database rows are deleted, stored files (D1 chunks or R2 objects) are orphaned and logged. A reconciliation sweep is not built.
 
 ## Accessibility
 

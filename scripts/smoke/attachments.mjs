@@ -1,8 +1,10 @@
 /**
- * End-to-end smoke test for R2 attachments (S22) against a RUNNING local Worker:
+ * End-to-end smoke test for attachments (S22) against a RUNNING Worker, local or deployed. It exercises
+ * whichever storage backend the Worker is configured with (ATTACHMENT_STORAGE: d1 by default, or r2):
  *   pnpm exec wrangler dev --local --port 8787
  *   node scripts/smoke/attachments.mjs [http://127.0.0.1:8787]
- * Uses workerd's real (local) R2 implementation rather than the in-memory test double.
+ * Uses the real runtime (workerd's real D1 and R2) rather than the in-memory test doubles. To try R2 locally,
+ * set ATTACHMENT_STORAGE="r2" in .dev.vars. Against a deployed Worker it creates throwaway @example.com users.
  */
 const BASE = (process.argv[2] ?? "http://127.0.0.1:8787").replace(/\/$/, "");
 const ORIGIN = new URL(BASE).origin;
@@ -42,12 +44,12 @@ try {
   const ada = await signUp("ada");
   const eve = await signUp("eve");
   const ws = (await api(ada.cookie, "/api/workspaces")).json.workspaces[0].id;
-  const boardId = (await api(ada.cookie, "/api/boards", "POST", { workspaceId: ws, name: "R2 smoke" })).json.board.id;
+  const boardId = (await api(ada.cookie, "/api/boards", "POST", { workspaceId: ws, name: "Attachments smoke" })).json.board.id;
   const listId = (await api(ada.cookie, "/api/lists", "POST", { boardId, title: "L" })).json.list.id;
   const taskId = (await api(ada.cookie, "/api/tasks", "POST", { boardId, listId, title: "T" })).json.task.id;
 
   const up = await upload(ada.cookie, taskId, "pic.png", "image/png", PNG);
-  check("upload to real local R2 -> 201", up.status === 201, JSON.stringify(up.json));
+  check("upload -> 201", up.status === 201, JSON.stringify(up.json));
   const id = up.json.attachment?.id;
 
   const dl = await fetch(`${BASE}/api/tasks/${taskId}/attachments/${id}/download`, { headers: { cookie: ada.cookie } });
@@ -63,10 +65,20 @@ try {
   check("outsider cannot download", (await fetch(`${BASE}/api/tasks/${taskId}/attachments/${id}/download`, { headers: { cookie: eve.cookie } })).status === 403);
   check("outsider cannot upload", (await upload(eve.cookie, taskId, "a.png", "image/png", PNG)).status === 403);
 
+  // a file larger than one D1 chunk (1 MB) must come back byte for byte
+  const multi = new Uint8Array(2_500_000);
+  multi.set(new TextEncoder().encode("%PDF-1.7\n"));
+  for (let i = 9; i < multi.length; i++) multi[i] = (i * 7 + 3) & 255;
+  const mUp = await upload(ada.cookie, taskId, "multi.pdf", "application/pdf", multi);
+  check("2.5 MB upload -> 201", mUp.status === 201, `status=${mUp.status} ${JSON.stringify(mUp.json)}`);
+  const mDl = await fetch(`${BASE}/api/tasks/${taskId}/attachments/${mUp.json.attachment?.id}/download`, { headers: { cookie: ada.cookie } });
+  const mBytes = new Uint8Array(await mDl.arrayBuffer());
+  check("2.5 MB download is byte-for-byte identical", mDl.status === 200 && mBytes.length === multi.length && mBytes.every((b, i) => b === multi[i]), `status=${mDl.status} len=${mBytes.length}`);
+
   const big = await upload(ada.cookie, taskId, "big.pdf", "application/pdf", new Uint8Array(10 * 1024 * 1024 + 1).fill(0x25));
   check("oversized file is rejected 413", big.status === 413, `status=${big.status}`);
 
-  // deleting the task must purge the R2 object (no orphan): the download URL is gone with it
+  // deleting the task must purge the stored files (no orphans): the download URL is gone with it
   check("task delete succeeds", (await api(ada.cookie, `/api/tasks/${taskId}`, "DELETE")).status === 200);
   const gone = await fetch(`${BASE}/api/tasks/${taskId}/attachments/${id}/download`, { headers: { cookie: ada.cookie } });
   check("attachment is gone after the task is deleted", gone.status === 404, `status=${gone.status}`);
