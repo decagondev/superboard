@@ -61,6 +61,10 @@ pnpm dev
 | `docs/ARCHITECTURE.md` | Modular Vertical Slice architecture, Hono RPC, D1/Drizzle, and fractional indexing |
 | `docs/METHODOLOGY.md` | Delivery workflow, DoR/DoD, trunk-based branching, and testing pyramid |
 | `docs/GITHUB_PROJECT_SETUP.md` | Step-by-step GitHub Projects v2 views, custom fields, and automation rules |
+| `CHANGELOG.md` | What shipped in each release, by wave and slice (generated) |
+| `docs/RELEASE_CHECKLIST.md` | How a release is cut |
+| `docs/TESTING.md` | The testing layers and the bugs each caught |
+| `docs/KNOWN_GAPS.md` | What is unfinished or unverified, stated plainly |
 | `docs/TOUR.md` | Illustrated screenshot tour of the whole product (generated) |
 | `docs/SCREENSHOTS.md` | How the screenshots are captured and how to add one |
 | `docs/DEVLOG.md` | Living engineering journal (updated per slice/milestone) |

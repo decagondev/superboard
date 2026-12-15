@@ -431,7 +431,7 @@
       "kind": "slice",
       "number": 69,
       "title": "Engineering Notes: Architecture, Testing & Quality Gates",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/69",
       "size": "M",
       "priority": "p2"
@@ -441,7 +441,7 @@
       "kind": "slice",
       "number": 70,
       "title": "Release v0.1.0",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/70",
       "size": "M",
       "priority": "p1"

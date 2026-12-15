@@ -26,7 +26,10 @@
     "site:build": "node scripts/site/build.mjs",
     "site:dev": "node scripts/site/dev.mjs",
     "site:audit": "node scripts/site/audit.mjs",
-    "site:snapshot": "node scripts/site/snapshot.mjs"
+    "site:snapshot": "node scripts/site/snapshot.mjs",
+    "changelog": "node scripts/release/release.mjs changelog",
+    "changelog:check": "node scripts/release/release.mjs check",
+    "release:notes": "node scripts/release/release.mjs notes"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

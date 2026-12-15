@@ -28,3 +28,5 @@ jobs:
         run: pnpm build
       - name: Build site
         run: pnpm site:build
+      - name: Check generated docs are current
+        run: pnpm tour:check && pnpm changelog:check
