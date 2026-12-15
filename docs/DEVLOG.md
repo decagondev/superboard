@@ -91,3 +91,18 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S04 — Better Auth + D1 Session Middleware & Auth UI (#12)**.
+
+---
+
+## Entry #005 — S04: Better Auth + D1 Session Middleware & Auth UI (#12)
+**Slice(s):** `S04` | **Wave:** Wave 0 | **Status:** Completed
+
+### What Was Built
+- Extended `src/worker/db/schema/users.ts` with Better Auth columns on `users` plus `sessions`, `accounts`, and `verifications` tables; generated and locally applied `drizzle/migrations/0001_first_captain_flint.sql`.
+- Implemented per-request `createAuth(env, db)` factory (`src/worker/lib/auth.ts`) using `drizzleAdapter` (`provider: "sqlite"`), avoiding module-level DB singletons.
+- Replaced placeholder `authMiddleware` (`src/worker/middleware/auth.ts`) with Better Auth session resolution + `requireAuth` (`401` guard), mounted `/api/auth/*` and `/api/me`, and protected `/api/boards/*` and `/api/tasks/*`.
+- Added React Better Auth client (`src/client/lib/auth.ts`), shared Zod auth validators (`src/shared/validators/auth.ts`), and Login/Signup screen (`src/client/features/auth/AuthScreen.tsx`) wired into `src/client/App.tsx`.
+- Added end-to-end Better Auth + D1 integration tests (`src/worker/modules/auth/auth.test.ts`).
+
+### Next Up
+- **S05 — Workspace Creation, Listing & Switcher (#13)**.
