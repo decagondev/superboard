@@ -171,6 +171,69 @@
       "slice": "S24",
       "viewport": "wide",
       "theme": "dark"
+    },
+    {
+      "id": "admin-overview",
+      "file": "docs/screenshots/admin-overview.png",
+      "title": "Administration: overview",
+      "caption": "The admin area opens on an overview: users, admins, disabled accounts, workspaces, boards, tasks, files and storage, and whether public sign-ups are open. Only platform administrators see the Administration link.",
+      "slice": "S39",
+      "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "admin-users",
+      "file": "docs/screenshots/admin-users.png",
+      "title": "Administration: users",
+      "caption": "Every account in one table, with search, role and status filters. An admin can add a user (with a generated password to hand over), edit, reset a password, disable or enable, and delete. You cannot disable or delete yourself.",
+      "slice": "S39",
+      "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "admin-delete-user",
+      "file": "docs/screenshots/admin-delete-user.png",
+      "title": "Deleting a user shows what goes with them",
+      "caption": "Delete is deliberate: the dialog lists exactly what would be removed (workspaces they own and who loses access, comments, files, tasks that become unassigned) and stays disabled until the account's email is typed.",
+      "slice": "S38",
+      "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "admin-settings",
+      "file": "docs/screenshots/admin-settings.png",
+      "title": "Administration: sign-up switch",
+      "caption": "One switch decides whether anyone can create an account. When it is off, only a person with a valid workspace invitation can sign up, and an admin can always add people under Users.",
+      "slice": "S37",
+      "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "signup-closed",
+      "file": "docs/screenshots/signup-closed.png",
+      "title": "Sign-in when sign-ups are closed",
+      "caption": "With public sign-ups switched off, the sign-in screen drops the Create Account tab and explains. Someone holding an invitation can still reach the sign-up form.",
+      "slice": "S37",
+      "viewport": "laptop",
+      "theme": "dark"
+    },
+    {
+      "id": "account-page",
+      "file": "docs/screenshots/account-page.png",
+      "title": "Account",
+      "caption": "Every user has an Account page: display name, password (changing it signs out every other device), their role in the app (separate from their workspace roles), their workspaces, and the devices they are signed in on.",
+      "slice": "S40",
+      "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "admin-audit",
+      "file": "docs/screenshots/admin-audit.png",
+      "title": "Administration: audit log",
+      "caption": "Everything an administrator does is recorded, newest first, with who did it and to whom. The log is append-only: there is no way to edit or delete an entry.",
+      "slice": "S38",
+      "viewport": "desktop",
+      "theme": "dark"
     }
   ]
 }

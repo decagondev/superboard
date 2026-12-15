@@ -3,6 +3,31 @@
     "version": "0.1.0",
     "date": "2026-12-15",
     "through": "S34",
-    "summary": "The first release: a Kanban and Asana-style task app built one vertical slice at a time, with its screenshots, devlog and documentation. It has been run and tested locally only; nothing is deployed (see Known issues)."
+    "summary": "The first release: a Kanban and Asana-style task app built one vertical slice at a time, with its screenshots, devlog and documentation. It has been run and tested locally only; nothing is deployed (see Known issues).",
+    "intro": "This is a first release, run and tested locally only. Before relying on it:",
+    "highlights": [
+      "Workspaces, boards, lists and cards with drag-and-drop, labels, assignees, subtasks, comments and attachments",
+      "Board, List and Calendar views, a My Tasks inbox, search, filters and a command palette",
+      "Real-time sync between people on the same board (Cloudflare Durable Objects)",
+      "A repeatable screenshot tool, a generated site and documentation that is checked against the code and the bug register"
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-15",
+    "through": "S41",
+    "summary": "Roles and administration: a platform role, an admin dashboard with full user management and a switch for public sign-ups, and an Account page for every user. The app is now deployed on Cloudflare with attachments stored in its own database, so it needs no payment method.",
+    "intro": "The app is live and runs on Cloudflare's free tier. Before relying on it:",
+    "highlights": [
+      "A platform role (admin or user), kept apart from workspace roles; the first admin is made with `pnpm admin:promote`, never automatically",
+      "An admin dashboard: overview, users (create, edit, disable, reset password, delete with an impact preview), a sign-up on/off switch and an append-only audit log",
+      "Closing sign-ups still lets someone with a valid workspace invitation join",
+      "An Account page for everyone: name, password (signing out other devices) and sessions",
+      "Attachments stored in D1 by default, with R2 optional (`pnpm run deploy -- --storage r2`)"
+    ],
+    "bugs": [
+      "BUG-020",
+      "BUG-021"
+    ]
   }
 ]

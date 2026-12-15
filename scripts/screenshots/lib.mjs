@@ -17,8 +17,25 @@ export const VIEWPORTS = {
 export const STEP_KINDS = [
   "goto", "click", "fill", "press", "hover", "wait", "waitFor",
   "scrollTo", "dragHold", "mouseUp", "viewport", "evaluate",
-  "focus", "upload", "failRoute", "fulfillRoute",
+  "focus", "upload", "failRoute", "fulfillRoute", "pinDates",
 ];
+
+/** Keys whose values are timestamps: pinned so a capture does not depend on the day it was taken. */
+export const DATE_KEYS = new Set(["createdAt", "updatedAt", "expiresAt", "joinedAt"]);
+
+/** Returns a copy of a JSON value with every timestamp field set to `iso`. Everything else is untouched. */
+export function pinDates(value, iso) {
+  if (Array.isArray(value)) return value.map((v) => pinDates(v, iso));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, DATE_KEYS.has(k) && (typeof v === "string" || typeof v === "number") ? iso : pinDates(v, iso)]));
+  }
+  return value;
+}
+
+/** The instant pinned timestamps are set to: two hours before the frozen clock, so they read "2h ago". */
+export function pinnedDate(manifest) {
+  return new Date(frozenTime(manifest).getTime() - 2 * 3600_000).toISOString();
+}
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

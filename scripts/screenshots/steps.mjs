@@ -1,3 +1,5 @@
+import { pinDates } from "./lib.mjs";
+
 /** Declarative step interpreter. A step is an object with exactly one known key. */
 
 /** Turns a locator description into a Playwright locator. */
@@ -27,7 +29,7 @@ export async function runStep(page, step, env) {
   }
 }
 
-async function runStepUnsafe(page, step, { baseUrl, setViewport }) {
+async function runStepUnsafe(page, step, { baseUrl, setViewport, pinnedDate }) {
   if ("goto" in step) return page.goto(new URL(step.goto, baseUrl).toString(), { waitUntil: "networkidle" });
   if ("click" in step) return locate(page, step.click).click();
   if ("fill" in step) return locate(page, step.fill.target).fill(step.fill.value);
@@ -58,6 +60,20 @@ async function runStepUnsafe(page, step, { baseUrl, setViewport }) {
   // Serve a canned body for matching requests (to show how the UI copes with unexpected data).
   if ("fulfillRoute" in step) {
     return page.route(step.fulfillRoute.pattern, (route) => route.fulfill({ status: step.fulfillRoute.status ?? 200, contentType: "application/json", body: JSON.stringify(step.fulfillRoute.json) }));
+  }
+  // Serve the real response, with every timestamp pinned to one fixed instant (so the image is the same
+  // tomorrow). The data, ids and everything else are the real ones.
+  if ("pinDates" in step) {
+    return page.route(step.pinDates, async (route) => {
+      const res = await route.fetch();
+      let body;
+      try {
+        body = await res.json();
+      } catch {
+        return route.fulfill({ response: res });
+      }
+      return route.fulfill({ status: res.status(), contentType: "application/json", body: JSON.stringify(pinDates(body, pinnedDate)) });
+    });
   }
   throw new Error(`Unknown step: ${JSON.stringify(step)}`);
 }

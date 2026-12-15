@@ -67,7 +67,10 @@ export function buildChangelog({ slicesJson, entries, registerMarkdown, releases
     }
     return lines;
   };
-  const fixed = (from, to) => bugs.filter((b) => inRange(Number.isNaN(bugSlice(b)) ? "none" : `S${bugSlice(b)}`, from, to)).map((b) => `- **${b.id}** (${b.severity.match(/^P\d/)?.[0]}, ${b.area}): ${clip(stripHtml(b.summary, ""), 170)}`);
+  // A bug with no slice (found between releases) is filed under the release that names it in `bugs`,
+  // otherwise under Unreleased.
+  const claimed = new Set(releases.flatMap((r) => r.bugs ?? []));
+  const fixed = (from, to, named = []) => bugs.filter((b) => (named.includes(b.id) ? true : !claimed.has(b.id) && inRange(Number.isNaN(bugSlice(b)) ? "none" : `S${bugSlice(b)}`, from, to))).map((b) => `- **${b.id}** (${b.severity.match(/^P\d/)?.[0]}, ${b.area}): ${clip(stripHtml(b.summary, ""), 170)}`);
 
   const out = [
     "# Changelog",
@@ -88,7 +91,7 @@ export function buildChangelog({ slicesJson, entries, registerMarkdown, releases
   for (const r of slots) {
     out.push(`## [${r.version}] - ${r.date}`, "");
     if (r.summary) out.push(r.summary, "");
-    out.push("### Added", "", ...added(r.from, r.to), "### Fixed", "", "Bugs found and fixed while building (see the [bug register](docs/BUGS_AND_MITIGATIONS.md)):", "", ...fixed(r.from, r.to), "", "### Known issues", "", "See [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md) for the current list of what is unfinished or unverified.", "");
+    out.push("### Added", "", ...added(r.from, r.to), "### Fixed", "", "Bugs found and fixed while building (see the [bug register](docs/BUGS_AND_MITIGATIONS.md)):", "", ...fixed(r.from, r.to, r.bugs ?? []), "", "### Known issues", "", "See [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md) for the current list of what is unfinished or unverified.", "");
   }
   const newest = releases[releases.length - 1];
   if (newest) out.push(`[Unreleased]: ${REPO}/compare/v${newest.version}...HEAD`);
@@ -114,7 +117,7 @@ export function latestVersionSection(changelog, version) {
   return (end < 0 ? rest : rest.slice(0, end + 3)).trim();
 }
 
-export function buildReleaseNotes({ changelog, version, screenshotUrl }) {
+export function buildReleaseNotes({ changelog, version, screenshotUrl, release }) {
   const section = latestVersionSection(changelog.replace(/\r\n/g, "\n"), version);
   const lines = section.split("\n").slice(1); // drop the heading, the release title carries it
   const intro = lines.slice(0, lines.findIndex((l) => l.startsWith("### "))).join("\n").trim().replace("(see Known issues)", "(see the known gaps below)");
@@ -128,18 +131,15 @@ export function buildReleaseNotes({ changelog, version, screenshotUrl }) {
     "",
     intro,
     "",
-    `**${slices} slices** across ${waves} waves shipped, with **${bugs} bugs** found, fixed and recorded along the way.`,
+    `**${slices} slices** across ${waves} ${waves === 1 ? "wave" : "waves"} shipped, with **${bugs} bugs** found, fixed and recorded along the way.`,
     "",
     "## Highlights",
     "",
-    "- Workspaces, boards, lists and cards with drag-and-drop, labels, assignees, subtasks, comments and attachments",
-    "- Board, List and Calendar views, a My Tasks inbox, search, filters and a command palette",
-    "- Real-time sync between people on the same board (Cloudflare Durable Objects)",
-    "- A repeatable screenshot tool, a generated site and documentation that is checked against the code and the bug register",
+    ...(release?.highlights ?? []).map((h) => `- ${h}`),
     "",
     "## Known gaps",
     "",
-    "This is a first release, run and tested locally only. Before relying on it:",
+    release?.intro ?? "Before relying on it:",
     "",
     ...knownGapsBullets(),
     "",
@@ -185,6 +185,6 @@ if (process.argv[1]?.endsWith("release.mjs")) {
     console.log("CHANGELOG.md is up to date.");
   } else if (cmd === "notes") {
     const url = process.env.RELEASE_SCREENSHOT_URL ?? `${REPO}/releases/download/v${ctx.version}/board-kanban.png`;
-    console.log(buildReleaseNotes({ changelog, version: ctx.version, screenshotUrl: url }));
+    console.log(buildReleaseNotes({ changelog, version: ctx.version, screenshotUrl: url, release: ctx.releases.find((r) => r.version === ctx.version) }));
   }
 }

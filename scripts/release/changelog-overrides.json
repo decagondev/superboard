@@ -1,3 +1,9 @@
 {
-  "S35": "A deployment path for the project site (a static-assets Worker, a gated CI workflow, security headers and a refuse-without-approval deploy command). The site is not published; that waits for the owner's approval."
+  "S35": "A deployment path for the project site (a static-assets Worker, a gated CI workflow, security headers and a refuse-without-approval deploy command). The site is not published; that waits for the owner's approval.",
+  "S36": "A platform role (admin or user), separate from workspace roles, with a command to make the first admin and a guard for admin-only routes.",
+  "S37": "App settings and a switch for public sign-ups; when closed, only someone with a valid workspace invitation can sign up.",
+  "S38": "Admin user management: create, edit, disable, reset the password of and delete users, with an impact preview, last-admin protection and an audit log.",
+  "S39": "An admin dashboard: overview, users, the sign-up switch and the audit log.",
+  "S40": "An Account page: change your name and password, see your workspaces and sign out other devices.",
+  "S41": "Access-control hardening, a real-runtime smoke test for the admin features, new screenshots and the v0.2.0 release."
 }

@@ -39,7 +39,7 @@ axe runs over the real components (cards, columns, list view, calendar, drawer, 
 
 ## 5. Smoke tests: the real runtime
 
-`pnpm smoke:realtime` (22 checks) and `pnpm smoke:attachments` (11 checks) drive a live local `wrangler dev`: real workerd, a real Durable Object, local R2, real Better Auth sessions and real WebSockets. The real-time script has also been run against the live Cloudflare deployment, where all 22 checks pass (including the member-removal `kick`), and the attachments script runs against whichever storage backend the Worker is configured with: both locally, D1 on the live deployment.
+`pnpm smoke:realtime` (22 checks), `pnpm smoke:attachments` (13 checks) and `pnpm smoke:admin` (43 checks: roles, the admin API, the sign-up gate and the protections) drive a live local `wrangler dev`: real workerd, a real Durable Object, local R2, real Better Auth sessions and real WebSockets. The real-time script has also been run against the live Cloudflare deployment, where all 22 checks pass (including the member-removal `kick`), and the attachments script runs against whichever storage backend the Worker is configured with: both locally, D1 on the live deployment.
 
 **What they caught.** BUG-009 was found only here: after a member was removed, the room closed their socket but the client never saw a close. The unit tests, which used fakes, could not have shown it. The first run also exposed a stale build output being served after a config change.
 

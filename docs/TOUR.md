@@ -2,7 +2,7 @@
 
 A look at the whole product without running it. Every image here is captured from the real production build by `pnpm shots` (see [SCREENSHOTS.md](SCREENSHOTS.md)), using a fixed demo workspace and a frozen clock, so the tour is regenerated, never hand-edited.
 
-**Contents:** [Getting in](#getting-in) · [Workspaces and boards](#workspaces-and-boards) · [Working on cards](#working-on-cards) · [Other ways to see the work](#other-ways-to-see-the-work) · [Live and fast](#live-and-fast) · [When things go wrong](#when-things-go-wrong)
+**Contents:** [Getting in](#getting-in) · [Workspaces and boards](#workspaces-and-boards) · [Working on cards](#working-on-cards) · [Other ways to see the work](#other-ways-to-see-the-work) · [Live and fast](#live-and-fast) · [Administration and accounts](#administration-and-accounts) · [When things go wrong](#when-things-go-wrong)
 
 ## Getting in
 
@@ -159,6 +159,66 @@ Ctrl+K opens a palette to jump to boards, switch views, clear filters or add a c
 Every control has a visible focus ring, and each card has its own Move button, so cards can be picked up and dragged with Space and the arrow keys.
 
 <sub>Built in slice **S24** (Keyboard Shortcuts, Command Palette & Audit Polish) · [DEVLOG Entry #025](DEVLOG.md#entry-025--s24-keyboard-shortcuts-command-palette--audit-polish-32)</sub>
+
+## Administration and accounts
+
+A platform admin manages users and the sign-up switch; every user has an Account page.
+
+### Administration: overview
+
+![Screenshot: Administration: overview](screenshots/admin-overview.png)
+
+The admin area opens on an overview: users, admins, disabled accounts, workspaces, boards, tasks, files and storage, and whether public sign-ups are open. Only platform administrators see the Administration link.
+
+<sub>Built in slice **S39** (Admin Dashboard UI) · [DEVLOG Entry #046](DEVLOG.md#entry-046--s39-admin-dashboard-ui-100)</sub>
+
+### Administration: users
+
+![Screenshot: Administration: users](screenshots/admin-users.png)
+
+Every account in one table, with search, role and status filters. An admin can add a user (with a generated password to hand over), edit, reset a password, disable or enable, and delete. You cannot disable or delete yourself.
+
+<sub>Built in slice **S39** (Admin Dashboard UI) · [DEVLOG Entry #046](DEVLOG.md#entry-046--s39-admin-dashboard-ui-100)</sub>
+
+### Deleting a user shows what goes with them
+
+![Screenshot: Deleting a user shows what goes with them](screenshots/admin-delete-user.png)
+
+Delete is deliberate: the dialog lists exactly what would be removed (workspaces they own and who loses access, comments, files, tasks that become unassigned) and stays disabled until the account's email is typed.
+
+<sub>Built in slice **S38** (Admin User Management API) · [DEVLOG Entry #045](DEVLOG.md#entry-045--s38-admin-user-management-api-99)</sub>
+
+### Administration: sign-up switch
+
+![Screenshot: Administration: sign-up switch](screenshots/admin-settings.png)
+
+One switch decides whether anyone can create an account. When it is off, only a person with a valid workspace invitation can sign up, and an admin can always add people under Users.
+
+<sub>Built in slice **S37** (App Settings & Sign-Up Gate) · [DEVLOG Entry #044](DEVLOG.md#entry-044--s37-app-settings--sign-up-gate-98)</sub>
+
+### Administration: audit log
+
+![Screenshot: Administration: audit log](screenshots/admin-audit.png)
+
+Everything an administrator does is recorded, newest first, with who did it and to whom. The log is append-only: there is no way to edit or delete an entry.
+
+<sub>Built in slice **S38** (Admin User Management API) · [DEVLOG Entry #045](DEVLOG.md#entry-045--s38-admin-user-management-api-99)</sub>
+
+### Sign-in when sign-ups are closed
+
+![Screenshot: Sign-in when sign-ups are closed](screenshots/signup-closed.png)
+
+With public sign-ups switched off, the sign-in screen drops the Create Account tab and explains. Someone holding an invitation can still reach the sign-up form.
+
+<sub>Built in slice **S37** (App Settings & Sign-Up Gate) · [DEVLOG Entry #044](DEVLOG.md#entry-044--s37-app-settings--sign-up-gate-98)</sub>
+
+### Account
+
+![Screenshot: Account](screenshots/account-page.png)
+
+Every user has an Account page: display name, password (changing it signs out every other device), their role in the app (separate from their workspace roles), their workspaces, and the devices they are signed in on.
+
+<sub>Built in slice **S40** (User Account Page) · [DEVLOG Entry #047](DEVLOG.md#entry-047--s40-user-account-page-101)</sub>
 
 ## When things go wrong
 

@@ -28,7 +28,7 @@ describe("the changelog", () => {
   it("follows Keep a Changelog: Unreleased first, then a dated version with Added, Fixed and Known issues", () => {
     expect(out.indexOf("## [Unreleased]")).toBeLessThan(out.indexOf("## [0.1.0] - 2026-12-15"));
     for (const h of ["### Added", "### Fixed", "### Known issues"]) expect(out).toContain(h);
-    expect(out).toContain("[Unreleased]: https://github.com/decagondev/superboard/compare/v0.1.0...HEAD");
+    expect(out).toContain(`[Unreleased]: https://github.com/decagondev/superboard/compare/v${releases[releases.length - 1].version}...HEAD`);
   });
   it("groups Added by wave and lists every shipped slice", () => {
     for (const w of slicesJson.milestones) {
@@ -97,7 +97,7 @@ describe("release notes", () => {
   const notes = buildReleaseNotes({ changelog: committed, version: pkg.version, screenshotUrl: "https://example.test/board.png" });
   it("has the screenshot, the counts, highlights and the known gaps taken from KNOWN_GAPS.md", () => {
     expect(notes).toContain("![The Superboard kanban board](https://example.test/board.png)");
-    expect(notes).toMatch(/\*\*\d+ slices\*\* across 5 waves shipped, with \*\*\d+ bugs\*\*/); // v0.1.0 spanned waves 0 to 4
+    expect(notes).toMatch(/\*\*\d+ slices\*\* across \d+ waves? shipped, with \*\*\d+ bugs\*\*/);
     expect(notes).toContain("## Highlights");
     const bullets = knownGapsBullets(read("docs/KNOWN_GAPS.md"));
     expect(bullets.length).toBeGreaterThan(5);
@@ -120,6 +120,24 @@ describe("release notes", () => {
   });
   it("latestVersionSection fails loudly for a version that is not in the changelog", () => {
     expect(() => latestVersionSection(committed, "9.9.9")).toThrow(/no section for 9\.9\.9/);
+  });
+});
+
+describe("release notes use each release's own highlights", () => {
+  it("includes every highlight and the intro of the release being published, and only those", () => {
+    const current = releases.find((r) => r.version === pkg.version);
+    expect(current.highlights.length).toBeGreaterThanOrEqual(3);
+    const notes = buildReleaseNotes({ changelog: committed, version: pkg.version, screenshotUrl: "u", release: current });
+    for (const h of current.highlights) expect(notes).toContain(`- ${h}`);
+    expect(notes).toContain(current.intro);
+    for (const other of releases.filter((r) => r.version !== pkg.version)) for (const h of other.highlights) expect(notes).not.toContain(`- ${h}`);
+  });
+  it("can still rebuild the notes of an earlier release from its own record", () => {
+    const first = releases[0];
+    const notes = buildReleaseNotes({ changelog: committed, version: first.version, screenshotUrl: "u", release: first });
+    expect(notes).toContain(`# Superboard v${first.version}`);
+    for (const h of first.highlights) expect(notes).toContain(`- ${h}`);
+    expect(notes).toMatch(/across 5 waves shipped/); // waves 0 to 4
   });
 });
 

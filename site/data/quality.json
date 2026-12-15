@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-15",
   "files": 75,
-  "total": 697,
-  "passed": 697,
+  "total": 705,
+  "passed": 705,
   "failed": 0,
   "areas": [
     {
@@ -33,7 +33,7 @@
     {
       "name": "Screenshot and docs tooling",
       "files": 2,
-      "tests": 27
+      "tests": 33
     },
     {
       "name": "Project site",
@@ -43,7 +43,7 @@
     {
       "name": "Other",
       "files": 3,
-      "tests": 42
+      "tests": 44
     }
   ]
 }

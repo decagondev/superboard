@@ -1,6 +1,6 @@
 {
   "name": "superboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "eval:gate": "node scripts/eval/gate.mjs",
     "smoke:realtime": "node scripts/smoke/realtime.mjs",
     "smoke:attachments": "node scripts/smoke/attachments.mjs",
+    "smoke:admin": "node scripts/smoke/admin.mjs",
     "shots": "node scripts/screenshots/capture.mjs",
     "shots:list": "node scripts/screenshots/capture.mjs --list",
     "tour": "node scripts/docs/tour.mjs",

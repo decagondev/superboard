@@ -63,6 +63,20 @@ pnpm admin:promote you@example.com --remote --dry-run
 
 The command needs the Cloudflare login (`wrangler login`), validates the email strictly, refuses an unknown account and says what it did. Migrations that add the role columns (`0005`) must be applied to the live database **before** deploying code that reads them: `pnpm db:migrate:remote`, then `pnpm run deploy`.
 
+## Going live with roles (v0.2.0)
+
+Order matters, because the new code reads columns the old database does not have:
+
+```bash
+pnpm db:migrate:remote       # 1. apply migrations 0005 to 0007 (role columns, app settings, audit log): additive, safe on a live database
+pnpm run deploy              # 2. then deploy the code that reads them
+# 3. sign up in the app, then make that account the admin
+pnpm admin:promote you@example.com --remote
+# 4. sign in, open Administration > Settings, and switch public sign-ups on or off
+```
+
+`pnpm smoke:admin <address> --admin you@example.com:<password>` checks the whole admin surface against a running deployment (it creates and deletes only throwaway `@example.com` accounts and restores the sign-up setting). Without admin credentials it can sign up and promote a throwaway admin itself (`--promote remote`); that one cannot delete itself, so remove `smoke-admin-*@example.com` afterwards.
+
 ## Shipping a change
 
 ```bash

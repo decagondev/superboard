@@ -34,6 +34,11 @@ export const GROUPS = [
     ids: ["realtime-sync", "command-palette", "keyboard-focus"],
   },
   {
+    title: "Administration and accounts",
+    intro: "A platform admin manages users and the sign-up switch; every user has an Account page.",
+    ids: ["admin-overview", "admin-users", "admin-delete-user", "admin-settings", "admin-audit", "signup-closed", "account-page"],
+  },
+  {
     title: "When things go wrong",
     intro: "Failures are handled in the open: nothing silently shows a state the server does not have.",
     ids: ["failed-move", "error-boundary"],

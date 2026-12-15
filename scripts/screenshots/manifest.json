@@ -576,13 +576,13 @@
             "target": "[data-testid=\"attachment-input\"]",
             "files": [
               "docs/screenshots/sign-in.png",
-              "docs/ARCHITECTURE.md"
+              "scripts/screenshots/fixtures/launch-plan.md"
             ]
           }
         },
         {
           "waitFor": {
-            "text": "ARCHITECTURE.md"
+            "text": "launch-plan.md"
           }
         },
         {
@@ -978,6 +978,254 @@
         },
         {
           "wait": 200
+        }
+      ]
+    },
+    {
+      "id": "admin-overview",
+      "title": "Administration: overview",
+      "caption": "The admin area opens on an overview: users, admins, disabled accounts, workspaces, boards, tasks, files and storage, and whether public sign-ups are open. Only platform administrators see the Administration link.",
+      "slice": "S39",
+      "as": "admin",
+      "steps": [
+        {
+          "goto": "/?page=admin"
+        },
+        {
+          "waitFor": {
+            "text": "Public sign-ups"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Change in Settings"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "admin-users",
+      "title": "Administration: users",
+      "caption": "Every account in one table, with search, role and status filters. An admin can add a user (with a generated password to hand over), edit, reset a password, disable or enable, and delete. You cannot disable or delete yourself.",
+      "slice": "S39",
+      "as": "admin",
+      "steps": [
+        {
+          "pinDates": "**/api/admin/users?*"
+        },
+        {
+          "goto": "/?page=admin&tab=users"
+        },
+        {
+          "waitFor": {
+            "text": "grace@example.com"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "(you)"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "admin-delete-user",
+      "title": "Deleting a user shows what goes with them",
+      "caption": "Delete is deliberate: the dialog lists exactly what would be removed (workspaces they own and who loses access, comments, files, tasks that become unassigned) and stays disabled until the account's email is typed.",
+      "slice": "S38",
+      "as": "admin",
+      "steps": [
+        {
+          "pinDates": "**/api/admin/users?*"
+        },
+        {
+          "goto": "/?page=admin&tab=users"
+        },
+        {
+          "waitFor": {
+            "text": "grace@example.com"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Delete Grace Hopper"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "become unassigned"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "admin-settings",
+      "title": "Administration: sign-up switch",
+      "caption": "One switch decides whether anyone can create an account. When it is off, only a person with a valid workspace invitation can sign up, and an admin can always add people under Users.",
+      "slice": "S37",
+      "as": "admin",
+      "steps": [
+        {
+          "goto": "/?page=admin&tab=settings"
+        },
+        {
+          "waitFor": {
+            "text": "Allow public sign-ups"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Sign-ups are open"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "signup-closed",
+      "title": "Sign-in when sign-ups are closed",
+      "caption": "With public sign-ups switched off, the sign-in screen drops the Create Account tab and explains. Someone holding an invitation can still reach the sign-up form.",
+      "slice": "S37",
+      "viewport": "laptop",
+      "auth": false,
+      "steps": [
+        {
+          "fulfillRoute": {
+            "pattern": "**/api/config",
+            "json": {
+              "signupEnabled": false
+            }
+          }
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "text": "I have an invitation"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "D1 connected"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "account-page",
+      "title": "Account",
+      "caption": "Every user has an Account page: display name, password (changing it signs out every other device), their role in the app (separate from their workspace roles), their workspaces, and the devices they are signed in on.",
+      "slice": "S40",
+      "as": "admin",
+      "steps": [
+        {
+          "pinDates": "**/api/auth/get-session**"
+        },
+        {
+          "pinDates": "**/api/auth/list-sessions**"
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "text": "Site Admin"
+          }
+        },
+        {
+          "evaluate": "fetch('/api/auth/revoke-other-sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((r) => r.status)"
+        },
+        {
+          "goto": "/?page=account"
+        },
+        {
+          "waitFor": {
+            "text": "This device"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "My workspaces"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "admin-audit",
+      "title": "Administration: audit log",
+      "caption": "Everything an administrator does is recorded, newest first, with who did it and to whom. The log is append-only: there is no way to edit or delete an entry.",
+      "slice": "S38",
+      "as": "admin",
+      "steps": [
+        {
+          "pinDates": "**/api/admin/audit?*"
+        },
+        {
+          "goto": "/?page=admin&tab=settings"
+        },
+        {
+          "waitFor": {
+            "text": "Allow public sign-ups"
+          }
+        },
+        {
+          "click": {
+            "role": "switch"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Close sign-ups"
+          }
+        },
+        {
+          "waitFor": {
+            "selector": "[data-testid=\"signup-state\"]:has-text(\"closed\")"
+          }
+        },
+        {
+          "click": {
+            "role": "switch"
+          }
+        },
+        {
+          "waitFor": {
+            "selector": "[data-testid=\"signup-state\"]:has-text(\"open\")"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Audit log"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Changed a setting"
+          }
+        },
+        {
+          "wait": 300
         }
       ]
     }

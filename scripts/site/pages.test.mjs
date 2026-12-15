@@ -126,7 +126,7 @@ describe("quality", () => {
   it("reads the gate's steps and the smoke scripts from the repo, not from a copy", () => {
     expect(gateSteps(read("scripts/eval/gate.mjs"))).toEqual(["Typecheck (Client + Worker + Shared)", "Vitest Unit, Integration, Regression & Smoke Suite", "Production Worker + Client Build"]);
     const smoke = smokeScripts(ROOT);
-    expect(smoke.map((s) => s.script).sort()).toEqual(["smoke:attachments", "smoke:realtime"]);
+    expect(smoke.map((s) => s.script).sort()).toEqual(["smoke:admin", "smoke:attachments", "smoke:realtime"]);
     for (const s of smoke) expect(s.summary.length).toBeGreaterThan(10);
   });
   it("the quality snapshot's areas add up to its totals", () => {

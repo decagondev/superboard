@@ -143,7 +143,7 @@ export function App() {
                   onClick={openAccount}
                   aria-label={`Account: ${session.user.name}`}
                   aria-current={onAccount ? "page" : undefined}
-                  className="rounded px-1 text-xs text-slate-300 underline-offset-2 hover:text-slate-100 hover:underline"
+                  className="-mx-1 rounded px-1 text-xs text-slate-300 underline-offset-2 hover:text-slate-100 hover:underline"
                 >
                   {session.user.name}
                 </button>

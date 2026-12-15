@@ -4,6 +4,12 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.2.0] - 2026-12-15
+
+Roles and administration: a platform role, an admin dashboard with full user management and a switch for public sign-ups, and an Account page for every user. The app is now deployed on Cloudflare with attachments stored in its own database, so it needs no payment method.
+
 ### Added
 
 #### Wave 4 — Docs, Site & Release
@@ -12,21 +18,24 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 #### Wave 5 — Roles & Admin
 
-- **S36 Platform Roles & Admin Bootstrap.** Every account to have a platform role (admin or user) and a safe way to make myself the admin.
-- **S37 App Settings & Sign-Up Gate.** Switch public sign-ups on or off with a setting.
-- **S38 Admin User Management API.** Create, edit, disable and delete users and reset their passwords.
-- **S39 Admin Dashboard UI.** A dashboard where I can see the app at a glance and manage users and settings.
-- **S40 User Account Page.** An Account page where I can manage my own details and sessions.
+- **S36 Platform Roles & Admin Bootstrap.** A platform role (admin or user), separate from workspace roles, with a command to make the first admin and a guard for admin-only routes.
+- **S37 App Settings & Sign-Up Gate.** App settings and a switch for public sign-ups; when closed, only someone with a valid workspace invitation can sign up.
+- **S38 Admin User Management API.** Admin user management: create, edit, disable, reset the password of and delete users, with an impact preview, last-admin protection and an audit log.
+- **S39 Admin Dashboard UI.** An admin dashboard: overview, users, the sign-up switch and the audit log.
+- **S40 User Account Page.** An Account page: change your name and password, see your workspaces and sign out other devices.
+- **S41 Access-Control Hardening, Real-Runtime Smoke & v0.2.0.** Access-control hardening, a real-runtime smoke test for the admin features, new screenshots and the v0.2.0 release.
 
 ### Fixed
+
+Bugs found and fixed while building (see the [bug register](docs/BUGS_AND_MITIGATIONS.md)):
 
 - **BUG-019** (P3, Release tooling): The generated changelog would have moved a slice finished after a release (S35) into that release's Added list, rewriting what the release contained.
 - **BUG-020** (P2, CI / Tests): The first CI run after GitHub Actions came back failed: the all-pages axe test in site.test.mjs timed out at Vitest's default 5 s.
 - **BUG-021** (P2, Accessibility): The sign-in and create-account forms had <label> elements that were not associated with their inputs, so screen readers announced the fields with no label,…
 
-### Planned
+### Known issues
 
-- **S41** Access-Control Hardening, Real-Runtime Smoke & v0.2.0
+See [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md) for the current list of what is unfinished or unverified.
 
 ## [0.1.0] - 2026-12-15
 
@@ -110,5 +119,6 @@ Bugs found and fixed while building (see the [bug register](docs/BUGS_AND_MITIGA
 
 See [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md) for the current list of what is unfinished or unverified.
 
-[Unreleased]: https://github.com/decagondev/superboard/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/decagondev/superboard/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/decagondev/superboard/releases/tag/v0.2.0
 [0.1.0]: https://github.com/decagondev/superboard/releases/tag/v0.1.0
