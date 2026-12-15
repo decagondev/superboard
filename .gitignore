@@ -10,3 +10,4 @@ coverage/
 worker-configuration.d.ts
 .vitest-eval-report.json
 *.tsbuildinfo
+site-dist/
