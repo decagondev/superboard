@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { applyTaskPatch, optimisticTaskOptions, type TaskItem } from "./useTasks";
 import { applyMove, computeMove } from "../lib/move";
@@ -106,5 +106,32 @@ describe("applyTaskPatch (S13 unit)", () => {
     await expect(observer.mutate({ taskId: "a", priority: "urgent" })).rejects.toThrow("nope");
     expect(client.getQueryData<{ tasks: TaskItem[] }>(key)!.tasks).toEqual(seed);
     expect(getToasts()).toHaveLength(1);
+  });
+});
+
+
+describe("cross-cache refresh (S21)", () => {
+  it("also invalidates the My Tasks inbox whenever a task mutation settles, success or failure", async () => {
+    for (const fail of [false, true]) {
+      const client = setup();
+      const spy = vi.spyOn(client, "invalidateQueries");
+      const observer = new MutationObserver(
+        client,
+        optimisticTaskOptions(
+          client,
+          "b1",
+          async (_v: { taskId: string }): Promise<object> => {
+            if (fail) throw new Error("x");
+            return {};
+          },
+          (tasks) => tasks,
+          "failed"
+        )
+      );
+      await observer.mutate({ taskId: "a" }).catch(() => undefined);
+      const keys = spy.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
+      expect(keys).toContain(JSON.stringify(["tasks", "b1"]));
+      expect(keys).toContain(JSON.stringify(["my-tasks"]));
+    }
   });
 });

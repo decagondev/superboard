@@ -31,7 +31,7 @@ export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 /** Calendar date as `YYYY-MM-DD` (what `<input type="date">` produces); must be a real date. */
-const dueDateSchema = z
+export const dueDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Due date must be YYYY-MM-DD")
   .refine((v) => {

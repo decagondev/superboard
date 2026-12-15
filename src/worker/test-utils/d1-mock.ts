@@ -106,6 +106,17 @@ class SqliteD1PreparedStatement implements D1PreparedStatement {
     options?: { columnNames?: boolean }
   ): Promise<T[] | [string[], ...T[]]> {
     const stmt = this.sqlite.prepare(this.query);
+
+    // Real D1 `raw()` is positional, so duplicate column names (e.g. `tasks.title` and
+    // `lists.title` in a join) stay distinct. Object rows would collapse them, so prefer
+    // node:sqlite's array mode and only fall back to object keys on runtimes without it.
+    if (typeof stmt.setReturnArrays === "function" && typeof stmt.columns === "function") {
+      stmt.setReturnArrays(true);
+      const rows = stmt.all(...this.params) as unknown as T[];
+      const cols = stmt.columns().map((c) => c.name);
+      return options?.columnNames ? ([cols, ...rows] as [string[], ...T[]]) : rows;
+    }
+
     const rows = stmt.all(...this.params) as Record<string, unknown>[];
     if (rows.length === 0) {
       return options?.columnNames ? ([[]] as [string[], ...T[]]) : [];

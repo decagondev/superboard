@@ -688,3 +688,131 @@ describe("Task assignees (S16)", () => {
     }
   });
 });
+
+
+describe("My Tasks inbox (S21)", () => {
+  const d = (key: string) => key;
+
+  async function seed() {
+    const ctx = await setupTwoUsers();
+    const { env, adminCookie, guestCookie, workspaceId } = ctx;
+    await addGuestAsMember(env, adminCookie, guestCookie, workspaceId, "member");
+    const guestId = (await api(env, guestCookie, "/api/me")).json.user.id as string;
+    const adminId = (await api(env, adminCookie, "/api/me")).json.user.id as string;
+    return { ...ctx, guestId, adminId };
+  }
+
+  const mk = async (env: Env, cookie: string, boardId: string, listId: string, title: string) =>
+    (await api(env, cookie, "/api/tasks", "POST", { boardId, listId, title })).json.task.id as string;
+
+  it("returns my assigned tasks across boards and workspaces, grouped Overdue / Today / Upcoming / No Date (smoke)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId, guestId } = await seed();
+    try {
+      const a = await makeBoardWithList(env, adminCookie, workspaceId, "Board A");
+      const b = await makeBoardWithList(env, adminCookie, workspaceId, "Board B");
+      // a second workspace owned by the guest, with its own board
+      const guestWorkspaces = (await api(env, guestCookie, "/api/workspaces")).json.workspaces as Array<{ id: string }>;
+      const ownWs = guestWorkspaces.find((w) => w.id !== workspaceId)!.id;
+      const c = await makeBoardWithList(env, guestCookie, ownWs, "Board C");
+
+      const assign = async (id: string, dueDate: string | null, priority?: string) =>
+        api(env, guestCookie, `/api/tasks/${id}`, "PATCH", { assigneeId: guestId, dueDate, ...(priority ? { priority } : {}) });
+
+      const late = await mk(env, adminCookie, a.boardId, a.listId, "Late");
+      const now = await mk(env, adminCookie, a.boardId, a.listId, "Due today");
+      const soon = await mk(env, adminCookie, b.boardId, b.listId, "Soon");
+      const whenever = await mk(env, adminCookie, b.boardId, b.listId, "Whenever");
+      const mine = await mk(env, guestCookie, c.boardId, c.listId, "My own board task");
+      await assign(late, d("2026-12-01"), "urgent");
+      await assign(now, d("2026-12-14"));
+      await assign(soon, d("2026-12-20"));
+      await assign(whenever, null);
+      await assign(mine, d("2026-12-10"));
+
+      const res = await api(env, guestCookie, "/api/tasks/me?today=2026-12-14");
+      expect(res.status).toBe(200);
+      expect(res.json.today).toBe("2026-12-14");
+      expect(res.json.total).toBe(5);
+      const titles = (list: Array<{ title: string }>) => list.map((t) => t.title);
+      expect(titles(res.json.groups.overdue)).toEqual(["Late", "My own board task"].sort((x, y) => (x === "Late" ? -1 : 1)));
+      expect(titles(res.json.groups.today)).toEqual(["Due today"]);
+      expect(titles(res.json.groups.upcoming)).toEqual(["Soon"]);
+      expect(titles(res.json.groups.noDate)).toEqual(["Whenever"]);
+
+      const first = res.json.groups.overdue[0];
+      expect(first).toMatchObject({
+        title: "Late",
+        boardName: "Board A",
+        workspaceId,
+        listTitle: "To Do",
+        priority: "urgent",
+        dueDate: "2026-12-01T00:00:00.000Z",
+      });
+      expect(typeof first.boardColor).toBe("string");
+      expect(typeof first.workspaceName).toBe("string");
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("excludes completed tasks, subtasks, other people's tasks and unassigned tasks", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId, guestId, adminId } = await seed();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const open = await mk(env, adminCookie, boardId, listId, "Open");
+      const done = await mk(env, adminCookie, boardId, listId, "Done");
+      const theirs = await mk(env, adminCookie, boardId, listId, "Admin's");
+      await mk(env, adminCookie, boardId, listId, "Unassigned");
+      const parent = await mk(env, adminCookie, boardId, listId, "Parent");
+      const sub = (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "Sub", parentTaskId: parent })).json.task.id as string;
+
+      await api(env, adminCookie, `/api/tasks/${open}`, "PATCH", { assigneeId: guestId });
+      await api(env, adminCookie, `/api/tasks/${done}`, "PATCH", { assigneeId: guestId, isCompleted: true });
+      await api(env, adminCookie, `/api/tasks/${theirs}`, "PATCH", { assigneeId: adminId });
+      d1.sqlite.prepare("UPDATE tasks SET assignee_id = ? WHERE id = ?").run(guestId, sub); // no UI for this, but be defensive
+
+      const res = await api(env, guestCookie, "/api/tasks/me?today=2026-12-14");
+      expect(res.json.total).toBe(1);
+      expect(res.json.groups.noDate.map((t: { title: string }) => t.title)).toEqual(["Open"]);
+
+      const withDone = await api(env, guestCookie, "/api/tasks/me?today=2026-12-14&includeCompleted=true");
+      expect(withDone.json.total).toBe(2);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("never leaks tasks from workspaces the user no longer belongs to (RISK-06/09 regression)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId, guestId } = await seed();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const t = await mk(env, adminCookie, boardId, listId, "Secret roadmap");
+      await api(env, adminCookie, `/api/tasks/${t}`, "PATCH", { assigneeId: guestId });
+      expect((await api(env, guestCookie, "/api/tasks/me?today=2026-12-14")).json.total).toBe(1);
+
+      // simulate a stale assignment surviving a membership change by bypassing the API cleanup
+      d1.sqlite.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?").run(workspaceId, guestId);
+      const after = await api(env, guestCookie, "/api/tasks/me?today=2026-12-14");
+      expect(after.json.total).toBe(0);
+      expect(JSON.stringify(after.json)).not.toContain("Secret roadmap");
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("validates the query, defaults 'today' to the server date, and requires auth", async () => {
+    const { d1, env, adminCookie } = await seed();
+    try {
+      expect((await api(env, adminCookie, "/api/tasks/me?today=2026-02-31")).status).toBe(400);
+      expect((await api(env, adminCookie, "/api/tasks/me?today=tomorrow")).status).toBe(400);
+      expect((await api(env, adminCookie, "/api/tasks/me?includeCompleted=maybe")).status).toBe(400);
+      const ok = await api(env, adminCookie, "/api/tasks/me");
+      expect(ok.status).toBe(200);
+      expect(ok.json.today).toBe(new Date().toISOString().slice(0, 10));
+      expect(ok.json.groups).toEqual({ overdue: [], today: [], upcoming: [], noDate: [] });
+      expect((await api(env, "", "/api/tasks/me")).status).toBe(401);
+    } finally {
+      d1.close();
+    }
+  });
+});

@@ -7,6 +7,7 @@ import {
 import { nanoid } from "nanoid";
 import { api } from "@/lib/api";
 import { optimisticMutationOptions } from "@/lib/optimistic";
+import { MY_TASKS_KEY } from "@/features/inbox/hooks/useMyTasks";
 import { getPositionBetween } from "@shared/utils/fractional-index";
 import type { TaskPriority } from "@shared/validators/board";
 import { applyMove, type MoveResult } from "../lib/move";
@@ -83,7 +84,8 @@ export function optimisticTaskOptions<TVars, TResult>(
     mutationFn,
     (data, vars) => ({ tasks: apply(data.tasks, vars) }),
     { tasks: [] },
-    errorMessage
+    errorMessage,
+    [MY_TASKS_KEY]
   );
 }
 
