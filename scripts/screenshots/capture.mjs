@@ -6,7 +6,8 @@
  *   pnpm shots --list          list shots and exit
  *
  * What it does, so every run looks the same:
- *   1. starts the app on port 5173 against a throwaway database (.wrangler/state-shots),
+ *   1. builds the app and serves that production build on port 5173 against a throwaway
+ *      database (.wrangler/state-shots),
  *   2. seeds the demo workspace anchored to the manifest's fixed "today",
  *   3. drives your installed Chrome (or Edge) with the browser clock frozen to that day,
  *   4. writes docs/screenshots/<id>.png and docs/screenshots/index.json.
@@ -31,7 +32,7 @@ const isWin = process.platform === "win32";
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help) {
-  console.log("Usage: pnpm shots [--only id,id] [--list] [--reuse] [--keep-server]");
+  console.log("Usage: pnpm shots [--only id,id] [--list] [--reuse] [--keep-server] [--no-build]");
   process.exit(0);
 }
 
@@ -80,8 +81,17 @@ if (mig.status !== 0) {
   process.exit(1);
 }
 
+if (!args.noBuild) {
+  console.log("Building the app (screenshots show the production build, not the dev server)…");
+  const build = spawnSync(isWin ? "corepack.cmd" : "corepack", ["pnpm", "build"], { cwd: ROOT, shell: isWin, encoding: "utf8" });
+  if (build.status !== 0) {
+    console.error(build.stdout, build.stderr);
+    process.exit(1);
+  }
+}
+
 console.log("Starting the app…");
-const server = pnpm(["exec", "vite", "--port", "5173", "--strictPort"], { env: { ...process.env, SUPERBOARD_STATE_DIR: STATE } });
+const server = pnpm(["exec", "wrangler", "dev", "--local", "--port", "5173", "--persist-to", STATE]);
 let serverLog = "";
 server.stdout.on("data", (d) => (serverLog += d));
 server.stderr.on("data", (d) => (serverLog += d));

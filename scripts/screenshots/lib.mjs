@@ -5,6 +5,10 @@
 
 export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
+  // wide enough to show a four-column board next to the sidebar
+  wide: { width: 1680, height: 960 },
+  // tall enough to show a whole task drawer without scrolling
+  tall: { width: 1680, height: 1500 },
   laptop: { width: 1280, height: 800 },
   tablet: { width: 820, height: 1180 },
   mobile: { width: 390, height: 844 },
@@ -61,12 +65,13 @@ export function selectShots(manifest, only) {
 }
 
 export function parseArgs(argv) {
-  const out = { only: [], list: false, keepServer: false, reuse: false, help: false };
+  const out = { only: [], list: false, keepServer: false, reuse: false, noBuild: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--list") out.list = true;
     else if (a === "--keep-server") out.keepServer = true;
     else if (a === "--reuse") out.reuse = true;
+    else if (a === "--no-build") out.noBuild = true;
     else if (a === "--help" || a === "-h") out.help = true;
     else if (a === "--only") out.only = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     else if (a.startsWith("--only=")) out.only = a.slice(7).split(",").map((s) => s.trim()).filter(Boolean);

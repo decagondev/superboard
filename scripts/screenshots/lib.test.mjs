@@ -71,14 +71,15 @@ describe("screenshot tool helpers (S26)", () => {
   });
 
   it("parses CLI arguments and refuses unknown flags", () => {
-    expect(parseArgs([])).toMatchObject({ only: [], list: false, reuse: false, keepServer: false });
+    expect(parseArgs([])).toMatchObject({ only: [], list: false, reuse: false, keepServer: false, noBuild: false });
+    expect(parseArgs(["--no-build"]).noBuild).toBe(true);
     expect(parseArgs(["--only", "a, b", "--list", "--reuse", "--keep-server"])).toMatchObject({ only: ["a", "b"], list: true, reuse: true, keepServer: true });
     expect(parseArgs(["--only=x,y"]).only).toEqual(["x", "y"]);
     expect(() => parseArgs(["--wat"])).toThrow(/Unknown argument/);
   });
 
   it("offers the viewports the docs need", () => {
-    expect(Object.keys(VIEWPORTS)).toEqual(expect.arrayContaining(["desktop", "laptop", "tablet", "mobile"]));
+    expect(Object.keys(VIEWPORTS)).toEqual(expect.arrayContaining(["desktop", "wide", "tall", "laptop", "tablet", "mobile"]));
     expect(VIEWPORTS.mobile.width).toBeLessThan(500);
   });
 

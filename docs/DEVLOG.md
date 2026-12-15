@@ -596,3 +596,26 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S27 — Capture Core Flows (#63)**.
+
+---
+
+## Entry #028 — S27: Capture Core Flows (#63)
+**Slice(s):** `S27` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- Eight screenshots of the core flows, captured by `pnpm shots` and committed with `docs/screenshots/index.json`: `sign-in`, `create-account`, `workspace-dashboard` (members, invite form, board cards, starred sidebar), `board-kanban` (labels, priority, due date, subtask progress, assignee, live badge, view switcher), `board-filtered` (search plus urgent plus the Bug label, with the match count), `board-drag` (a card held mid-drag over another column), `task-drawer` (every section on one tall capture) and `task-comments`.
+- The capture tool now runs the **production build** (`pnpm build` then `wrangler dev` against the throwaway database) instead of the Vite dev server. The dev server's React StrictMode opens a second live-sync socket, which made the header read "2 online" for one user. `--no-build` skips the build. New `wide` (1680x960) and `tall` (1680x1500) viewports fit a four-column board and a whole drawer.
+- Avatar colour is now derived from the display name instead of the random user id, so a person keeps the same colour across databases (and captures are repeatable).
+- Added 2 tests (avatar colour stability and the drawer list label) and extended the screenshot tool's tests for the new viewports and the `--no-build` flag.
+
+### Bugs Found & Fixed
+- **BUG-014 (layout):** on a board, the page itself became wider than the window: the filter bar and view switcher ran off the right edge and a horizontal page scrollbar appeared. The main column is a flex child with no `min-width: 0`, so the board's own horizontal scroller could not constrain it. Adding `min-w-0` makes the board scroll inside its container. Found by looking at the first board screenshot, not by any test.
+- **BUG-015 (copy):** the task drawer header read "IN IN PROGRESS" (an "in" prefix plus an upper-cased list name). It now reads "LIST · IN PROGRESS", with a regression test.
+
+### Key Decisions & Trade-offs
+- Screenshots show the production build, so they reflect what users get. The cost is a build (about 10 seconds) per run.
+- The drawer is captured on a tall viewport rather than by scrolling, so it is one complete, honest image.
+- The header subtitle "Cloudflare Workers · Hono RPC · D1 · React" still appears in every full-page shot; replacing it is a design decision for the owner.
+
+### Next Up
+- **S28 — Capture Views, Power Features & Edge States (#64)**.

@@ -118,7 +118,7 @@ export function TaskDrawer({
           <div className="min-w-0 flex-1">
             {listTitle && (
               <p className="mb-1 text-[11px] tracking-wider text-slate-500 uppercase">
-                in {listTitle}
+                List · {listTitle}
               </p>
             )}
             <input

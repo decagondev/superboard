@@ -70,6 +70,12 @@ describe("TaskDrawer accessibility & focus (S24)", () => {
     expect(dialog).toHaveFocus();
   });
 
+  it("labels the list the card is in without repeating words ('IN IN PROGRESS' regression)", () => {
+    render(<Drawer />);
+    expect(screen.getByText("List · To Do")).toBeInTheDocument();
+    expect(screen.queryByText(/^in /i)).toBeNull();
+  });
+
   it("keeps Tab inside the drawer, wrapping at both ends", async () => {
     const user = userEvent.setup();
     render(<Drawer />);
