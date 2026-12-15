@@ -42,3 +42,27 @@ export function useSearchParam(key: string) {
       setSearchParam(key, next, options),
   ] as const;
 }
+
+/** Current `location.search` as a string snapshot (re-renders on any URL change). */
+export function useSearchString(): string {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.location.search,
+    () => ""
+  );
+}
+
+/** Updates several params in a single history entry (null clears a param). */
+export function setSearchParams(
+  updates: Record<string, string | null>,
+  options: { replace?: boolean } = {}
+) {
+  const url = new URL(window.location.href);
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === null) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+  }
+  const method = options.replace ? "replaceState" : "pushState";
+  window.history[method](null, "", url);
+  window.dispatchEvent(new Event(URL_EVENT));
+}
