@@ -102,7 +102,6 @@ describe("release notes", () => {
     const bullets = knownGapsBullets(read("docs/KNOWN_GAPS.md"));
     expect(bullets.length).toBeGreaterThan(5);
     for (const b of bullets) expect(notes).toContain(b);
-    expect(notes).toContain("Nothing is deployed");
     expect(notes).not.toContain("(#known-issues)"); // anchors that only exist in CHANGELOG.md
   });
   it("counts what the changelog really lists", () => {

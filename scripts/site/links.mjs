@@ -24,6 +24,7 @@ export function buildLinkRegistry(root) {
 export const DEFAULT_LINKS = {
   "ARCHITECTURE.md": (hash) => (hash ? `/engineering/#${hash}` : "/engineering/"),
   "METHODOLOGY.md": (hash) => (hash ? `/engineering/process/#${hash}` : "/engineering/process/"),
+  "DEPLOYMENT.md": (hash) => (hash ? `/engineering/deployment/#${hash}` : "/engineering/deployment/"),
   "TESTING.md": (hash) => (hash ? `/engineering/testing/#${hash}` : "/engineering/testing/"),
   "KNOWN_GAPS.md": (hash) => (hash ? `/engineering/known-gaps/#${hash}` : "/engineering/known-gaps/"),
   "DEVLOG.md": (hash) => {

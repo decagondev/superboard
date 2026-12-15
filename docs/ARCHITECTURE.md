@@ -86,4 +86,4 @@ site/            site assets and committed data snapshots
 
 ## 11. Environments
 
-Local development runs the real Workers runtime (`pnpm dev`, `wrangler dev`) with simulated D1, R2 and Durable Objects. **Nothing has been deployed to a Cloudflare account**: the D1 `database_id` in `wrangler.jsonc` is a placeholder, and the R2 bucket and Durable Object namespace are created by the first remote `wrangler deploy`. See [KNOWN_GAPS.md](KNOWN_GAPS.md).
+Local development runs the real Workers runtime (`pnpm dev`, `wrangler dev`) with simulated D1, R2 and Durable Objects. Production is a single Worker on Cloudflare (`superboard`) with a real D1 database, secrets and the `BoardRoom` Durable Object; attachments are off there until a storage backend that needs no payment method is in place. How it was set up and how to ship a change is in [DEPLOYMENT.md](DEPLOYMENT.md); what is still unverified is in [KNOWN_GAPS.md](KNOWN_GAPS.md).

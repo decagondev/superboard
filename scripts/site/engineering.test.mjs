@@ -15,7 +15,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const ROOT = resolve(__dirname, "../..");
 const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
 const registers = parseRegisters(read("docs/BUGS_AND_MITIGATIONS.md"));
-const DOCS = ["docs/ARCHITECTURE.md", "docs/METHODOLOGY.md", "docs/TESTING.md", "docs/KNOWN_GAPS.md", ...readdirSync(resolve(ROOT, "docs/adr")).map((f) => `docs/adr/${f}`)];
+const DOCS = ["docs/ARCHITECTURE.md", "docs/METHODOLOGY.md", "docs/TESTING.md", "docs/KNOWN_GAPS.md", "docs/DEPLOYMENT.md", ...readdirSync(resolve(ROOT, "docs/adr")).map((f) => `docs/adr/${f}`)];
 
 describe("ADRs", () => {
   it("reads number, name, status and date, including from CRLF files", () => {
@@ -91,7 +91,7 @@ describe("built engineering pages", () => {
   const page = (p) => readFileSync(join(out, p, "index.html"), "utf8");
 
   it("has the four notes pages, the decisions index and one page per ADR", () => {
-    for (const p of ["engineering", "engineering/process", "engineering/testing", "engineering/known-gaps", "engineering/decisions"]) expect(page(p)).toContain("<h1>");
+    for (const p of ["engineering", "engineering/process", "engineering/deployment", "engineering/testing", "engineering/known-gaps", "engineering/decisions"]) expect(page(p)).toContain("<h1>");
     for (const n of ["0001", "0002", "0003", "0004", "0005"]) expect(page(`engineering/decisions/${n}`)).toContain(`ADR-${n}`);
   });
 

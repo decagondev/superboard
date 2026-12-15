@@ -21,6 +21,10 @@ Not ready to run it? **[Take the screenshot tour](docs/TOUR.md)**: 19 captures o
 
 The devlog, plan, quality evidence, gallery, bug register and engineering notes are also a generated static site: `pnpm site:dev` to read it locally (see [docs/SITE.md](docs/SITE.md)). It is **not published yet**; publishing waits for the owner's go-ahead, and this section will link to it once it is live.
 
+## Live app
+
+Superboard is deployed on Cloudflare Workers: https://superboard.tomtarpeydev.workers.dev (file attachments are off there for now; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Anyone can create an account, and email verification is not enforced yet.
+
 ## Quick Start
 
 ```bash
@@ -69,6 +73,7 @@ pnpm dev
 | `docs/RELEASE_CHECKLIST.md` | How a release is cut |
 | `docs/TESTING.md` | The testing layers and the bugs each caught |
 | `docs/KNOWN_GAPS.md` | What is unfinished or unverified, stated plainly |
+| `docs/DEPLOYMENT.md` | What is deployed on Cloudflare, and how to set up or ship a change |
 | `docs/SITE.md` | Building, auditing and (when approved) publishing the project site |
 | `docs/TOUR.md` | Illustrated screenshot tour of the whole product (generated) |
 | `docs/SCREENSHOTS.md` | How the screenshots are captured and how to add one |

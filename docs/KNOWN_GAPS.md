@@ -4,8 +4,10 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 ## Deployment
 
-- **Nothing is deployed.** The D1 `database_id` in `wrangler.jsonc` is a placeholder; the R2 bucket and the Durable Object namespace are created by the first remote `wrangler deploy`, which has not been run. Everything has been exercised against local `wrangler dev` (real workerd with simulated D1, R2 and Durable Objects).
-- **Behaviour on a real Cloudflare account is unverified.** In particular, real R2 has not been exercised (only local R2 and an in-memory double), and the WebSocket close behaviour noted in BUG-009 was seen under local `wrangler dev`.
+- **The app is live, but without attachments.** It runs at https://superboard.tomtarpeydev.workers.dev with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). R2 needs a payment method to enable, so the deployment runs without it and attachment endpoints answer `503`.
+- **Real R2 has not been exercised.** Attachments have only run against local R2 and an in-memory double; `pnpm smoke:attachments` has not been run against a real bucket.
+- **Anyone can sign up.** The deployment is public and email verification is not enforced (see Security).
+- Deploys are manual (`pnpm run deploy`); there is no CI deployment of the app, and D1 migrations are applied by hand before the deploy that needs them.
 
 ## Security
 
@@ -16,7 +18,7 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 ## Accessibility
 
 - **Colour contrast of the app has not been audited.** axe's contrast rule needs rendering, so it is off in the component tests. The project site is audited for contrast; the app is not.
-- **Keyboard drag-and-drop is not tested end to end.** The drag handle exists, is named and passes axe, and the announcements are unit-tested, but dnd-kit needs real layout for collisions. A manual pass with Tab, Space and the arrow keys is still outstanding, as is a real-browser check of the member-removal `kick` (BUG-009, BUG-010).
+- **Keyboard drag-and-drop is not tested end to end.** The drag handle exists, is named and passes axe, and the announcements are unit-tested, but dnd-kit needs real layout for collisions. A manual pass with Tab, Space and the arrow keys is still outstanding, as is a real-browser check of the member-removal `kick` (BUG-009, BUG-010; the `kick` and socket close are verified over real WebSockets on Cloudflare by the smoke test, but not in a browser).
 - **The single-key `N` shortcut cannot be turned off** (it is guarded to never fire while typing, and the palette is the primary path).
 - **A drag announcement may be wrong.** The screen-reader announcement was seen to say "position 2 of 2" in a three-card list once; not yet investigated.
 
