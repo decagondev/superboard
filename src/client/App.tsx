@@ -8,7 +8,7 @@ import { Sidebar } from "@/features/workspaces/components/Sidebar";
 import { MyTasksPage } from "@/features/inbox/components/MyTasksPage";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
-import { authClient } from "@/lib/auth";
+import { authClient, isPlatformAdmin } from "@/lib/auth";
 import { ToastViewport } from "@/lib/toast";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CommandPaletteHost, OPEN_PALETTE_EVENT } from "@/features/palette/CommandPaletteHost";
@@ -126,6 +126,14 @@ export function App() {
                 <span className="text-xs text-slate-300">
                   {session.user.name}
                 </span>
+                {isPlatformAdmin(session.user) && (
+                  <span
+                    title="Platform administrator"
+                    className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-300"
+                  >
+                    Admin
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => authClient.signOut()}

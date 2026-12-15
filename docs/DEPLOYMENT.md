@@ -47,6 +47,22 @@ Attachment storage is a **deploy-time switch**, `ATTACHMENT_STORAGE`, with two b
 
 Locally, `ATTACHMENT_STORAGE` in `.dev.vars` (or `wrangler dev --var ATTACHMENT_STORAGE:r2`) chooses the backend, and `pnpm smoke:attachments` checks whichever one the running Worker uses.
 
+## Admins
+
+The app has a **platform role** (`admin` or `user`, see [ADR-0007](adr/0007-platform-roles.md)) that is separate from the per-workspace admin/member role. Nobody is an admin until an operator makes them one, and a sign-up can never set its own role.
+
+```bash
+# 1. the account must exist: sign up in the app first
+# 2. make it an admin (add --remote for the live database)
+pnpm admin:promote you@example.com --remote
+# undo
+pnpm admin:promote you@example.com --demote --remote
+# see the SQL without running it
+pnpm admin:promote you@example.com --remote --dry-run
+```
+
+The command needs the Cloudflare login (`wrangler login`), validates the email strictly, refuses an unknown account and says what it did. Migrations that add the role columns (`0005`) must be applied to the live database **before** deploying code that reads them: `pnpm db:migrate:remote`, then `pnpm run deploy`.
+
 ## Shipping a change
 
 ```bash

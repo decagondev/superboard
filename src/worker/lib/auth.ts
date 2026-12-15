@@ -1,4 +1,6 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { nanoid } from "nanoid";
@@ -9,6 +11,9 @@ import type { Bindings } from "../types";
  * Creates a per-request Better Auth instance bound to the request's D1 Drizzle DB.
  * Avoids module-level DB singletons in Cloudflare Workers (RISK-01).
  */
+/** Shown to a disabled user who signs in with the right password. */
+export const DISABLED_MESSAGE = "This account has been disabled. Ask an administrator.";
+
 export function createAuth(
   env: Bindings,
   db: DrizzleD1Database<typeof schema>
@@ -30,6 +35,14 @@ export function createAuth(
     emailAndPassword: {
       enabled: true,
     },
+    user: {
+      additionalFields: {
+        // `input: false` means a sign-up or profile-update request can never set these: only server code
+        // and the admin tools can. Without it a caller could sign up with `{ "role": "admin" }`.
+        role: { type: "string", defaultValue: "user", input: false },
+        disabled: { type: "boolean", defaultValue: false, input: false },
+      },
+    },
     trustedOrigins: [
       baseURL,
       "http://localhost:5173",
@@ -37,6 +50,20 @@ export function createAuth(
       "http://localhost",
     ],
     databaseHooks: {
+      session: {
+        create: {
+          // Runs after the password has been verified, so a wrong password still gets the generic error
+          // and the disabled state is not revealed to someone who does not know the credentials.
+          before: async (session) => {
+            const [row] = await db
+              .select({ disabled: schema.users.disabled })
+              .from(schema.users)
+              .where(eq(schema.users.id, session.userId))
+              .limit(1);
+            if (row?.disabled) throw new APIError("FORBIDDEN", { message: DISABLED_MESSAGE });
+          },
+        },
+      },
       user: {
         create: {
           after: async (user) => {

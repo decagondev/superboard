@@ -15,6 +15,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const ROOT = resolve(__dirname, "../..");
 const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
 const registers = parseRegisters(read("docs/BUGS_AND_MITIGATIONS.md"));
+const ADR_NUMBERS = readdirSync(resolve(ROOT, "docs/adr")).filter((f) => /^\d{4}-.+\.md$/.test(f)).map((f) => f.slice(0, 4)).sort();
 const DOCS = ["docs/ARCHITECTURE.md", "docs/METHODOLOGY.md", "docs/TESTING.md", "docs/KNOWN_GAPS.md", "docs/DEPLOYMENT.md", ...readdirSync(resolve(ROOT, "docs/adr")).map((f) => `docs/adr/${f}`)];
 
 describe("ADRs", () => {
@@ -24,7 +25,9 @@ describe("ADRs", () => {
   });
   it("finds every ADR in docs/adr, each with a status and a date", () => {
     const adrs = readAdrs(ROOT);
-    expect(adrs.map((a) => a.number)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006"]);
+    expect(adrs.map((a) => a.number)).toEqual(ADR_NUMBERS);
+    expect(ADR_NUMBERS.length).toBeGreaterThanOrEqual(7);
+    expect(ADR_NUMBERS.map(Number)).toEqual(ADR_NUMBERS.map((_, i) => i + 1)); // numbered consecutively
     for (const a of adrs) {
       expect(a.status, a.file).toBeTruthy();
       expect(a.date, a.file).toMatch(/^\d{4}-\d{2}-\d{2}/);
@@ -92,7 +95,7 @@ describe("built engineering pages", () => {
 
   it("has the four notes pages, the decisions index and one page per ADR", () => {
     for (const p of ["engineering", "engineering/process", "engineering/deployment", "engineering/testing", "engineering/known-gaps", "engineering/decisions"]) expect(page(p)).toContain("<h1>");
-    for (const n of ["0001", "0002", "0003", "0004", "0005", "0006"]) expect(page(`engineering/decisions/${n}`)).toContain(`ADR-${n}`);
+    for (const n of ADR_NUMBERS) expect(page(`engineering/decisions/${n}`)).toContain(`ADR-${n}`);
   });
 
   it("marks the current section in the sub-navigation and keeps ADRs under Decisions", () => {

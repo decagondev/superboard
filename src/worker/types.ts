@@ -16,11 +16,15 @@ export type Bindings = {
   BETTER_AUTH_URL: string;
 };
 
+/** Platform role (see `users.role`): not the per-workspace admin/member role. */
+export type PlatformRole = "user" | "admin";
+
 export type AuthUser = {
   id: string;
   name: string;
   email: string;
   image?: string | null;
+  role: PlatformRole;
 };
 
 export type Variables = {

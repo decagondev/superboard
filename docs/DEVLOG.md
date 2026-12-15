@@ -979,3 +979,32 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S36 — Platform Roles & Admin Bootstrap (#97)**.
+
+---
+
+## Entry #043 — S36: Platform Roles & Admin Bootstrap (#97)
+**Slice(s):** `S36` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **A platform role.** `users.role` (`user` default, `admin`) and `users.disabled`, added by migration `0005`. They are deliberately separate from the per-workspace admin/member roles; the naming, the code and the docs keep the two apart. The signed-in user (`/api/me` and the client session) carries the role, and admins see an "Admin" badge in the header.
+- **`requireSiteAdmin`**, the one guard for admin routes: 401 when signed out, 403 to a signed-in non-admin. It is meant to be mounted on a whole `/api/admin/*` group (S38), so a new route cannot be left unguarded.
+- **Disabled users.** A disabled user cannot start a session: the check runs after the password is verified, so a wrong password still gets the generic error and the disabled state is not revealed to someone without the credentials. An existing session stops working on the next request and is deleted, so re-enabling the account does not resurrect it.
+- **`pnpm admin:promote <email>`** (`--remote` for the live database, `--demote`, `--dry-run`, `--persist-to DIR` for a local database): the only way to make the first admin, as chosen by the owner. It validates the email with a strict pattern that excludes every character SQL injection needs, refuses an unknown account, is idempotent, verifies the change, and runs Wrangler's entry point with Node directly (no shell) so the SQL is one argument.
+- **ADR-0007** records building on our own routes instead of Better Auth's admin plugin; `docs/DEPLOYMENT.md` documents promoting an admin and applying the migration before deploying; the architecture page distinguishes the two role systems; two risks added to the register (RISK-12, RISK-13).
+
+### Tests Added (21)
+- **Worker (10):** new accounts are normal users; **a sign-up cannot set its own role or flags, and a signed-in user cannot promote themselves through the profile-update endpoint**; promotion and demotion take effect on an existing session; an unknown role value in the database is treated as a normal user; the guard gives 401, 403 and 200 and leaves other routes alone; a workspace admin is not a platform admin; disabled users lose their session at once and cannot sign in (clear message for the right password, generic error for a wrong one, no session created either way); re-enabling works and other users are unaffected.
+- **Mutation-checked:** removing `input: false` fails the two escalation tests; removing the 403 fails three guard tests; removing the sign-in check fails the disabled-sign-in test.
+- **Promote command (10):** argument parsing and validation, every injection attempt I could think of (quotes, semicolons, comments, whitespace, backslashes) refused at parsing and again when building SQL, only known roles accepted, dry run, usage exit code. Also run for real against a local database: promote, idempotent re-run, demote, unknown email refused.
+- **Client (2):** `isPlatformAdmin` is true only for the exact role "admin".
+
+### Bugs Found & Fixed
+- Found by running the command for real: on Windows, spawning `corepack` without a shell fails silently and the error handler crashed on the missing output. The command now runs Wrangler through Node and reports spawn errors.
+- A test of mine asserted no sessions after a refused sign-in, forgetting the one created at sign-up; it now compares before and after.
+
+### Key Decisions & Trade-offs
+- The role is read from the database on every authenticated request, so demotion and disabling are immediate, at the cost of one extra column on the session lookup that already happens.
+- The migration is **not applied to the live database yet**: it must be applied before the code that reads it is deployed. That, and promoting the owner, are in S41.
+
+### Next Up
+- **S37 — App Settings & Sign-Up Gate (#98)**.

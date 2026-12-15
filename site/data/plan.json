@@ -111,7 +111,7 @@
       "kind": "epic",
       "number": 96,
       "title": "Roles, Admin Dashboard & Access Control",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/96",
       "size": null,
       "priority": null
@@ -471,7 +471,7 @@
       "kind": "slice",
       "number": 97,
       "title": "Platform Roles & Admin Bootstrap",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/97",
       "size": "M",
       "priority": "p0"

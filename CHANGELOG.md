@@ -10,6 +10,10 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 - **S35 Publish the Site.** A deployment path for the project site (a static-assets Worker, a gated CI workflow, security headers and a refuse-without-approval deploy command). The site is not published; that waits for the owner's approval.
 
+#### Wave 5 — Roles & Admin
+
+- **S36 Platform Roles & Admin Bootstrap.** Every account to have a platform role (admin or user) and a safe way to make myself the admin.
+
 ### Fixed
 
 - **BUG-019** (P3, Release tooling): The generated changelog would have moved a slice finished after a release (S35) into that release's Added list, rewriting what the release contained.
@@ -18,7 +22,6 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 ### Planned
 
-- **S36** Platform Roles & Admin Bootstrap
 - **S37** App Settings & Sign-Up Gate
 - **S38** Admin User Management API
 - **S39** Admin Dashboard UI
