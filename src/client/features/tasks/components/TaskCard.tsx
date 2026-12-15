@@ -1,3 +1,5 @@
+import { CSS } from "@dnd-kit/utilities";
+import { useSortable } from "@dnd-kit/sortable";
 import { Trash2 } from "lucide-react";
 import type { TaskItem } from "../hooks/useTasks";
 
@@ -7,12 +9,13 @@ type Props = {
   onDelete: (task: TaskItem) => void;
 };
 
-export function TaskCard({ task, onToggle, onDelete }: Props) {
+export function TaskCardView({
+  task,
+  onToggle,
+  onDelete,
+}: Props) {
   return (
-    <div
-      data-testid="task-card"
-      className="group flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2.5 shadow-sm"
-    >
+    <>
       <input
         type="checkbox"
         checked={task.isCompleted}
@@ -35,6 +38,47 @@ export function TaskCard({ task, onToggle, onDelete }: Props) {
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
+    </>
+  );
+}
+
+const CARD_CLASS =
+  "group flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950 p-2.5 shadow-sm";
+
+/** Sortable card: draggable by pointer anywhere, by keyboard when the card itself is focused. */
+export function TaskCard(props: Props) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: props.task.id, data: { type: "task", listId: props.task.listId } });
+
+  return (
+    <div
+      ref={(node) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node);
+      }}
+      data-testid="task-card"
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`${CARD_CLASS} cursor-grab touch-none ${isDragging ? "opacity-40" : ""}`}
+      {...attributes}
+      {...listeners}
+    >
+      <TaskCardView {...props} />
+    </div>
+  );
+}
+
+/** Static copy rendered inside the DragOverlay. */
+export function TaskCardOverlay({ task }: { task: TaskItem }) {
+  return (
+    <div className={`${CARD_CLASS} rotate-2 cursor-grabbing shadow-xl ring-1 ring-sky-500/60`}>
+      <TaskCardView task={task} onToggle={() => {}} onDelete={() => {}} />
     </div>
   );
 }

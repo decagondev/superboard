@@ -1,13 +1,27 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useCreateList, useDeleteList, useLists, useRenameList } from "../hooks/useLists";
-import { EditableListTitle } from "./EditableListTitle";
-import { TaskCard } from "@/features/tasks/components/TaskCard";
-import { TaskComposer } from "@/features/tasks/components/TaskComposer";
+import {
+  closestCorners,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { sortByPosition } from "@shared/utils/fractional-index";
+import { ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
+import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
+import { computeMove } from "@/features/tasks/lib/move";
 import {
   buildNewTask,
   useCreateTask,
   useDeleteTask,
+  useMoveTask,
   useTasks,
   useToggleTask,
 } from "@/features/tasks/hooks/useTasks";
@@ -28,10 +42,46 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const createTask = useCreateTask(boardId);
   const toggleTask = useToggleTask(boardId);
   const deleteTask = useDeleteTask(boardId);
+  const moveTask = useMoveTask(boardId);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
   const [title, setTitle] = useState("");
 
   const lists = data?.lists ?? [];
   const allTasks = tasksData?.tasks ?? [];
+
+  function handleDragStart(event: DragStartEvent) {
+    setActiveTaskId(String(event.active.id));
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveTaskId(null);
+    const { active, over } = event;
+    if (!over) return;
+
+    const overId = String(over.id);
+    let targetListId: string;
+    let overTaskId: string | null = null;
+    if (overId.startsWith(LIST_DROP_PREFIX)) {
+      targetListId = overId.slice(LIST_DROP_PREFIX.length);
+    } else {
+      const overTask = allTasks.find((t) => t.id === overId);
+      if (!overTask) return;
+      targetListId = overTask.listId;
+      overTaskId = overTask.id;
+    }
+
+    const activeRect = active.rect.current.translated;
+    const placeAfter = Boolean(
+      overTaskId && activeRect && activeRect.top > over.rect.top + over.rect.height / 2
+    );
+
+    const move = computeMove(allTasks, String(active.id), targetListId, overTaskId, placeAfter);
+    if (move) moveTask.mutate(move);
+  }
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
@@ -59,48 +109,29 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
       {isLoading ? (
         <p className="text-sm text-slate-400">Loading lists...</p>
       ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveTaskId(null)}
+        >
         <div className="flex items-start gap-4 overflow-x-auto pb-4">
           {lists.map((list) => (
-            <div
+            <ListColumn
               key={list.id}
-              data-testid="list-column"
-              className="w-72 shrink-0 rounded-xl border border-slate-800 bg-slate-900/70 p-3"
-            >
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <EditableListTitle
-                  title={list.title}
-                  onSave={(next) => renameList.mutate({ listId: list.id, title: next })}
-                />
-                <button
-                  type="button"
-                  aria-label={`Delete list ${list.title}`}
-                  onClick={() => deleteList.mutate(list.id)}
-                  className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="space-y-2">
-                {allTasks
-                  .filter((t) => t.listId === list.id)
-                  .sort((a, b) => a.position - b.position)
-                  .map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onToggle={(t) =>
-                        toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
-                      }
-                      onDelete={(t) => deleteTask.mutate(t.id)}
-                    />
-                  ))}
-              </div>
-              <TaskComposer
-                onAdd={(cardTitle) =>
-                  createTask.mutate(buildNewTask(boardId, list.id, cardTitle, allTasks))
-                }
-              />
-            </div>
+              list={list}
+              tasks={sortByPosition(allTasks.filter((t) => t.listId === list.id))}
+              onRename={(next) => renameList.mutate({ listId: list.id, title: next })}
+              onDelete={() => deleteList.mutate(list.id)}
+              onAddTask={(cardTitle) =>
+                createTask.mutate(buildNewTask(boardId, list.id, cardTitle, allTasks))
+              }
+              onToggleTask={(t) =>
+                toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
+              }
+              onDeleteTask={(t) => deleteTask.mutate(t.id)}
+            />
           ))}
 
           <form
@@ -130,6 +161,15 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
             </button>
           </form>
         </div>
+        <DragOverlay>
+          {activeTaskId ? (
+            (() => {
+              const t = allTasks.find((x) => x.id === activeTaskId);
+              return t ? <TaskCardOverlay task={t} /> : null;
+            })()
+          ) : null}
+        </DragOverlay>
+        </DndContext>
       )}
     </section>
   );
