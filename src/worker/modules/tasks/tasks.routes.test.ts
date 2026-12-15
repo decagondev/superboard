@@ -23,6 +23,9 @@ describe("Task validators (S09 unit)", () => {
     expect(updateTaskSchema.safeParse({ dueDate: "2026-02-31" }).success).toBe(false);
     expect(updateTaskSchema.safeParse({ dueDate: "24/12/2026" }).success).toBe(false);
     expect(updateTaskSchema.safeParse({ dueDate: "2026-12-24T10:00:00Z" }).success).toBe(false);
+    expect(updateTaskSchema.safeParse({ assigneeId: "u1" }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ assigneeId: null }).success).toBe(true);
+    expect(updateTaskSchema.safeParse({ assigneeId: "" }).success).toBe(false);
     expect(updateTaskSchema.safeParse({ description: null }).success).toBe(true);
     expect(updateTaskSchema.safeParse({ description: "x".repeat(10_001) }).success).toBe(false);
   });
@@ -588,6 +591,96 @@ describe("Subtasks (S14)", () => {
         ["B", 3072],
       ]);
       expect(rows.find((r) => r.title === "S")?.position).toBe(7);
+    } finally {
+      d1.close();
+    }
+  });
+});
+
+
+describe("Task assignees (S16)", () => {
+  async function ids(env: Env, adminCookie: string) {
+    const admin = (await api(env, adminCookie, "/api/me")).json.user.id as string;
+    return { admin };
+  }
+
+  it("assigns and unassigns workspace members, persisting through PATCH (smoke)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      await addGuestAsMember(env, adminCookie, guestCookie, workspaceId, "member");
+      const guestId = (await api(env, guestCookie, "/api/me")).json.user.id as string;
+      const { admin } = await ids(env, adminCookie);
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const task = (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "T" })).json.task;
+      expect(task.assigneeId ?? null).toBeNull();
+
+      const assign = await api(env, adminCookie, `/api/tasks/${task.id}`, "PATCH", { assigneeId: guestId });
+      expect(assign.status).toBe(200);
+      expect(assign.json.task.assigneeId).toBe(guestId);
+
+      // the assignee (a plain member) can reassign too, and it shows on the board list
+      const self = await api(env, guestCookie, `/api/tasks/${task.id}`, "PATCH", { assigneeId: admin });
+      expect(self.json.task.assigneeId).toBe(admin);
+      const list = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      expect(list.json.tasks[0].assigneeId).toBe(admin);
+
+      const clear = await api(env, adminCookie, `/api/tasks/${task.id}`, "PATCH", { assigneeId: null });
+      expect(clear.json.task.assigneeId).toBeNull();
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("rejects assigning someone outside the workspace (integrity regression)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const guestId = (await api(env, guestCookie, "/api/me")).json.user.id as string;
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const task = (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "T" })).json.task.id as string;
+
+      // guest exists but is NOT a member of the admin's workspace
+      expect((await api(env, adminCookie, `/api/tasks/${task}`, "PATCH", { assigneeId: guestId })).status).toBe(400);
+      expect((await api(env, adminCookie, `/api/tasks/${task}`, "PATCH", { assigneeId: "no-such-user" })).status).toBe(400);
+      const row = d1.sqlite.prepare("SELECT assignee_id FROM tasks WHERE id = ?").get(task) as { assignee_id: string | null };
+      expect(row.assignee_id).toBeNull();
+      // and the outsider cannot self-assign either
+      expect((await api(env, guestCookie, `/api/tasks/${task}`, "PATCH", { assigneeId: guestId })).status).toBe(403);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("unassigns a member's tasks when they are removed from the workspace (RISK-09 regression)", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      await addGuestAsMember(env, adminCookie, guestCookie, workspaceId, "member");
+      const guestId = (await api(env, guestCookie, "/api/me")).json.user.id as string;
+      const { admin } = await ids(env, adminCookie);
+
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const t1 = (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "T1" })).json.task.id as string;
+      const t2 = (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "T2" })).json.task.id as string;
+      await api(env, adminCookie, `/api/tasks/${t1}`, "PATCH", { assigneeId: guestId });
+      await api(env, adminCookie, `/api/tasks/${t2}`, "PATCH", { assigneeId: admin });
+
+      // the guest is also an owner of their own workspace with their own assigned task
+      const guestWs = (await api(env, guestCookie, "/api/workspaces")).json.workspaces[0].id as string;
+      const other = await makeBoardWithList(env, guestCookie, guestWs, "Mine");
+      const own = (await api(env, guestCookie, "/api/tasks", "POST", { boardId: other.boardId, listId: other.listId, title: "Own" })).json.task.id as string;
+      await api(env, guestCookie, `/api/tasks/${own}`, "PATCH", { assigneeId: guestId });
+
+      const removed = await api(env, adminCookie, `/api/workspaces/${workspaceId}/members/${guestId}`, "DELETE");
+      expect(removed.status).toBe(200);
+
+      const rows = d1.sqlite.prepare("SELECT title, assignee_id FROM tasks ORDER BY title").all() as Array<{
+        title: string;
+        assignee_id: string | null;
+      }>;
+      expect(rows).toEqual([
+        { title: "Own", assignee_id: guestId }, // other workspace untouched
+        { title: "T1", assignee_id: null }, // cleared
+        { title: "T2", assignee_id: admin }, // other assignee untouched
+      ]);
     } finally {
       d1.close();
     }

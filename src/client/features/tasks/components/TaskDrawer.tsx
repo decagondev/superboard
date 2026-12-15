@@ -4,6 +4,7 @@ import { Markdown } from "@/components/Markdown";
 import { TASK_PRIORITIES } from "@shared/validators/board";
 import { dueDateInputValue } from "../lib/due-date";
 import type { TaskItem, TaskPatch } from "../hooks/useTasks";
+import { Avatar } from "@/features/members/Avatar";
 import { LabelPicker } from "@/features/labels/components/LabelPicker";
 import type { LabelItem } from "@/features/labels/hooks/useLabels";
 
@@ -28,6 +29,7 @@ type Props = {
   onCreateLabel: (input: { name: string; color: string }) => Promise<unknown>;
   onUpdateLabel: (input: { labelId: string; name?: string; color?: string }) => void;
   onDeleteLabel: (labelId: string) => void;
+  members: Array<{ userId: string; name: string; email: string }>;
 };
 
 /** URL-synced slide-over. Each field saves on commit (blur / change) via an optimistic PATCH. */
@@ -45,6 +47,7 @@ export function TaskDrawer({
   onCreateLabel,
   onUpdateLabel,
   onDeleteLabel,
+  members,
 }: Props) {
   const [newSubtask, setNewSubtask] = useState("");
   const done = subtasks.filter((s) => s.isCompleted).length;
@@ -154,6 +157,35 @@ export function TaskDrawer({
             </div>
           </label>
         </div>
+
+        <label className="flex flex-col gap-1 text-xs text-slate-400">
+          Assignee
+          <div className="flex items-center gap-2">
+            {task.assigneeId && (
+              <Avatar
+                userId={task.assigneeId}
+                name={members.find((m) => m.userId === task.assigneeId)?.name ?? "Unknown member"}
+                size="md"
+              />
+            )}
+            <select
+              value={task.assigneeId ?? ""}
+              onChange={(e) => onUpdate({ assigneeId: e.target.value || null })}
+              aria-label="Assignee"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100 outline-none focus:border-sky-500"
+            >
+              <option value="">Unassigned</option>
+              {task.assigneeId && !members.some((m) => m.userId === task.assigneeId) && (
+                <option value={task.assigneeId}>Unknown member</option>
+              )}
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.name} ({m.email})
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
 
         <label className="flex items-center gap-2 text-sm text-slate-200">
           <input

@@ -38,6 +38,7 @@ import {
   useLabels,
   useUpdateLabel,
 } from "@/features/labels/hooks/useLabels";
+import { useWorkspaceMembers } from "@/features/workspaces/hooks/useWorkspaces";
 import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
   buildNewTask,
@@ -51,13 +52,14 @@ import {
 } from "@/features/tasks/hooks/useTasks";
 
 type Props = {
+  workspaceId: string;
   boardId: string;
   boardName: string;
   boardColor: string;
   onBack: () => void;
 };
 
-export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
+export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack }: Props) {
   const { data, isLoading } = useLists(boardId);
   const createList = useCreateList(boardId);
   const renameList = useRenameList(boardId);
@@ -74,6 +76,8 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const updateLabel = useUpdateLabel(boardId);
   const deleteLabel = useDeleteLabel(boardId);
   const boardLabels = labelsData?.labels ?? [];
+  const { data: membersData } = useWorkspaceMembers(workspaceId);
+  const members = membersData?.members ?? [];
   const [openTaskId, setOpenTaskId] = useSearchParam("task");
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -205,6 +209,10 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
               tasks={sortByPosition(topTasks.filter((t) => t.listId === list.id))}
               getProgress={(id) => subtaskProgress(allTasks, id)}
               getLabels={(t) => boardLabels.filter((l) => t.labelIds.includes(l.id))}
+              getAssignee={(t) => {
+                const m = members.find((x) => x.userId === t.assigneeId);
+                return m ? { userId: m.userId, name: m.name } : null;
+              }}
               onRename={(next) => renameList.mutate({ listId: list.id, title: next })}
               onDelete={() => deleteList.mutate(list.id)}
               onAddTask={(cardTitle) =>
@@ -278,6 +286,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
           }
           onDeleteSubtask={(t) => deleteTask.mutate(t.id)}
           labels={boardLabels}
+          members={members}
           onToggleLabel={(labelId) =>
             setTaskLabels.mutate({
               taskId: openTask.id,
