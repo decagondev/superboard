@@ -179,4 +179,27 @@ A chronological engineering journal recording decisions, progress, surprises, an
 - Any workspace member can manage lists, matching the board permissions from S07.
 
 ### Next Up
-- **S09 — Task creation & card rendering (#17)**.
+- **S09 — Task Quick-Add, Inline Completion & Deletion (#17)**.
+
+---
+
+## Entry #010 — S09: Task Quick-Add, Inline Completion & Deletion (#17)
+**Slice(s):** `S09` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Rewrote `src/worker/modules/tasks/tasks.routes.ts`: added `GET /api/tasks?boardId=`, `PATCH /:taskId` (title / `isCompleted`) and `DELETE /:taskId`; `POST` now appends with `getPositionBetween` when no position is supplied. Added `getTaskForMember` to `permissions.ts`.
+- Added `updateTaskSchema`, made `createTaskSchema.position` optional and trimmed titles.
+- Added `useTasks` hooks with a shared optimistic-mutation helper (snapshot in `onMutate`, restore in `onError`, invalidate in `onSettled`, per RISK-04). Create uses a client-generated NanoID so the card renders instantly. Added `TaskCard` (checkbox toggles `is_completed`, hover delete), `TaskComposer` (Enter adds and keeps focus, Escape clears) and wired them into `BoardView`.
+- Added 7 tests (validators, quick-add/toggle/delete smoke, validation + duplicate id, cross-tenant regression, BUG-003 and BUG-004 regressions, member access + cascade).
+
+### Bugs Found & Fixed
+- **BUG-003:** `POST /api/tasks` only authorised `boardId`, so a caller could attach a task to any list id, including a list in another workspace.
+- **BUG-004:** `PATCH /api/tasks/:id/move` accepted any `targetListId`, so a task could be moved into another tenant's list.
+- Both now require the list to belong to the task's board (404 otherwise). Both are logged in `BUGS_AND_MITIGATIONS.md`.
+
+### Key Decisions & Trade-offs
+- A client-supplied task id that already exists returns `409` rather than 500, since the client ids are untrusted.
+- Task deletion is permitted to any workspace member. Revisit with finer permissions in a later wave if needed.
+
+### Next Up
+- **S10 — Task Drag-and-Drop + Optimistic UI (#18)**.

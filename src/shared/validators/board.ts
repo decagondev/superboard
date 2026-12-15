@@ -22,9 +22,20 @@ export const createTaskSchema = z.object({
   boardId: z.string().min(1),
   listId: z.string().min(1),
   parentTaskId: z.string().min(1).nullable().optional(),
-  title: z.string().min(1).max(200),
-  position: z.number(),
+  title: z.string().trim().min(1).max(200),
+  /** Optional: when omitted the server appends the task to the end of the list. */
+  position: z.number().finite().optional(),
 });
+
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(1, "Task title is required").max(200),
+    isCompleted: z.boolean(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "At least one field is required",
+  });
 
 export const moveTaskSchema = z.object({
   targetListId: z.string().min(1),

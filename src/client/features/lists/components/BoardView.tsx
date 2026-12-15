@@ -2,6 +2,15 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useCreateList, useDeleteList, useLists, useRenameList } from "../hooks/useLists";
 import { EditableListTitle } from "./EditableListTitle";
+import { TaskCard } from "@/features/tasks/components/TaskCard";
+import { TaskComposer } from "@/features/tasks/components/TaskComposer";
+import {
+  buildNewTask,
+  useCreateTask,
+  useDeleteTask,
+  useTasks,
+  useToggleTask,
+} from "@/features/tasks/hooks/useTasks";
 
 type Props = {
   boardId: string;
@@ -15,9 +24,14 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const createList = useCreateList(boardId);
   const renameList = useRenameList(boardId);
   const deleteList = useDeleteList(boardId);
+  const { data: tasksData } = useTasks(boardId);
+  const createTask = useCreateTask(boardId);
+  const toggleTask = useToggleTask(boardId);
+  const deleteTask = useDeleteTask(boardId);
   const [title, setTitle] = useState("");
 
   const lists = data?.lists ?? [];
+  const allTasks = tasksData?.tasks ?? [];
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
@@ -66,7 +80,26 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-xs text-slate-500">No cards yet</p>
+              <div className="space-y-2">
+                {allTasks
+                  .filter((t) => t.listId === list.id)
+                  .sort((a, b) => a.position - b.position)
+                  .map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      onToggle={(t) =>
+                        toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
+                      }
+                      onDelete={(t) => deleteTask.mutate(t.id)}
+                    />
+                  ))}
+              </div>
+              <TaskComposer
+                onAdd={(cardTitle) =>
+                  createTask.mutate(buildNewTask(boardId, list.id, cardTitle, allTasks))
+                }
+              />
             </div>
           ))}
 
