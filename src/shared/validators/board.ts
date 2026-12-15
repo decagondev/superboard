@@ -37,8 +37,16 @@ export const updateTaskSchema = z
     message: "At least one field is required",
   });
 
-export const moveTaskSchema = z.object({
-  targetListId: z.string().min(1),
-  prevPosition: z.number().nullable().optional(),
-  nextPosition: z.number().nullable().optional(),
-});
+export const moveTaskSchema = z
+  .object({
+    targetListId: z.string().min(1),
+    prevPosition: z.number().finite().nullable().optional(),
+    nextPosition: z.number().finite().nullable().optional(),
+  })
+  .refine(
+    (v) =>
+      v.prevPosition == null ||
+      v.nextPosition == null ||
+      v.prevPosition <= v.nextPosition,
+    { message: "prevPosition cannot exceed nextPosition", path: ["prevPosition"] }
+  );

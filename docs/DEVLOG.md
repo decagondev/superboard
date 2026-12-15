@@ -202,4 +202,28 @@ A chronological engineering journal recording decisions, progress, surprises, an
 - Task deletion is permitted to any workspace member. Revisit with finer permissions in a later wave if needed.
 
 ### Next Up
-- **S10 — Task Drag-and-Drop + Optimistic UI (#18)**.
+- **S10 — Within-Column & Cross-Column Task Drag-and-Drop (#18)**.
+
+---
+
+## Entry #011 — S10: Within-Column & Cross-Column Task Drag-and-Drop (#18)
+**Slice(s):** `S10` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Added `@dnd-kit` drag-and-drop to the board: `BoardView` hosts a `DndContext` (pointer sensor with a 6px activation distance so checkbox and delete clicks still work, plus a keyboard sensor), `ListColumn` is a droppable `SortableContext` (so empty lists accept drops), `TaskCard` is sortable, and a `DragOverlay` shows the card being dragged.
+- Extracted the drop maths into a pure `computeMove` / `applyMove` (`src/client/features/tasks/lib/move.ts`): it derives `prevPosition` / `nextPosition` from the neighbours in the target list and uses the shared S03 `getPositionBetween`. It returns `null` for no-op drops.
+- Added `useMoveTask` on top of an exported `optimisticTaskOptions` factory (snapshot, rollback and invalidate per RISK-04). A failed move restores the previous cache and raises an error toast via the new `src/client/lib/toast.tsx` (`ToastViewport` mounted in `App.tsx`). Every task mutation now shows a toast on failure.
+- `moveTaskSchema` now rejects non-finite positions and inverted bounds (`prevPosition > nextPosition`).
+- Added 11 tests: `computeMove` unit tests, optimistic apply and rollback+toast regression, and API move persistence (within-list, cross-list, `rebalanceRequired`, inverted bounds, 404).
+
+### Bugs Found & Fixed
+- **BUG-005:** the move endpoint returned a 500 when `prevPosition > nextPosition`, because `getPositionBetween` throws. It is now a 400 at validation.
+
+### Key Decisions & Trade-offs
+- The server recomputes the position from `prev` / `next` rather than trusting a client position, so the client-computed value is only used for the optimistic render. Both use the same function, so they agree.
+- The cross-list drop placeholder is shown by the `DragOverlay` plus a highlighted target column, not a live gap in the target list.
+- Rebalancing when `rebalanceRequired` is true is still the next slice's job (S12 per RISK-03). The flag is returned and tested here.
+- **Verification gap:** there is no browser/E2E harness yet, so the pointer and keyboard interaction itself was verified only through typecheck, the production build, and the extracted pure logic and rollback tests. A manual drag check in the browser is still outstanding.
+
+### Next Up
+- **S11 — Column Reordering via Drag-and-Drop (#19)**.

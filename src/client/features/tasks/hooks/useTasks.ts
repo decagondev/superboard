@@ -1,7 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { nanoid } from "nanoid";
 import { api } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { getPositionBetween } from "@shared/utils/fractional-index";
+import { applyMove, type MoveResult } from "../lib/move";
 
 export type TaskItem = {
   id: string;
@@ -39,16 +46,17 @@ export function useTasks(boardId: string | null) {
 }
 
 /**
- * Optimistic helper (RISK-04): snapshot cache in onMutate, restore in onError,
- * always invalidate in onSettled.
+ * Optimistic mutation options (RISK-04): snapshot the cache in onMutate, restore it
+ * (and surface a toast) in onError, always invalidate in onSettled.
  */
-function useOptimisticTaskMutation<TVars, TResult>(
+export function optimisticTaskOptions<TVars, TResult>(
+  queryClient: QueryClient,
   boardId: string | null,
   mutationFn: (vars: TVars) => Promise<TResult>,
-  apply: (tasks: TaskItem[], vars: TVars) => TaskItem[]
+  apply: (tasks: TaskItem[], vars: TVars) => TaskItem[],
+  errorMessage: string
 ) {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return {
     mutationFn,
     onMutate: async (vars: TVars) => {
       await queryClient.cancelQueries({ queryKey: tasksKey(boardId) });
@@ -58,15 +66,32 @@ function useOptimisticTaskMutation<TVars, TResult>(
       }));
       return { previous };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (
+      _err: unknown,
+      _vars: TVars,
+      ctx: { previous: TasksData | undefined } | undefined
+    ) => {
       if (ctx?.previous) {
         queryClient.setQueryData(tasksKey(boardId), ctx.previous);
       }
+      showToast(errorMessage);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: tasksKey(boardId) });
     },
-  });
+  };
+}
+
+function useOptimisticTaskMutation<TVars, TResult>(
+  boardId: string | null,
+  mutationFn: (vars: TVars) => Promise<TResult>,
+  apply: (tasks: TaskItem[], vars: TVars) => TaskItem[],
+  errorMessage: string
+) {
+  const queryClient = useQueryClient();
+  return useMutation(
+    optimisticTaskOptions(queryClient, boardId, mutationFn, apply, errorMessage)
+  );
 }
 
 /** Client-generated NanoID + position so the card renders instantly. */
@@ -86,7 +111,8 @@ export function useCreateTask(boardId: string | null) {
       if (!res.ok) throw new Error("Failed to create task");
       return res.json();
     },
-    (tasks, input) => [...tasks, input]
+    (tasks, input) => [...tasks, input],
+    "Couldn't add the card. It has been removed."
   );
 }
 
@@ -122,7 +148,8 @@ export function useToggleTask(boardId: string | null) {
     (tasks, input) =>
       tasks.map((t) =>
         t.id === input.taskId ? { ...t, isCompleted: input.isCompleted } : t
-      )
+      ),
+    "Couldn't update the card. The change was reverted."
   );
 }
 
@@ -134,6 +161,27 @@ export function useDeleteTask(boardId: string | null) {
       if (!res.ok) throw new Error("Failed to delete task");
       return res.json();
     },
-    (tasks, taskId) => tasks.filter((t) => t.id !== taskId)
+    (tasks, taskId) => tasks.filter((t) => t.id !== taskId),
+    "Couldn't delete the card. It has been restored."
+  );
+}
+
+export function useMoveTask(boardId: string | null) {
+  return useOptimisticTaskMutation(
+    boardId,
+    async (move: MoveResult) => {
+      const res = await api.api.tasks[":taskId"].move.$patch({
+        param: { taskId: move.taskId },
+        json: {
+          targetListId: move.targetListId,
+          prevPosition: move.prevPosition,
+          nextPosition: move.nextPosition,
+        },
+      });
+      if (!res.ok) throw new Error("Failed to move task");
+      return res.json();
+    },
+    applyMove,
+    "Couldn't move the card. It has been put back."
   );
 }

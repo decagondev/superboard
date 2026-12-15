@@ -8,6 +8,7 @@ import { Sidebar } from "@/features/workspaces/components/Sidebar";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
+import { ToastViewport } from "@/lib/toast";
 
 const ACTIVE_WORKSPACE_KEY = "taskflow_active_workspace_id";
 
@@ -154,6 +155,7 @@ export function App() {
           </main>
         </div>
       )}
+      <ToastViewport />
     </div>
   );
 }

@@ -172,3 +172,71 @@ describe("Tasks API (S09)", () => {
     }
   });
 });
+
+
+describe("Task move persistence (S10)", () => {
+  it("persists listId + fractional position for within-list and cross-list moves (smoke)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const done = await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "Done" });
+      const doneId = done.json.list.id as string;
+      const ids: string[] = [];
+      for (const title of ["A", "B", "C"]) {
+        const r = await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title });
+        ids.push(r.json.task.id);
+      }
+
+      // within list: move C between A (1024) and B (2048)
+      const within = await api(env, adminCookie, `/api/tasks/${ids[2]}/move`, "PATCH", {
+        targetListId: listId,
+        prevPosition: 1024,
+        nextPosition: 2048,
+      });
+      expect(within.status).toBe(200);
+      expect(within.json).toMatchObject({ listId, position: 1536, rebalanceRequired: false });
+
+      // cross list: move A to the empty "Done" list
+      const cross = await api(env, adminCookie, `/api/tasks/${ids[0]}/move`, "PATCH", { targetListId: doneId });
+      expect(cross.json).toMatchObject({ listId: doneId, position: 1024 });
+
+      const list = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      const byTitle = Object.fromEntries(
+        list.json.tasks.map((t: { title: string; listId: string; position: number }) => [t.title, t])
+      );
+      expect(byTitle.A).toMatchObject({ listId: doneId, position: 1024 });
+      expect(byTitle.C).toMatchObject({ listId, position: 1536 });
+      expect(byTitle.B).toMatchObject({ listId, position: 2048 });
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("flags rebalanceRequired when neighbours are too close and rejects inverted bounds", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const r = await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title: "A" });
+      const id = r.json.task.id as string;
+
+      const tight = await api(env, adminCookie, `/api/tasks/${id}/move`, "PATCH", {
+        targetListId: listId,
+        prevPosition: 1,
+        nextPosition: 1.0005,
+      });
+      expect(tight.status).toBe(200);
+      expect(tight.json.rebalanceRequired).toBe(true);
+
+      const inverted = await api(env, adminCookie, `/api/tasks/${id}/move`, "PATCH", {
+        targetListId: listId,
+        prevPosition: 5,
+        nextPosition: 1,
+      });
+      expect(inverted.status).toBe(400);
+
+      expect((await api(env, adminCookie, "/api/tasks/nope/move", "PATCH", { targetListId: listId })).status).toBe(404);
+    } finally {
+      d1.close();
+    }
+  });
+});
