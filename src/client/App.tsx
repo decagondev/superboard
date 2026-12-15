@@ -1,16 +1,45 @@
+import { useEffect, useState } from "react";
 import { useHealth } from "@/features/board/hooks/useHealth";
 import { KanbanBoardSkeleton } from "@/features/board/components/KanbanBoardSkeleton";
 import { AuthScreen } from "@/features/auth/AuthScreen";
+import { Sidebar } from "@/features/workspaces/components/Sidebar";
+import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
+
+const ACTIVE_WORKSPACE_KEY = "taskflow_active_workspace_id";
 
 export function App() {
   const { data: health, isLoading: healthLoading, isError: healthError } = useHealth();
   const { data: session, isPending: sessionLoading } = authClient.useSession();
+  const isAuthenticated = Boolean(session?.user);
+  const { data: workspacesData, isLoading: workspacesLoading } =
+    useWorkspaces(isAuthenticated);
+
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(() =>
+    typeof window !== "undefined" ? window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) : null
+  );
+
+  const workspaces = workspacesData?.workspaces ?? [];
+  const activeWorkspace =
+    workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0] ?? null;
+
+  useEffect(() => {
+    if (activeWorkspace && activeWorkspace.id !== activeWorkspaceId) {
+      setActiveWorkspaceId(activeWorkspace.id);
+    }
+  }, [activeWorkspace, activeWorkspaceId]);
+
+  function handleSelectWorkspace(id: string) {
+    setActiveWorkspaceId(id);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, id);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 px-6 py-4">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
             <h1 className="text-lg font-bold tracking-tight">TaskFlow</h1>
             <p className="text-xs text-slate-400">
@@ -54,27 +83,41 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
-        {sessionLoading ? (
-          <div className="py-12 text-center text-sm text-slate-400">
-            Loading session...
-          </div>
-        ) : !session?.user ? (
+      {sessionLoading ? (
+        <main className="mx-auto max-w-6xl px-6 py-12 text-center text-sm text-slate-400">
+          Loading session...
+        </main>
+      ) : !session?.user ? (
+        <main className="mx-auto w-full max-w-6xl px-6 py-8">
           <AuthScreen />
-        ) : (
-          <>
+        </main>
+      ) : (
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col md:flex-row">
+          <Sidebar
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspace?.id ?? null}
+            onSelectWorkspace={handleSelectWorkspace}
+          />
+          <main className="flex-1 px-6 py-8">
             <div className="mb-6">
               <h2 className="text-xl font-semibold">
-                Welcome, {session.user.name}
+                {workspacesLoading
+                  ? "Loading workspaces..."
+                  : activeWorkspace
+                    ? activeWorkspace.name
+                    : "Your Workspace"}
               </h2>
               <p className="mt-1 text-sm text-slate-400">
-                Authenticated via Better Auth on Cloudflare D1.
+                Active workspace role:{" "}
+                <span className="font-medium text-sky-300">
+                  {activeWorkspace?.role ?? "admin"}
+                </span>
               </p>
             </div>
             <KanbanBoardSkeleton />
-          </>
-        )}
-      </main>
+          </main>
+        </div>
+      )}
     </div>
   );
 }
