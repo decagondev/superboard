@@ -4,6 +4,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { labels } from "../../db/schema";
 import { getBoardForMember, getLabelForMember } from "../../lib/permissions";
+import { publishChange } from "../../lib/realtime";
 import { requireAuth } from "../../middleware/auth";
 import { createLabelSchema, updateLabelSchema } from "@shared/validators/label";
 import type { AppEnv } from "../../types";
@@ -59,6 +60,7 @@ export const labelsRoutes = new Hono<AppEnv>()
 
     const label = { id: nanoid(), boardId: body.boardId, name: body.name, color: body.color };
     await db.insert(labels).values(label);
+    await publishChange(c, body.boardId, "labels");
     return c.json({ label }, 201);
   })
   .patch("/:labelId", zValidator("json", updateLabelSchema), async (c) => {
@@ -94,6 +96,7 @@ export const labelsRoutes = new Hono<AppEnv>()
 
     await db.update(labels).set(body).where(eq(labels.id, labelId));
     const [label] = await db.select().from(labels).where(eq(labels.id, labelId)).limit(1);
+    await publishChange(c, access.label.boardId, "labels");
     return c.json({ label });
   })
   .delete("/:labelId", async (c) => {
@@ -111,5 +114,6 @@ export const labelsRoutes = new Hono<AppEnv>()
 
     // task_labels rows go with it via ON DELETE CASCADE.
     await db.delete(labels).where(eq(labels.id, labelId));
+    await publishChange(c, access.label.boardId, ["labels", "tasks"]);
     return c.json({ deletedLabelId: labelId });
   });

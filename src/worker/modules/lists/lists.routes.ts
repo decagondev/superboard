@@ -4,6 +4,7 @@ import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { lists, tasks } from "../../db/schema";
 import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
+import { publishChange } from "../../lib/realtime";
 import { getBoardForMember, getListForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
@@ -25,7 +26,7 @@ export const listsRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Board not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -45,7 +46,7 @@ export const listsRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "Board not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -68,6 +69,7 @@ export const listsRoutes = new Hono<AppEnv>()
       createdAt: new Date(),
     };
     await db.insert(lists).values(list);
+    await publishChange(c, body.boardId, "lists");
     return c.json({ list }, 201);
   })
   .patch("/:listId", zValidator("json", updateListSchema), async (c) => {
@@ -80,12 +82,13 @@ export const listsRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "List not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
     await db.update(lists).set(body).where(eq(lists.id, listId));
     const [list] = await db.select().from(lists).where(eq(lists.id, listId)).limit(1);
+    await publishChange(c, access.list.boardId, "lists");
     return c.json({ list });
   })
   .delete("/:listId", async (c) => {
@@ -97,7 +100,7 @@ export const listsRoutes = new Hono<AppEnv>()
     if (access.status === "not_found") {
       return c.json({ error: "List not found" }, 404);
     }
-    if (access.status === "forbidden") {
+    if (access.status !== "ok") {
       return c.json({ error: "Forbidden" }, 403);
     }
 
@@ -105,6 +108,7 @@ export const listsRoutes = new Hono<AppEnv>()
     const objectKeys = await attachmentKeysForTasks(db, eq(tasks.listId, listId));
     await db.delete(lists).where(eq(lists.id, listId));
     await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await publishChange(c, access.list.boardId, ["lists", "tasks"]);
     return c.json({ deletedListId: listId });
   })
   .patch("/:listId/move", zValidator("json", moveListSchema), async (c) => {
@@ -140,5 +144,6 @@ export const listsRoutes = new Hono<AppEnv>()
     } else {
       await db.update(lists).set({ position }).where(eq(lists.id, listId));
     }
+    await publishChange(c, access.list.boardId, "lists");
     return c.json({ listId, position: finalPosition, rebalanced });
   });

@@ -28,6 +28,8 @@ import {
 import { sortByPosition } from "@shared/utils/fractional-index";
 import { computeReorder } from "@shared/utils/reorder";
 import { COLUMN_PREFIX, ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
+import { LiveBadge } from "@/features/realtime/LiveBadge";
+import { useBoardRealtime } from "@/features/realtime/useBoardRealtime";
 import { CalendarView } from "@/features/calendar/components/CalendarView";
 import { formatMonthParam, parseMonth } from "@/features/calendar/lib/calendar";
 import { ListView } from "./ListView";
@@ -83,6 +85,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const [viewParam, setViewParam] = useSearchParam("view");
   const view = parseView(viewParam);
   const [monthParam, setMonthParam] = useSearchParam("month");
+  const realtime = useBoardRealtime(boardId, workspaceId);
   const calendarMonth = parseMonth(monthParam);
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -188,6 +191,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
         </button>
         <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: boardColor }} />
         <h3 className="text-lg font-semibold text-slate-100">{boardName}</h3>
+        <LiveBadge status={realtime.status} online={realtime.online} />
         <div
           role="group"
           aria-label="Board view"

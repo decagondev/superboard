@@ -39,3 +39,5 @@ const apiRoutes = app
 
 export type AppType = typeof apiRoutes;
 export default app;
+
+export { BoardRoom } from "./realtime/board-room";

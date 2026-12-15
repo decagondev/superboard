@@ -4,6 +4,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { comments, users } from "../../db/schema";
 import { getTaskForMember } from "../../lib/permissions";
+import { publishChange } from "../../lib/realtime";
 import { requireAuth } from "../../middleware/auth";
 import { createCommentSchema } from "@shared/validators/comment";
 import type { AppEnv } from "../../types";
@@ -70,6 +71,7 @@ export const commentsRoutes = new Hono<AppEnv>()
       body,
       createdAt: comment.createdAt,
     });
+    await publishChange(c, access.task.boardId, "comments", { taskId });
     return c.json({ comment }, 201);
   })
   .delete("/:taskId/comments/:commentId", async (c) => {
@@ -100,5 +102,6 @@ export const commentsRoutes = new Hono<AppEnv>()
     }
 
     await db.delete(comments).where(eq(comments.id, commentId));
+    await publishChange(c, access.task.boardId, "comments", { taskId });
     return c.json({ deletedCommentId: commentId });
   });

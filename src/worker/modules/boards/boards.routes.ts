@@ -4,6 +4,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { boards, tasks, workspaceMembers } from "../../db/schema";
 import { attachmentKeysForTasks, purgeObjects } from "../../lib/attachments";
+import { publishChange } from "../../lib/realtime";
 import {
   getBoardForMember,
   getWorkspaceMembership,
@@ -71,6 +72,47 @@ export const boardsRoutes = new Hono<AppEnv>()
     await db.insert(boards).values(newBoard);
     return c.json({ board: newBoard }, 201);
   })
+  // Real-time sync (S23). Authenticated + authorised here, then handed to the board's room.
+  .get("/:boardId/ws", async (c) => {
+    if (c.req.header("Upgrade")?.toLowerCase() !== "websocket") {
+      return c.json({ error: "Expected a WebSocket upgrade" }, 426);
+    }
+
+    // Browsers always send Origin on a WebSocket handshake; refuse cross-site pages (CSWSH),
+    // because the session cookie would otherwise authenticate a hostile site's connection.
+    const origin = c.req.header("Origin");
+    if (origin) {
+      let sameOrigin = false;
+      try {
+        sameOrigin = new URL(origin).host === new URL(c.req.url).host;
+      } catch {
+        /* malformed Origin -> refuse */
+      }
+      if (!sameOrigin) {
+        return c.json({ error: "Forbidden origin" }, 403);
+      }
+    }
+
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const boardId = c.req.param("boardId");
+    const access = await getBoardForMember(db, boardId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "Board not found" }, 404);
+    }
+    if (access.status === "forbidden") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    const ns = c.env.BOARD_ROOM;
+    if (!ns) {
+      return c.json({ error: "Real-time sync is not available" }, 503);
+    }
+    // The room trusts this header only because rooms are reachable solely through this Worker.
+    const headers = new Headers(c.req.raw.headers);
+    headers.set("X-Gravity-User", userId);
+    return ns.get(ns.idFromName(boardId)).fetch(new Request(c.req.url, { method: "GET", headers }) as never) as unknown as Response;
+  })
   .get("/:boardId", async (c) => {
     const db = c.get("db");
     const userId = c.get("userId")!;
@@ -103,6 +145,7 @@ export const boardsRoutes = new Hono<AppEnv>()
       .from(boards)
       .where(eq(boards.id, boardId))
       .limit(1);
+    await publishChange(c, boardId, "boards", { workspaceId: result.board.workspaceId });
     return c.json({ board });
   })
   .delete("/:boardId", async (c) => {
@@ -125,5 +168,6 @@ export const boardsRoutes = new Hono<AppEnv>()
     const objectKeys = await attachmentKeysForTasks(db, eq(tasks.boardId, boardId));
     await db.delete(boards).where(eq(boards.id, boardId));
     await purgeObjects(c.env.ATTACHMENTS, objectKeys);
+    await publishChange(c, boardId, "boards", { workspaceId: result.board.workspaceId });
     return c.json({ deletedBoardId: boardId });
   });

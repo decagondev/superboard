@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { publishEvents } from "../../lib/realtime";
 import { nanoid } from "nanoid";
 import {
   boards,
@@ -411,6 +412,15 @@ export const workspacesRoutes = new Hono<AppEnv>()
           )
         ),
     ]);
+
+    // Close this user's open board sockets so they stop receiving events for the workspace.
+    const workspaceBoards = await db
+      .select({ id: boards.id })
+      .from(boards)
+      .where(eq(boards.workspaceId, workspaceId));
+    for (const b of workspaceBoards) {
+      await publishEvents(c, b.id, [{ v: 1, type: "kick", userId: memberUserId }]);
+    }
 
     return c.json({ removedUserId: memberUserId });
   });
