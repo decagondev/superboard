@@ -16,6 +16,7 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 - **S37 App Settings & Sign-Up Gate.** Switch public sign-ups on or off with a setting.
 - **S38 Admin User Management API.** Create, edit, disable and delete users and reset their passwords.
 - **S39 Admin Dashboard UI.** A dashboard where I can see the app at a glance and manage users and settings.
+- **S40 User Account Page.** An Account page where I can manage my own details and sessions.
 
 ### Fixed
 
@@ -25,7 +26,6 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 ### Planned
 
-- **S40** User Account Page
 - **S41** Access-Control Hardening, Real-Runtime Smoke & v0.2.0
 
 ## [0.1.0] - 2026-12-15

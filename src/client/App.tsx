@@ -7,6 +7,7 @@ import { AuthScreen } from "@/features/auth/AuthScreen";
 import { Sidebar } from "@/features/workspaces/components/Sidebar";
 import { MyTasksPage } from "@/features/inbox/components/MyTasksPage";
 import { AdminDashboard, NotAuthorized, ADMIN_TABS } from "@/features/admin/AdminDashboard";
+import { AccountPage } from "@/features/account/AccountPage";
 import { WorkspaceMembersPanel } from "@/features/workspaces/components/WorkspaceMembersPanel";
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient, isPlatformAdmin } from "@/lib/auth";
@@ -34,6 +35,7 @@ export function App() {
   const [page] = useSearchParam("page");
   const onMyTasks = page === "my-tasks";
   const onAdmin = page === "admin";
+  const onAccount = page === "account";
   const [adminTab] = useSearchParam("tab");
   const isAdmin = isPlatformAdmin(session?.user);
 
@@ -60,10 +62,14 @@ export function App() {
   }
 
   const adminTitle = !isAdmin ? "Not authorised" : `Administration${ADMIN_TABS.find((t) => t.id === adminTab && t.id !== "overview") ? ` · ${ADMIN_TABS.find((t) => t.id === adminTab)!.label}` : ""}`;
-  useDocumentTitle(openBoard ? openBoard.name : onMyTasks ? "My Tasks" : onAdmin ? adminTitle : null);
+  useDocumentTitle(openBoard ? openBoard.name : onMyTasks ? "My Tasks" : onAdmin ? adminTitle : onAccount ? "Account" : null);
 
   function openMyTasks() {
     setSearchParams({ page: "my-tasks", board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
+  }
+
+  function openAccount() {
+    setSearchParams({ page: "account", tab: null, board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
   }
 
   function openAdmin() {
@@ -132,9 +138,15 @@ export function App() {
             )}
             {session?.user && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-300">
+                <button
+                  type="button"
+                  onClick={openAccount}
+                  aria-label={`Account: ${session.user.name}`}
+                  aria-current={onAccount ? "page" : undefined}
+                  className="rounded px-1 text-xs text-slate-300 underline-offset-2 hover:text-slate-100 hover:underline"
+                >
                   {session.user.name}
-                </span>
+                </button>
                 {isPlatformAdmin(session.user) && (
                   <span
                     title="Platform administrator"
@@ -177,8 +189,10 @@ export function App() {
             adminActive={onAdmin}
           />
           <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-6 py-8 outline-none">
-            <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, onAdmin, activeWorkspace?.id]}>
-            {onAdmin ? (
+            <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, onAdmin, onAccount, activeWorkspace?.id]}>
+            {onAccount ? (
+              <AccountPage onOpenAdmin={isAdmin ? openAdmin : undefined} />
+            ) : onAdmin ? (
               isAdmin ? <AdminDashboard currentUserId={session!.user.id} /> : <NotAuthorized />
             ) : onMyTasks ? (
               <MyTasksPage />

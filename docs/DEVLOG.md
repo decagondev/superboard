@@ -1090,3 +1090,29 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S40 — User Account Page (#101)**.
+
+---
+
+## Entry #047 — S40: User Account Page (#101)
+**Slice(s):** `S40` | **Wave:** Wave 5 | **Status:** Completed
+
+### What Was Built
+- **An Account page for every user** (`?page=account`, opened by clicking your name in the header). **Profile:** display name (saved only when changed, trimmed, validated), email shown read-only with a pointer to the admin, your role in the app (User or Administrator) set apart from your per-workspace roles, and when you joined. **Change password:** current, new and confirm, with every check done before the server is asked (current required, 8 to 128 characters, different from the current one, confirmation matches), a Show passwords toggle, and the server's own reason shown if it refuses (a wrong current password). A change **always signs out every other device**. **My workspaces** with the workspace role. **Where you are signed in:** this device first and labelled, each other session described in plain terms ("Safari on iOS"), with a Sign out button each and "Sign out other devices" (disabled when there are none). **Sign out**, and an **Open Administration** link for admins.
+- **No new server routes.** The page uses Better Auth's own endpoints (`update-user`, `change-password`, `list-sessions`, `revoke-session`, `revoke-other-sessions`) through a thin hooks layer that turns an error result into an `Error` with the server's message. `describeUserAgent` turns a User-Agent into a short description, and never throws.
+
+### Tests Added (32)
+- **5 integration tests** against the real routes and SQL engine, because the page leans on endpoints we did not write: a user can rename themselves; the profile endpoint cannot change email, role, disabled or verified, and the dedicated change-email route is not enabled; a password change needs the current password, the new one works, the old one stops, and **the other device is signed out**; the session list is only the caller's own, **an attacker cannot revoke a victim's session token**, and "sign out others" keeps the caller signed in; and none of it works signed out.
+- **27 component and hook tests** with axe: every field labelled, every validation message (a table of five cases), success and failure of each action, this device sorted first and never given a Sign out button, the admin link only for admins, no session renders nothing, and the user-agent table. Hook tests check that a password change always passes `revokeOtherSessions`, that errors carry the server's message, and that the session list is refreshed after every change.
+- **Mutation-checked, 10 ways, all caught:** passwords need not match; same password allowed; short password sent; current device can be signed out; admin link shown to everyone; this device not sorted first; "sign out others" enabled with none; name sent untrimmed; and **other devices not signed out on a password change** (this one **survived at first**, because the component tests mock the hooks; the hook-level test now covers it).
+- **Real browser, driven end to end:** open it from the header, a second device appears and is listed, the name saves and the header updates (within about a quarter of a second), a wrong current password is refused with the server's message, a right one changes it, the other device is signed out (401) and can sign in again only with the new password, the Administration link works, and Sign out returns to the sign-in screen.
+
+### Bugs Found & Fixed
+- None in shipped code. My first real-browser script failed on label matching and on a button that was correctly disabled because the name was unchanged; both were mistakes in the script, and the second confirmed the Save button's behaviour.
+
+### Key Decisions & Trade-offs
+- Reusing Better Auth's endpoints keeps the surface small and the behaviour well understood, at the cost of testing them from our side instead of owning them.
+- Email stays read-only: changing it safely needs verification, and the app sends no email (recorded in the known gaps).
+- The session list shows the IP address Cloudflare reports; it is the person's own data, shown only to them.
+
+### Next Up
+- **S41 — Access-Control Hardening, Real-Runtime Smoke & v0.2.0 (#102)**.

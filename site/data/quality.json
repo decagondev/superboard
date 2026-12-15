@@ -1,8 +1,8 @@
 {
   "generatedAt": "2026-12-15",
-  "files": 72,
-  "total": 665,
-  "passed": 665,
+  "files": 75,
+  "total": 697,
+  "passed": 697,
   "failed": 0,
   "areas": [
     {
@@ -17,13 +17,13 @@
     },
     {
       "name": "API and data (Worker)",
-      "files": 16,
-      "tests": 166
+      "files": 17,
+      "tests": 171
     },
     {
       "name": "Client UI",
-      "files": 33,
-      "tests": 222
+      "files": 35,
+      "tests": 249
     },
     {
       "name": "Shared logic",

@@ -501,7 +501,7 @@
       "kind": "slice",
       "number": 100,
       "title": "Admin Dashboard UI",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/100",
       "size": "L",
       "priority": "p1"
@@ -511,7 +511,7 @@
       "kind": "slice",
       "number": 101,
       "title": "User Account Page",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/101",
       "size": "M",
       "priority": "p1"
