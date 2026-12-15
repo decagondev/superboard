@@ -43,6 +43,13 @@
       "when": 1797317087403,
       "tag": "0005_pink_sugar_man",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797317749386,
+      "tag": "0006_closed_paibok",
+      "breakpoints": true
     }
   ]
 }

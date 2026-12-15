@@ -107,3 +107,17 @@ export const workspaceInvites = sqliteTable("workspace_invites", {
   acceptedAt: integer("accepted_at", { mode: "timestamp" }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+/**
+ * App-wide settings the admin can change from the dashboard, one row per key with a JSON value.
+ * The settings service (lib/settings.ts) is the only reader and writer: it validates every value,
+ * and a missing or corrupt row falls back to the default rather than breaking sign-in.
+ */
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  /** JSON-encoded value. */
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  /** The admin who last changed it (kept even if that user is later deleted). */
+  updatedBy: text("updated_by"),
+});

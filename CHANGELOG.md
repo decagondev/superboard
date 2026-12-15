@@ -13,6 +13,7 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 #### Wave 5 — Roles & Admin
 
 - **S36 Platform Roles & Admin Bootstrap.** Every account to have a platform role (admin or user) and a safe way to make myself the admin.
+- **S37 App Settings & Sign-Up Gate.** Switch public sign-ups on or off with a setting.
 
 ### Fixed
 
@@ -22,7 +23,6 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 ### Planned
 
-- **S37** App Settings & Sign-Up Gate
 - **S38** Admin User Management API
 - **S39** Admin Dashboard UI
 - **S40** User Account Page
