@@ -441,7 +441,7 @@
       "kind": "slice",
       "number": 70,
       "title": "Release v0.1.0",
-      "status": "In Progress",
+      "status": "Done",
       "url": "https://github.com/decagondev/superboard/issues/70",
       "size": "M",
       "priority": "p1"
@@ -451,7 +451,7 @@
       "kind": "slice",
       "number": 71,
       "title": "Publish the Site",
-      "status": "Todo",
+      "status": "In Progress",
       "url": "https://github.com/decagondev/superboard/issues/71",
       "size": "S",
       "priority": "p2"

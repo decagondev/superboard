@@ -6,7 +6,7 @@ export const SITE = {
 };
 
 /** Runs before first paint so the chosen theme never flashes. Dark is the default, like the app. */
-const THEME_BOOT = `try{var t=localStorage.getItem("superboard_site_theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
+export const THEME_BOOT = `try{var t=localStorage.getItem("superboard_site_theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
 
 /**
  * @param {{ title: string, description?: string, path: string, body: string, nav: {title:string,path:string,order:number}[], date: string, version: string, bodyClass?: string }} p

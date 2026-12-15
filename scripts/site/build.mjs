@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderDocument } from "./layout.mjs";
 import { buildPages } from "./pages.mjs";
+import { buildHeadersFile } from "./headers.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -64,6 +65,7 @@ export function buildSite({ root = ROOT, outDir = resolve(root, "site-dist"), da
       ...(p.searchEntries ?? []),
     ]);
   writeFileSync(join(outDir, "search-index.json"), JSON.stringify(searchIndex));
+  writeFileSync(join(outDir, "_headers"), buildHeadersFile());
 
   return { pages, nav, outDir, date };
 }

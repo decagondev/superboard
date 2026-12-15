@@ -40,7 +40,7 @@ try {
       console.log(`\n${theme} @ ${width}px`);
       for (const p of pages) {
         await page.goto(base + p.path, { waitUntil: "networkidle" });
-        await page.addScriptTag({ content: axeSource });
+        await page.evaluate(axeSource); // via CDP, so the site's Content-Security-Policy stays in force for the page itself
         const result = await page.evaluate(() => axe.run(document));
         const bad = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
         check(bad.length === 0, `${p.path} axe${bad.length ? " -> " + bad.join("; ") : ""}`);

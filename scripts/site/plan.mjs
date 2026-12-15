@@ -117,7 +117,7 @@ export function buildPlanPages({ slicesJson, plan, entries, shots = [], linkIssu
     description: "The whole delivery plan: waves, epics and vertical slices, with what has shipped.",
     nav: { order: 20 },
     body: `<div class="wrap page"><p class="eyebrow">How the work was organised</p><h1>Plan</h1>
-<p class="lead">Five waves, ${waves.reduce((n, w) => n + w.epics.length, 0)} epics and ${waves.reduce((n, w) => n + w.total, 0)} vertical slices, each one a thin, shippable cut through the stack. Work was tracked on a <a href="${escapeHtml(board.url)}" rel="noopener noreferrer">GitHub Projects board</a> and every slice went through the same loop: ticket, branch, tests, devlog, review, merge.</p>
+<p class="lead">Five waves, ${waves.reduce((n, w) => n + w.epics.length, 0)} epics and ${waves.reduce((n, w) => n + w.total, 0)} vertical slices, each one a thin, shippable cut through the stack. Work was tracked on a ${linkIssues ? `<a href="${escapeHtml(board.url)}" rel="noopener noreferrer">GitHub Projects board</a>` : "GitHub Projects board"} and every slice went through the same loop: ticket, branch, tests, devlog, review, merge.</p>
 <ul class="grid wave-grid">${overview}</ul><p class="muted small">${snap} "Shipped" means the slice has a Completed devlog entry.</p></div>`,
     text: "Plan waves epics slices " + waves.map((w) => w.name).join(" "),
     headings: waves.map((w) => `Wave ${w.number}: ${w.name}`),

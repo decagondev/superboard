@@ -1,0 +1,8 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-15",
+    "through": "S34",
+    "summary": "The first release: a Kanban and Asana-style task app built one vertical slice at a time, with its screenshots, devlog and documentation. It has been run and tested locally only; nothing is deployed (see Known issues)."
+  }
+]

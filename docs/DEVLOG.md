@@ -802,3 +802,31 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S35 — Publish the Site (#71)**, which is prepared but must not be deployed without the owner's explicit go-ahead.
+
+---
+
+## Entry #036 — S35: Publish the Site (#71)
+**Slice(s):** `S35` | **Wave:** Wave 4 | **Status:** Completed (publishing itself is gated, see below)
+
+### What Was Built
+- **The site is ready to publish and deliberately not published.** `wrangler.site.jsonc` defines a separate assets-only Worker, `superboard-site`, serving `site-dist/`, validated with `wrangler deploy --dry-run`. `pnpm site:deploy` builds and deploys, but **refuses to run without `--owner-approved`** (or `SITE_DEPLOY_APPROVED=yes`) because the site exposes devlog, bug and plan content from a private repository. It builds with `SITE_LINK_ISSUES=0`, so a public build shows plain issue numbers instead of links into the private repo.
+- **`.github/workflows/site.yml`** deploys on pushes to `main`, but only when the repository variable `SITE_DEPLOY_ENABLED` is `true` and the Cloudflare secrets exist. Until then it is skipped. The PR workflow still builds the site on every pull request and never deploys; it also now checks that the tour and changelog are current.
+- **Security headers** generated with the build into `_headers`: a Content-Security-Policy that allows same-origin resources and exactly one inline script (the theme boot) **by hash**, no framing, `nosniff`, a referrer and permissions policy, and cache rules. The dev server and `pnpm site:audit` apply the same headers, so the audit now fails on any page the policy would break (mutation-checked: removing the hash makes every page report a CSP error).
+- **`docs/SITE.md`** (how to build, audit, snapshot and, when approved, publish; and the decisions to make first), README "Project site" section (it says plainly that the site is not published), the release checklist updated, and a "The site is not published" entry in the known gaps.
+- Release tooling fix: **`scripts/release/releases.json`** records which slice each release runs through (see BUG-019).
+
+### Tests Added (21 + changelog tests)
+- `_headers` parsing and merging; the CSP is locked down and contains the hash of the theme script; **every built page's only inline script is exactly that script**, with no inline handlers, `<style>` blocks or third-party origins; a public build has no links to GitHub and still names the issues; `wrangler.site.jsonc` is an assets-only Worker distinct from the app's, with no bindings; the build output is git-ignored; the deploy script refuses without approval (run for real); the workflow triggers only on `main`, is gated on the variable, uses secrets for credentials and never runs on pull requests.
+- Changelog: a slice finished after a release stays Unreleased, several releases split correctly, bugs are filed under the release containing their slice, and release notes extract only the requested version.
+
+### Bugs Found & Fixed
+- **BUG-019 (release tooling):** found while preparing this slice, before it could go wrong. The changelog was generated from the current devlog alone, so finishing S35 would have rewritten the contents of the already tagged 0.1.0. Releases now record their boundary.
+- The plan page linked the GitHub Projects board even in a no-links build; it now only links when issue links are on.
+
+### Key Decisions & Trade-offs
+- **Nothing was deployed and nothing needed the owner's Cloudflare account.** Verification is a dry run, the real-browser audit against the same headers, and tests. A real deploy has not been exercised, which is the one thing left unverified about this slice.
+- The deploy gate is two independent switches (approval flag locally, repository variable in CI) so neither a stray command nor a stray merge can publish.
+- `style-src-attr 'unsafe-inline'` is allowed (progress-bar widths and table alignment are inline style attributes); scripts have no such exception.
+
+### Next Up
+- Epic E10 and Wave 4 are complete. Decisions for the owner: whether and when to publish the site, whether to make the repository public, and whether to delete the old `gravity` repository.
