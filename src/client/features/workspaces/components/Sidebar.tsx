@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Building2, Check, ChevronDown, Plus } from "lucide-react";
+import { Building2, Check, ChevronDown, Plus, Star } from "lucide-react";
 import { useCreateWorkspace } from "../hooks/useWorkspaces";
 
 export type WorkspaceSummary = {
@@ -8,16 +8,24 @@ export type WorkspaceSummary = {
   role: "admin" | "member";
 };
 
+export type FavoriteBoard = {
+  id: string;
+  name: string;
+  color: string;
+};
+
 type SidebarProps = {
   workspaces: WorkspaceSummary[];
   activeWorkspaceId: string | null;
   onSelectWorkspace: (workspaceId: string) => void;
+  favoriteBoards?: FavoriteBoard[];
 };
 
 export function Sidebar({
   workspaces,
   activeWorkspaceId,
   onSelectWorkspace,
+  favoriteBoards = [],
 }: SidebarProps) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -119,6 +127,29 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      {favoriteBoards.length > 0 && (
+        <div className="mt-5" data-testid="favorite-boards">
+          <span className="mb-2 flex items-center gap-1 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+            Starred boards
+          </span>
+          <ul className="space-y-1">
+            {favoriteBoards.map((board) => (
+              <li
+                key={board.id}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                  style={{ backgroundColor: board.color }}
+                />
+                <span className="truncate">{board.name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </aside>
   );
 }

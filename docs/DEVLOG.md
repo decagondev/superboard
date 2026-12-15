@@ -141,3 +141,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S07 — Board CRUD (#15)**.
+
+---
+
+## Entry #008 — S07: Board CRUD, Color Themes & Favorites (#15)
+**Slice(s):** `S07` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Extended `src/worker/modules/boards/boards.routes.ts` with `GET /:boardId`, `PATCH /:boardId` (name, color, `isFavorite`) and `DELETE /:boardId`; board lists are now ordered favorites-first, then by creation time. No migration was needed, since `color` and `is_favorite` already existed from S02.
+- Added `updateBoardSchema` (partial, at least one field, hex colour validation) and trimmed names in `createBoardSchema`.
+- Added `useBoards` / `useCreateBoard` / `useUpdateBoard` / `useDeleteBoard` hooks, a `BoardDashboard` (colour-accented board cards, colour picker, star toggle, admin delete) and a "Starred boards" section in the `Sidebar`.
+- Added shared test helpers (`src/worker/test-utils/api.ts`) and 5 tests (validator unit tests, lifecycle smoke, cross-tenant regression, member vs admin permissions, 404/401).
+- Added `scripts/github/ticket.py`, the helper used to move tickets (start / done) on the Gravity delivery project.
+
+### Key Decisions & Trade-offs
+- Favorite is a per-board flag shared by the workspace, not per user. A per-user favorites table is deferred until requested.
+- Any workspace member can create, rename, recolour and star boards; only admins can delete, because delete cascades to lists and tasks.
+- All board routes resolve access through `getBoardForMember`, so the RISK-06 guard is shared.
+
+### Next Up
+- **S08 — Lists CRUD (#16)**.
