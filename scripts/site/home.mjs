@@ -2,7 +2,7 @@ import { escapeHtml } from "./markdown.mjs";
 import { entryPath, summarise } from "./devlog.mjs";
 import { progressBar, wavePath } from "./plan.mjs";
 
-export function buildHomePage({ entries, waves, bugs, quality, shotCount, cards }) {
+export function buildHomePage({ entries, waves, bugs, quality, shotCount, cards, links = {} }) {
   const latest = entries[entries.length - 1];
   const sliceTotal = waves.reduce((n, w) => n + w.total, 0);
   const sliceDone = waves.reduce((n, w) => n + w.done, 0);
@@ -31,7 +31,7 @@ export function buildHomePage({ entries, waves, bugs, quality, shotCount, cards 
     <p class="eyebrow">Built in the open, one slice at a time</p>
     <h1>Superboard</h1>
     <p class="lead">A Kanban and Asana-style task app on Cloudflare Workers, Hono, D1 and React, with real-time sync, and a complete record of how it was made.</p>
-    <div class="cta"><a class="btn btn-primary" href="/gallery/">See the app</a><a class="btn" href="/devlog/">Read the devlog</a></div>
+    <div class="cta">${links.app ? `<a class="btn btn-primary" href="${escapeHtml(links.app)}" rel="noopener noreferrer">Open the live app <span aria-hidden="true">↗</span></a><a class="btn" href="/gallery/">See the gallery</a>` : `<a class="btn btn-primary" href="/gallery/">See the app</a>`}<a class="btn" href="/devlog/">Read the devlog</a>${links.repo ? `<a class="btn btn-ghost" href="${escapeHtml(links.repo)}" rel="noopener noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a>` : ""}</div>
   </div>
   <div class="shot"><img src="/assets/screenshots/board-kanban.png" alt="The Superboard kanban board with labelled cards in four columns" width="1680" height="960"></div>
 </div></section>

@@ -4,7 +4,7 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 ## Deployment
 
-- **The app is live.** It runs at https://superboard.tomtarpeydev.workers.dev with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). Attachments are stored in D1, so no payment method is needed.
+- **The app is live.** It runs at https://superboard.vortixwave.com with D1, secrets and the real-time Durable Object (see `docs/DEPLOYMENT.md`). Attachments are stored in D1, so no payment method is needed.
 - **Attachment files share the database's quota.** With D1 storage the cap is 5 MiB per file, and files count towards D1's free limits (500 MB per database, daily row writes). R2 (`pnpm run deploy -- --storage r2`) lifts the cap to 10 MB but needs a payment method.
 - **Real R2 has not been exercised.** The R2 backend passes the same tests and local smoke test as D1, but has only run against local R2 and an in-memory double, never a real bucket.
 - **Anyone can sign up.** The deployment is public and email verification is not enforced (see Security).
@@ -36,7 +36,7 @@ What is not finished, not verified, or deliberately left out, stated plainly. No
 
 ## This site
 
-- **The site is not published.** It builds and passes its audit locally, and the deploy path is ready (`pnpm site:deploy`, `.github/workflows/site.yml`), but it stays off until the owner approves and supplies Cloudflare credentials. See `docs/SITE.md` in the repository.
+- **The docs site is deployed by hand.** It is live at https://superboard-devlog.vortixwave.com, but only `pnpm site:deploy -- --owner-approved` updates it; the CI workflow is off (`SITE_DEPLOY_ENABLED` is not set), so it can lag the repository. See `docs/SITE.md` in the repository.
 - **The Projects board is private.** The plan pages link to GitHub issues (the repository is public) but not to the board, which only the owner can open unless the project is made public.
 - **Devlog entries are numbered, not dated.** The entries carry no dates and the repository history was rewritten when the project was renamed, so commit dates would mislead.
 - **Test counts and the board view are snapshots.** They are committed files refreshed with `pnpm site:snapshot`, not live data, and the pages say when they were taken.

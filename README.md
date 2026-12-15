@@ -19,11 +19,11 @@ Not ready to run it? **[Take the screenshot tour](docs/TOUR.md)**: 19 captures o
 
 ## Project site
 
-The devlog, plan, quality evidence, gallery, bug register and engineering notes are also a generated static site: `pnpm site:dev` to read it locally (see [docs/SITE.md](docs/SITE.md)). It is **not published yet**; publishing waits for the owner's go-ahead, and this section will link to it once it is live.
+The devlog, plan, quality evidence, gallery, bug register and engineering notes are a generated static site: **https://superboard-devlog.vortixwave.com**. Run it locally with `pnpm site:dev` (see [docs/SITE.md](docs/SITE.md)).
 
 ## Live app
 
-Superboard is deployed on Cloudflare Workers: https://superboard.tomtarpeydev.workers.dev (file attachments are stored in the database, so no R2 or card is needed; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Anyone can create an account, and email verification is not enforced yet.
+Superboard is deployed on Cloudflare Workers: https://superboard.vortixwave.com (file attachments are stored in the database, so no R2 or card is needed; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Anyone can create an account, and email verification is not enforced yet.
 
 ## Quick Start
 

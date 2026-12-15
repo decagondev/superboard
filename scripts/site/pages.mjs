@@ -29,7 +29,7 @@ function markdownPage({ root, file, path, title, description, nav, linkRegistry 
 
 /** @param {{ root: string, linkRegistry?: object, quality?: object|null, plan?: object|null, linkIssues?: boolean }} ctx */
 export function buildPages(ctx) {
-  const { root, quality = null, plan = null, linkIssues = true, linkBoard = false } = ctx;
+  const { root, quality = null, plan = null, linkIssues = true, linkBoard = false, links = {} } = ctx;
   const linkRegistry = ctx.linkRegistry ?? buildLinkRegistry(root);
   const read = (f) => readFileSync(resolve(root, f), "utf8");
   const slicesJson = JSON.parse(read("scripts/github/slices.json"));
@@ -75,6 +75,7 @@ export function buildPages(ctx) {
     quality,
     shotCount: index.shots.length,
     cards,
+    links,
   });
 
   const notFound = {

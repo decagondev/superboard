@@ -281,7 +281,7 @@ function buildBugsPage({ rubric, risks, bugs }, linkRegistry) {
     path: "/bugs/",
     title: "Bugs & Mitigations",
     description: "Every bug found while building Superboard, its root cause and fix, plus the risks designed out before they bit.",
-    nav: { order: 50 },
+    nav: { order: 50, title: "Bugs" },
     body: `<div class="wrap page">
 <p class="eyebrow">Honest accounting</p><h1>Bugs &amp; Mitigations</h1>
 <p class="lead">What went wrong, why, and what stops it happening again. Generated from <code>docs/BUGS_AND_MITIGATIONS.md</code>; statuses are quoted as written, including the ones still waiting on a real-browser check.</p>

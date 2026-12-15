@@ -935,3 +935,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - Real R2 is still unexercised; a client that learns the server's cap; decide whether to publish a fresh build of the docs site.
+
+---
+
+## Entry #041 — Docs Site Links, Custom Domains and a Redeploy (#93)
+**Slice(s):** Post-S35 (site) | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- **The docs site links to the live app and the repository.** Every page has an "Open app" button and a "GitHub" link in the header and the live app, GitHub repository and Releases links in the footer; the home page leads with "Open the live app" and offers "Source on GitHub". All addresses live in one file, `site/data/links.json`, and external links carry `rel="noopener noreferrer"` with the arrow glyph hidden from screen readers. The header was tightened ("Bugs" instead of "Bugs & Mitigations" in the nav, slimmer padding) so the extra buttons fit on one row, and `pnpm site:audit` now fails if the header wraps at desktop widths.
+- **Vortexwave addresses.** The app is at **https://superboard.vortixwave.com** and the docs site at **https://superboard-devlog.vortixwave.com**; the README, deployment, site and known-gaps docs and the site's links all use them. The devlog domain is served by the existing `superboard-site` Worker, so no new Worker was needed.
+- The docs site was **redeployed** with the latest content (deployment page, ADR-0006, current devlog and counts).
+
+### Found while doing it
+- **The auth base URL must match the domain.** Sign-up on the new app domain returned 403 (`INVALID_ORIGIN`) because `BETTER_AUTH_URL` was still the `workers.dev` address. Updating the secret fixed it (after a few seconds of propagation), after which the real-time and attachments smoke tests pass on the real domain. The old `workers.dev` address still serves the app but can no longer sign anyone in. This is now written down in `docs/DEPLOYMENT.md`; the domains themselves were attached in the Cloudflare dashboard and are not in `wrangler.jsonc`.
+- The throwaway accounts from these checks were removed from the live database.
+
+### Tests Added
+- `external-links.test.mjs`: the addresses file is well formed; every page has the header and footer links with safe `rel`; the home page leads with the live app; no stray third-party links in the page chrome; and the layout renders no links, rather than empty ones, when no addresses are supplied. The no-issue-links build test was narrowed to issue and board links, since the repository link is now deliberate.
+
+### Next Up
+- Real R2 is still unexercised; email verification is still off.

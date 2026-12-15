@@ -46,6 +46,10 @@ try {
         check(bad.length === 0, `${p.path} axe${bad.length ? " -> " + bad.join("; ") : ""}`);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         check(overflow <= 0, `${p.path} no horizontal page overflow (${overflow}px)`);
+        if (width >= 1280) {
+          const header = await page.evaluate(() => document.querySelector(".site-header").getBoundingClientRect().height);
+          check(header <= 70, `${p.path} header fits on one row at ${width}px (${Math.round(header)}px tall)`);
+        }
       }
       check(errors.length === 0, `no console or page errors${errors.length ? ": " + errors[0] : ""}`);
       await ctx.close();

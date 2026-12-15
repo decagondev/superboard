@@ -84,8 +84,8 @@ describe("a build with issue links switched off", () => {
     }
   });
 
-  it("can be built with no GitHub links at all, but still names the issues", () => {
-    for (const f of pages()) expect(readFileSync(f, "utf8"), f).not.toMatch(/href="https:\/\/github\.com/);
+  it("can be built with no issue or board links, but still names the issues (the repository link in the chrome stays)", () => {
+    for (const f of pages()) expect(readFileSync(f, "utf8"), f).not.toMatch(/href="https:\/\/github\.com\/[^"]*\/(issues|projects)\//);
     expect(readFileSync(join(out, "plan/wave-3/index.html"), "utf8")).toMatch(/<span>#27<\/span>/);
   });
 });
