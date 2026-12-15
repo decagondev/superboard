@@ -663,3 +663,32 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S30 — Site Foundation (#66)**, the first slice of the devlog website.
+
+---
+
+## Entry #031 — S30: Site Foundation & Design System (#66)
+**Slice(s):** `S30` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- A static site generator (`scripts/site/`): repo markdown and data in, plain HTML, CSS and a little JavaScript out in `site-dist/`. `pnpm site:build` builds it, `pnpm site:dev` serves it on port 4321 and rebuilds when `docs/`, `site/` or the generator change, and CI now builds it on every PR. The choice and the alternatives are recorded in **ADR-0003**.
+- Design tokens taken from the app: the slate-950 canvas, slate-900 surfaces and the sky-blue accent, Inter-style system type, and a light/dark toggle that defaults to dark like the app, persists in `localStorage` and is applied before first paint so it never flashes.
+- Shared layout: sticky header with navigation, Search button and theme toggle; skip link; footer with the version and the **data-snapshot date** (the date of the last commit, so a rebuild of the same commit is byte-identical); responsive down to phone width.
+- Client-side search: the build writes `search-index.json` (title, headings, text per page) and a ~60-line matcher ranks title hits above heading hits above body hits, requires every word to match, and is opened with `/` or `Ctrl+K`, navigated with the arrow keys and closed with Escape.
+- Pages so far: Home (hero with the kanban screenshot), Tour (rendered from `docs/TOUR.md`, images served from the site) and a 404. Later slices add the devlog, bugs, plan, quality, gallery and engineering notes into the same machinery.
+- Relative links to repository files with no page on the site (for example `SCREENSHOTS.md`) render as plain text rather than dead links, because the repository is private.
+- `pnpm site:audit`: a real-browser audit (Chrome through playwright-core) running axe **including colour contrast** on every page in both themes at desktop and phone width, checking for horizontal overflow and console errors, then exercising the theme toggle (default, switch, persistence) and search (open with `/`, focus, results, arrow keys, Escape, focus return).
+
+### Tests Added (49)
+- `tokens.test.mjs`: the dark palette equals the app's; 14 text/background pairs per theme (28 checks) meet WCAG AA 4.5:1, calculated from the actual CSS variables, so a token change that breaks contrast fails the build.
+- `site.test.mjs`: expected files exist; the build is deterministic; footer date and version on every page; current-page nav state; 404 excluded from search; **every internal link, image, script and `#anchor` in the output resolves**; no link to a repository `.md` file; lang, title, skip link, landmarks and exactly one `h1` per page; axe (WCAG A/AA and best-practice, minus contrast) over every built page, mutation-checked with an injected empty button; image alt text; markdown heading ids, link rewriting, table wrapping and escaping; the search ranking and AND semantics; and the dev server's file resolution refusing path traversal.
+
+### Bugs Found & Fixed
+- **BUG-017 (search UX):** found by the real-browser audit, not by jsdom: Escape in the search box only cleared the text, so closing took two presses; and the open handler could focus a dialog that was closed while the index loaded. Escape now closes, and the handler re-checks the dialog is open.
+
+### Key Decisions & Trade-offs
+- One new dev dependency, `marked`, for markdown; everything else is Node built-ins. Raw HTML in markdown is allowed because the only input is this repository's own reviewed docs.
+- Contrast cannot be computed in jsdom, so it is covered two ways: arithmetic on the tokens in the unit tests, and the real-browser audit for rendered pages.
+- The footer date is the last commit's date rather than the build time, so the site is reproducible and honestly says which snapshot of the repository it shows.
+
+### Next Up
+- **S31 — Devlog Pipeline from Project Docs (#67)**.
