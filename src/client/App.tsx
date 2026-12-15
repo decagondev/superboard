@@ -157,7 +157,7 @@ export function App() {
             onOpenMyTasks={openMyTasks}
             myTasksActive={onMyTasks}
           />
-          <main id="main-content" tabIndex={-1} className="flex-1 px-6 py-8 outline-none">
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-6 py-8 outline-none">
             <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, activeWorkspace?.id]}>
             {onMyTasks ? (
               <MyTasksPage />

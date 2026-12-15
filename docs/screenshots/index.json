@@ -5,8 +5,17 @@
       "id": "sign-in",
       "file": "docs/screenshots/sign-in.png",
       "title": "Sign in",
-      "caption": "The sign-in screen. Superboard uses email and password sessions; new users can switch to Create Account.",
+      "caption": "The sign-in screen. Superboard uses email and password sessions; new users switch to Create Account.",
       "slice": "S04",
+      "viewport": "laptop",
+      "theme": "dark"
+    },
+    {
+      "id": "create-account",
+      "file": "docs/screenshots/create-account.png",
+      "title": "Create an account",
+      "caption": "The sign-up form. Creating an account also creates a personal workspace with you as its admin.",
+      "slice": "S05",
       "viewport": "laptop",
       "theme": "dark"
     },
@@ -14,9 +23,54 @@
       "id": "workspace-dashboard",
       "file": "docs/screenshots/workspace-dashboard.png",
       "title": "Workspace dashboard",
-      "caption": "A workspace with its members, invite form and board cards. Starred boards are pinned in the sidebar.",
+      "caption": "A workspace with its members, the invite form and board cards. Starred boards are pinned in the sidebar, and the header offers the command palette.",
       "slice": "S07",
       "viewport": "desktop",
+      "theme": "dark"
+    },
+    {
+      "id": "board-kanban",
+      "file": "docs/screenshots/board-kanban.png",
+      "title": "Kanban board",
+      "caption": "A board with its columns and cards. Cards show labels, priority, due date, subtask progress and the assignee; the header shows live sync and the view switcher.",
+      "slice": "S09",
+      "viewport": "wide",
+      "theme": "dark"
+    },
+    {
+      "id": "board-filtered",
+      "file": "docs/screenshots/board-filtered.png",
+      "title": "Filtering a board",
+      "caption": "The filter bar combines text search, assignee, priority and label filters. Here, urgent cards labelled Bug. The summary counts what matches, and the filters live in the URL so a view can be shared.",
+      "slice": "S18",
+      "viewport": "wide",
+      "theme": "dark"
+    },
+    {
+      "id": "board-drag",
+      "file": "docs/screenshots/board-drag.png",
+      "title": "Dragging a card",
+      "caption": "Dragging a card between columns. The card follows the pointer, the target column highlights, and the move is saved the moment it is dropped, with a rollback if the server refuses.",
+      "slice": "S10",
+      "viewport": "wide",
+      "theme": "dark"
+    },
+    {
+      "id": "task-drawer",
+      "file": "docs/screenshots/task-drawer.png",
+      "title": "Task details",
+      "caption": "Clicking a card opens the task drawer: priority, due date, assignee, labels, a subtask checklist with progress, a markdown description with live preview, attachments and the comment thread.",
+      "slice": "S13",
+      "viewport": "tall",
+      "theme": "dark"
+    },
+    {
+      "id": "task-comments",
+      "file": "docs/screenshots/task-comments.png",
+      "title": "Comment thread",
+      "caption": "Comments render markdown safely, show the author and a relative time, and only the author sees the delete control.",
+      "slice": "S17",
+      "viewport": "tall",
       "theme": "dark"
     }
   ]

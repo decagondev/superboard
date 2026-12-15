@@ -12,7 +12,7 @@ export function initials(name: string | null | undefined): string {
   return (first + last).toUpperCase();
 }
 
-/** Stable colour per user id so the same person always gets the same avatar. */
+/** Stable colour per key (the display name) so the same person always gets the same avatar. */
 export function avatarColor(id: string): string {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {

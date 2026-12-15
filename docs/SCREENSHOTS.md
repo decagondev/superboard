@@ -6,13 +6,14 @@ Every screenshot in `docs/screenshots/` is produced by one repeatable tool, so t
 pnpm shots:list                 # list every shot (id, slice, viewport, title)
 pnpm shots                      # capture them all
 pnpm shots --only task-drawer   # capture just one (comma-separate for several)
+pnpm shots --no-build           # skip the build step when the app has not changed
 ```
 
 **Before you run it:** stop `pnpm dev` (the tool needs port 5173 for itself) and make sure `.dev.vars` exists (copy `.dev.vars.example`; `BETTER_AUTH_URL` must be `http://localhost:5173`). Chrome or Edge must be installed; no browser is downloaded.
 
 ## What it does
 
-1. Starts the app against a **throwaway database** in `.wrangler/state-shots`, so your own dev data is never touched.
+1. Builds the app and serves the **production build** (not the dev server, whose React StrictMode opens extra live-sync sockets and shows a misleading "2 online") against a **throwaway database** in `.wrangler/state-shots`, so your own dev data is never touched. Pass `--no-build` to reuse the last build.
 2. Seeds the demo workspace (`scripts/dev/seed.mjs`) anchored to the manifest's fixed `today`.
 3. Drives your installed Chrome with the **browser clock frozen** to that day, a fixed viewport, dark theme and reduced motion, so due-date chips and relative times read the same every time.
 4. Captures each shot until two consecutive frames are identical, and **keeps the existing file when the new capture is visually the same** (under 0.05% of pixels differ), so re-running does not churn git.
@@ -20,7 +21,7 @@ pnpm shots --only task-drawer   # capture just one (comma-separate for several)
 
 ## The manifest
 
-`scripts/screenshots/manifest.json` is the single source of truth. Each shot has an `id` (kebab-case), `title`, `caption`, the `slice` that introduced the feature, optional `viewport` (`desktop` 1440x900, `laptop`, `tablet`, `mobile`), `theme`, `scale` (1 or 2), `as` (`ada` or `grace`), `auth: false` for logged-out pages, `clip` (a CSS selector to crop to) and a list of `steps`.
+`scripts/screenshots/manifest.json` is the single source of truth. Each shot has an `id` (kebab-case), `title`, `caption`, the `slice` that introduced the feature, optional `viewport` (`desktop` 1440x900, `wide` 1680x960 for four-column boards, `tall` 1680x1500 for a whole task drawer, `laptop`, `tablet`, `mobile`), `theme`, `scale` (1 or 2), `as` (`ada` or `grace`), `auth: false` for logged-out pages, `clip` (a CSS selector to crop to) and a list of `steps`.
 
 A step is an object with exactly one of these keys:
 

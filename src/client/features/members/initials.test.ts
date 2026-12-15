@@ -21,6 +21,15 @@ describe("avatar helpers (S16 unit)", () => {
     expect(colours.size).toBeGreaterThan(1);
   });
 
+  it("colours an avatar from the name, not the id, so it is stable across databases", () => {
+    const a = renderToStaticMarkup(Avatar({ userId: "random-id-1", name: "Ada Lovelace" }));
+    const b = renderToStaticMarkup(Avatar({ userId: "another-random-id", name: "Ada Lovelace" }));
+    const colour = (html: string) => /background-color:\s*(#[0-9a-f]{6})/i.exec(html)?.[1];
+    expect(colour(a)).toBeDefined();
+    expect(colour(a)).toBe(colour(b));
+    expect(colour(a)).toBe(avatarColor("Ada Lovelace"));
+  });
+
   it("renders initials and escapes hostile names", () => {
     const html = renderToStaticMarkup(Avatar({ userId: "u1", name: "Ada Lovelace" }));
     expect(html).toContain("AL");
