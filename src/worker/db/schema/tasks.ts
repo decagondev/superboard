@@ -59,3 +59,20 @@ export const comments = sqliteTable("comments", {
   body: text("body").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+export const attachments = sqliteTable("attachments", {
+  id: text("id").primaryKey(),
+  taskId: text("task_id")
+    .notNull()
+    .references(() => tasks.id, { onDelete: "cascade" }),
+  uploaderId: text("uploader_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Sanitised display name; never used to build the storage key. */
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  /** R2 object key: attachments/<workspaceId>/<taskId>/<attachmentId>. */
+  r2Key: text("r2_key").notNull().unique(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});

@@ -468,3 +468,30 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S22 — Cloudflare R2 File Attachments (#30)**.
+
+---
+
+## Entry #023 — S22: Cloudflare R2 File Attachments (#30)
+**Slice(s):** `S22` | **Wave:** Wave 3 | **Status:** Completed
+
+### What Was Built
+- **Storage:** an `ATTACHMENTS` R2 bucket binding in `wrangler.jsonc` (typed as optional on `Bindings`, so an environment without a bucket returns `503` instead of crashing) and a new `attachments` table with migration `0003_dear_goblin_queen.sql` (applied and verified on wrangler's local D1).
+- **API** (`/api/tasks/:taskId/attachments`): `GET` list (with uploader name), `POST` multipart upload, `GET .../:id/download`, `DELETE .../:id`. Every route goes through `getTaskForMember`, so it inherits the RISK-06 workspace guard. Downloads and deletes are scoped by both attachment id and the task id in the URL.
+- **Upload validation** (`src/shared/validators/attachment.ts`, shared by client and server): 10 MB limit, 20 files per task, allowlist of image / PDF / text / CSV / zip / Office types, and an early `Content-Length` rejection before the body is buffered. SVG and HTML are deliberately not allowed. Declared image and PDF types are verified by magic bytes, so a renamed HTML file cannot be stored as a "png" (`415`).
+- **Safe serving:** objects live under an id-only key (`attachments/<workspaceId>/<taskId>/<attachmentId>`, never the user's file name). Only verified image types can render inline (`?disposition=inline`, used for previews); everything else downloads. Responses carry `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: private`. File names are sanitised (basename only, control characters and quotes removed, length capped) so they cannot inject headers.
+- **Consistency:** a failed R2 write returns `502` with no row; a failed DB insert deletes the just-written object. Deleting a task (and its subtasks), a list or a board now collects the affected object keys first and purges them from R2 afterwards, because SQL `ON DELETE CASCADE` cannot reach R2 (`lib/attachments.ts`). Delete permission is the uploader or a workspace admin.
+- **UI:** `AttachmentsSection` in the task drawer, with a picker plus drag-and-drop, client-side pre-checks (size, type, count) with toasts, image thumbnails that open the inline preview, download links, size, uploader and relative time, and a delete control shown only to those who may use it.
+- Added 21 tests: 6 shared validator unit tests, 9 API tests, 6 `AttachmentList` rendering tests and an in-memory R2 test double (`test-utils/r2-mock.ts`). The API tests cover the round trip, id-only keys, every validation failure including spoofed types, the per-task cap, header hardening and injection, cross-tenant and task-scoping regressions, uploader versus admin delete rights, purge on task, list and board deletion (mutation-checked: removing the purge fails it), and storage failures (503, 502, and compensation of a failed insert).
+
+### Bugs Found & Fixed
+- The sanitiser's first draft turned `../../etc/passwd` into `" .. etc passwd"` (leading space and dot remnants). Its unit test caught this before release; it now keeps only the basename.
+
+### Key Decisions & Trade-offs
+- **Remote infrastructure is not provisioned.** The D1 `database_id` in `wrangler.jsonc` is still a placeholder, so nothing has been deployed or created in the Cloudflare account. Local `wrangler dev` simulates R2 automatically. Before the first remote deploy, run `wrangler r2 bucket create taskflow-attachments`. This is a deploy step and was intentionally not run here.
+- Uploads are buffered in the Worker (10 MB cap) so size and magic-byte checks are exact. Streaming direct-to-R2 uploads would need pre-signed URLs and is out of scope.
+- R2 cleanup is best-effort: if a purge fails after the rows are gone, objects are orphaned and logged (RISK-10). A periodic reconciliation sweep is a possible follow-up.
+- Files are not virus-scanned, and image previews rely on the browser's own decoder.
+- Same verification gap as earlier UI slices: the picker, drag-and-drop and previews have not been exercised in a real browser, and nothing has run against real R2 (only the in-memory double).
+
+### Next Up
+- **S23 — Real-Time Board Sync via Cloudflare Durable Objects (#31)**.
