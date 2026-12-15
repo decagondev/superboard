@@ -194,7 +194,7 @@ describe("Task move persistence (S10)", () => {
         nextPosition: 2048,
       });
       expect(within.status).toBe(200);
-      expect(within.json).toMatchObject({ listId, position: 1536, rebalanceRequired: false });
+      expect(within.json).toMatchObject({ listId, position: 1536, rebalanced: false });
 
       // cross list: move A to the empty "Done" list
       const cross = await api(env, adminCookie, `/api/tasks/${ids[0]}/move`, "PATCH", { targetListId: doneId });
@@ -212,7 +212,7 @@ describe("Task move persistence (S10)", () => {
     }
   });
 
-  it("flags rebalanceRequired when neighbours are too close and rejects inverted bounds", async () => {
+  it("flags rebalanced when neighbours are too close and rejects inverted bounds", async () => {
     const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
     try {
       const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
@@ -225,7 +225,7 @@ describe("Task move persistence (S10)", () => {
         nextPosition: 1.0005,
       });
       expect(tight.status).toBe(200);
-      expect(tight.json.rebalanceRequired).toBe(true);
+      expect(tight.json.rebalanced).toBe(true);
 
       const inverted = await api(env, adminCookie, `/api/tasks/${id}/move`, "PATCH", {
         targetListId: listId,
@@ -235,6 +235,115 @@ describe("Task move persistence (S10)", () => {
       expect(inverted.status).toBe(400);
 
       expect((await api(env, adminCookie, "/api/tasks/nope/move", "PATCH", { targetListId: listId })).status).toBe(404);
+    } finally {
+      d1.close();
+    }
+  });
+});
+
+
+describe("Task position rebalancing (S12 / RISK-03 regression)", () => {
+  it("survives 40 repeated inserts between the same neighbours and preserves exact order", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const create = async (title: string) =>
+        (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title })).json.task.id as string;
+      const fetchSorted = async () =>
+        (await api(env, adminCookie, `/api/tasks?boardId=${boardId}`)).json.tasks as Array<{
+          id: string;
+          title: string;
+          position: number;
+        }>;
+
+      const aId = await create("A");
+      await create("B");
+
+      const expected: string[] = [];
+      let rebalances = 0;
+      for (let i = 1; i <= 40; i++) {
+        const id = await create(`N${i}`);
+        const others = (await fetchSorted()).filter((t) => t.id !== id);
+        const a = others.find((t) => t.id === aId)!;
+        const after = others[others.indexOf(a) + 1];
+
+        const res = await api(env, adminCookie, `/api/tasks/${id}/move`, "PATCH", {
+          targetListId: listId,
+          prevPosition: a.position,
+          nextPosition: after.position,
+        });
+        expect(res.status).toBe(200);
+        expected.unshift(`N${i}`);
+
+        const now = await fetchSorted();
+        expect(now.map((t) => t.title)).toEqual(["A", ...expected, "B"]);
+        // strictly increasing: no two cards ever share a position
+        for (let k = 1; k < now.length; k++) {
+          expect(now[k].position).toBeGreaterThan(now[k - 1].position);
+        }
+        if (res.json.rebalanced) {
+          rebalances++;
+          now.forEach((t, idx) => expect(t.position).toBe((idx + 1) * 1024));
+          expect(res.json.position).toBe(now.find((t) => t.id === id)!.position);
+        }
+      }
+      expect(rebalances).toBeGreaterThan(0);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("rebalances the target list when moving across lists and leaves the source list untouched", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const other = await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "Done" });
+      const otherId = other.json.list.id as string;
+
+      const mk = async (lid: string, title: string, position: number) =>
+        (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId: lid, title, position })).json.task.id as string;
+      const src = await mk(listId, "Src", 7.5);
+      const x = await mk(otherId, "X", 1);
+      const y = await mk(otherId, "Y", 1.0004);
+
+      const res = await api(env, adminCookie, `/api/tasks/${src}/move`, "PATCH", {
+        targetListId: otherId,
+        prevPosition: 1,
+        nextPosition: 1.0004,
+      });
+      expect(res.json.rebalanced).toBe(true);
+
+      const rows = d1.sqlite
+        .prepare("SELECT title, list_id, position FROM tasks ORDER BY list_id, position")
+        .all() as Array<{ title: string; list_id: string; position: number }>;
+      const inOther = rows.filter((r) => r.list_id === otherId);
+      expect(inOther.map((r) => r.title)).toEqual(["X", "Src", "Y"]);
+      expect(inOther.map((r) => r.position)).toEqual([1024, 2048, 3072]);
+      expect(rows.filter((r) => r.list_id === listId)).toHaveLength(0);
+      expect([x, y]).toHaveLength(2);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("heals tasks that already share an identical position", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const mk = async (title: string, position: number) =>
+        (await api(env, adminCookie, "/api/tasks", "POST", { boardId, listId, title, position })).json.task.id as string;
+      await mk("P", 5);
+      await mk("Q", 5);
+      const moved = await mk("Z", 99);
+
+      const res = await api(env, adminCookie, `/api/tasks/${moved}/move`, "PATCH", {
+        targetListId: listId,
+        prevPosition: 5,
+        nextPosition: 5,
+      });
+      expect(res.json.rebalanced).toBe(true);
+      const rows = d1.sqlite.prepare("SELECT position FROM tasks ORDER BY position").all() as Array<{ position: number }>;
+      expect(rows.map((r) => r.position)).toEqual([1024, 2048, 3072]);
     } finally {
       d1.close();
     }

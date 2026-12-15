@@ -1,11 +1,12 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { lists } from "../../db/schema";
 import { getBoardForMember, getListForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
+import { planRebalance } from "@shared/utils/rebalance";
 import { createListSchema, moveListSchema, updateListSchema } from "@shared/validators/list";
 import type { AppEnv } from "../../types";
 
@@ -117,8 +118,23 @@ export const listsRoutes = new Hono<AppEnv>()
     }
 
     const position = getPositionBetween(prevPosition, nextPosition);
-    const rebalanceRequired = needsRebalance(position, prevPosition, nextPosition);
+    const rebalanced = needsRebalance(position, prevPosition, nextPosition);
+    let finalPosition = position;
 
-    await db.update(lists).set({ position }).where(eq(lists.id, listId));
-    return c.json({ listId, position, rebalanceRequired });
+    if (rebalanced) {
+      // S12 / RISK-03: re-space every column on the board atomically, preserving order.
+      const siblings = await db
+        .select({ id: lists.id, position: lists.position })
+        .from(lists)
+        .where(and(eq(lists.boardId, access.list.boardId), ne(lists.id, listId)));
+      const plan = planRebalance(siblings, listId, prevPosition);
+      finalPosition = plan.find((p) => p.id === listId)!.position;
+      const [first, ...rest] = plan.map((p) =>
+        db.update(lists).set({ position: p.position }).where(eq(lists.id, p.id))
+      );
+      await db.batch([first, ...rest]);
+    } else {
+      await db.update(lists).set({ position }).where(eq(lists.id, listId));
+    }
+    return c.json({ listId, position: finalPosition, rebalanced });
   });

@@ -126,7 +126,7 @@ describe("List move persistence (S11)", () => {
         nextPosition: 2048,
       });
       expect(mid.status).toBe(200);
-      expect(mid.json).toMatchObject({ listId: ids[2], position: 1536, rebalanceRequired: false });
+      expect(mid.json).toMatchObject({ listId: ids[2], position: 1536, rebalanced: false });
 
       // A to the end
       const end = await api(env, adminCookie, `/api/lists/${ids[0]}/move`, "PATCH", { prevPosition: 2048 });
@@ -148,7 +148,7 @@ describe("List move persistence (S11)", () => {
 
       expect((await api(env, adminCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 9, nextPosition: 1 })).status).toBe(400);
       const tight = await api(env, adminCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 1, nextPosition: 1.0005 });
-      expect(tight.json.rebalanceRequired).toBe(true);
+      expect(tight.json.rebalanced).toBe(true);
       expect((await api(env, adminCookie, "/api/lists/nope/move", "PATCH", {})).status).toBe(404);
     } finally {
       d1.close();
@@ -165,6 +165,56 @@ describe("List move persistence (S11)", () => {
       expect((await api(env, guestCookie, `/api/lists/${id}/move`, "PATCH", { prevPosition: 5000 })).status).toBe(403);
       const row = d1.sqlite.prepare("SELECT position FROM lists WHERE id = ?").get(id) as { position: number };
       expect(row.position).toBe(1024);
+    } finally {
+      d1.close();
+    }
+  });
+});
+
+
+describe("List position rebalancing (S12 / RISK-03 regression)", () => {
+  it("survives 40 repeated column inserts between the same neighbours and preserves exact order", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const boardId = await makeBoard(env, adminCookie, workspaceId);
+      const create = async (title: string) =>
+        (await api(env, adminCookie, "/api/lists", "POST", { boardId, title })).json.list.id as string;
+      const fetchSorted = async () =>
+        (await api(env, adminCookie, `/api/lists?boardId=${boardId}`)).json.lists as Array<{
+          id: string;
+          title: string;
+          position: number;
+        }>;
+
+      const aId = await create("A");
+      await create("B");
+
+      const expected: string[] = [];
+      let rebalances = 0;
+      for (let i = 1; i <= 40; i++) {
+        const id = await create(`N${i}`);
+        const others = (await fetchSorted()).filter((l) => l.id !== id);
+        const a = others.find((l) => l.id === aId)!;
+        const after = others[others.indexOf(a) + 1];
+
+        const res = await api(env, adminCookie, `/api/lists/${id}/move`, "PATCH", {
+          prevPosition: a.position,
+          nextPosition: after.position,
+        });
+        expect(res.status).toBe(200);
+        expected.unshift(`N${i}`);
+
+        const now = await fetchSorted();
+        expect(now.map((l) => l.title)).toEqual(["A", ...expected, "B"]);
+        for (let k = 1; k < now.length; k++) {
+          expect(now[k].position).toBeGreaterThan(now[k - 1].position);
+        }
+        if (res.json.rebalanced) {
+          rebalances++;
+          now.forEach((l, idx) => expect(l.position).toBe((idx + 1) * 1024));
+        }
+      }
+      expect(rebalances).toBeGreaterThan(0);
     } finally {
       d1.close();
     }
