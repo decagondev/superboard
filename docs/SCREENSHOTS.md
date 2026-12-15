@@ -36,8 +36,14 @@ A step is an object with exactly one of these keys:
 | `{ "dragHold": { "from": target, "to": target } }` / `{ "mouseUp": true }` | pick a card up and leave it hovering, so the shot shows a drag in progress |
 | `{ "viewport": "mobile" }` | resize mid-shot |
 | `{ "evaluate": "js" }` | run a snippet in the page |
+| `{ "focus": target }` | move keyboard focus to an element (for focus-ring shots) |
+| `{ "upload": { "target": target, "files": ["docs/ARCHITECTURE.md"] } }` | choose files in a file input |
+| `{ "failRoute": { "pattern": "**/api/x", "status": 500 } }` | make matching network calls fail, to show error handling |
+| `{ "fulfillRoute": { "pattern": "**/api/x", "json": {...} } }` | answer matching calls with a crafted payload |
 
 A `target` is a CSS selector string, or `{ "role": "button", "name": "Save" }`, `{ "label": "Email" }`, `{ "placeholder": "..." }`, `{ "text": "..." }` or `{ "selector": ".x" }` (each accepts `nth` and `exact`).
+
+**Companion windows.** A shot can carry `"companion": { "as": "grace", "setup": [steps], "act": [steps] }`: a second browser window signed in as the other demo user runs `setup`, the main window runs its own steps, then the companion runs `act` while the main window watches (used by `realtime-sync`). The companion must be a different user from `as`, and the shot needs a `then` list of steps to run afterwards.
 
 The manifest is validated before anything starts: unknown ids, duplicate ids, missing captions and unknown step kinds are errors, and `--only` with a typo fails instead of silently capturing nothing.
 

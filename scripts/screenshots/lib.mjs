@@ -17,6 +17,7 @@ export const VIEWPORTS = {
 export const STEP_KINDS = [
   "goto", "click", "fill", "press", "hover", "wait", "waitFor",
   "scrollTo", "dragHold", "mouseUp", "viewport", "evaluate",
+  "focus", "upload", "failRoute", "fulfillRoute",
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -46,6 +47,18 @@ export function validateManifest(manifest) {
       if (kinds.length !== 1) errors.push(`${where}.steps[${j}]: exactly one step kind is required (${STEP_KINDS.join(", ")})`);
     });
     if (shot.clip && typeof shot.clip !== "string") errors.push(`${where}: clip must be a CSS selector string`);
+    if (shot.companion) {
+      const c = shot.companion;
+      if (!["ada", "grace"].includes(c.as)) errors.push(`${where}: companion.as must be ada or grace`);
+      if (c.as === (shot.as ?? "ada")) errors.push(`${where}: companion must be a different user from the main window`);
+      for (const key of ["setup", "act"]) {
+        if (!Array.isArray(c[key]) || c[key].length === 0) errors.push(`${where}: companion.${key} must be a non-empty array of steps`);
+        (c[key] ?? []).forEach((step, j) => {
+          if (Object.keys(step ?? {}).filter((k) => STEP_KINDS.includes(k)).length !== 1) errors.push(`${where}: companion.${key}[${j}] needs exactly one step kind`);
+        });
+      }
+      if (!Array.isArray(shot.then) || shot.then.length === 0) errors.push(`${where}: a companion shot needs \`then\` steps to wait for the other window's effect`);
+    }
   });
   return errors;
 }
