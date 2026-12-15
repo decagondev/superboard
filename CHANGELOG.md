@@ -14,6 +14,7 @@ All notable changes to Superboard are recorded here. The format follows [Keep a 
 
 - **BUG-019** (P3, Release tooling): The generated changelog would have moved a slice finished after a release (S35) into that release's Added list, rewriting what the release contained.
 - **BUG-020** (P2, CI / Tests): The first CI run after GitHub Actions came back failed: the all-pages axe test in site.test.mjs timed out at Vitest's default 5 s.
+- **BUG-021** (P2, Accessibility): The sign-in and create-account forms had <label> elements that were not associated with their inputs, so screen readers announced the fields with no label,…
 
 ## [0.1.0] - 2026-12-15
 

@@ -883,3 +883,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - #88 (auth labels), then file storage without R2.
+
+---
+
+## Entry #039 — Fix: Auth Form Labels (#88)
+**Slice(s):** Post-S35 (fix) | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- The sign-in and create-account fields are now properly labelled: `htmlFor` on each label, a unique `useId`-based `id` on each input. Clicking a label focuses its field, and screen readers and voice control get a real name.
+- `AuthScreen.test.tsx` (6 tests): every field is reachable through `getByLabelText` in both modes, clicking label text moves focus, the form can be filled and submitted using only labels, ids are unique, and axe passes. Five of the six fail without the fix (mutation-checked); the sixth, axe, passes either way, which is the point of the next item.
+- The shared accessibility helper (`a11yViolations`) now also fails any form control whose only name is a placeholder, with its own tests. Every component already in the axe audit passes it, so the auth screen was the only offender.
+
+### Bugs Found & Fixed
+- **BUG-021:** the labels were detached from their inputs. It was found while driving the live deployment's sign-up form with `getByLabel`, not by the existing audit: `AuthScreen` was not audited, and axe treats a placeholder as an accessible name, so it would have passed anyway.
+
+### Key Decisions & Trade-offs
+- Tightening the shared helper rather than only auditing one more component means a future placeholder-only field fails in whichever component test renders it.
+- Controls hidden with the `hidden` attribute (the attachment file input, which is opened by a button) are exempt.
+
+### Next Up
+- File storage without R2, so attachments work on the card-free deployment.

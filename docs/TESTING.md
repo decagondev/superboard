@@ -33,6 +33,8 @@ axe runs over the real components (cards, columns, list view, calendar, drawer, 
 
 **What they caught.** BUG-010 (P1): kanban cards were `role="button"` containers holding other buttons, so screen readers treated the inner controls as inert. BUG-011 (P1): list rows with no table parent. BUG-012: an invalid dialog role.
 
+**A blind spot, and its fix.** axe accepts a placeholder as a field's name, so BUG-021 (auth form labels not attached to their inputs) passed every axe check. The shared helper now also rejects any form control named only by a placeholder, and the auth screen is audited.
+
 **Their limit.** Colour contrast needs rendering, so it is switched off in jsdom. The generated project site is audited for contrast in real Chrome (`pnpm site:audit`); the app itself has not had a contrast audit.
 
 ## 5. Smoke tests: the real runtime
