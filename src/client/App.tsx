@@ -10,6 +10,9 @@ import { WorkspaceMembersPanel } from "@/features/workspaces/components/Workspac
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
 import { ToastViewport } from "@/lib/toast";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { CommandPaletteHost, OPEN_PALETTE_EVENT } from "@/features/palette/CommandPaletteHost";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { setSearchParams, useSearchParam } from "@/lib/url-state";
 import { filtersToParams, EMPTY_FILTERS } from "@/features/tasks/lib/filter";
 
@@ -52,6 +55,8 @@ export function App() {
     setSearchParams({ task: null, board: id, page: null, ...filtersToParams(EMPTY_FILTERS) });
   }
 
+  useDocumentTitle(openBoard ? openBoard.name : onMyTasks ? "My Tasks" : null);
+
   function openMyTasks() {
     setSearchParams({ page: "my-tasks", board: null, task: null, ...filtersToParams(EMPTY_FILTERS) });
   }
@@ -72,6 +77,12 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-sky-600 focus:px-3 focus:py-2 focus:text-sm focus:text-white"
+      >
+        Skip to main content
+      </a>
       <header className="border-b border-slate-800 px-6 py-4">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
@@ -99,6 +110,17 @@ export function App() {
                     : `D1 ${health?.db ?? "connected"}`}
               </span>
             </div>
+            {session?.user && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
+                aria-keyshortcuts="Control+K Meta+K"
+                className="hidden items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800 sm:flex"
+              >
+                Search &amp; commands
+                <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">Ctrl K</kbd>
+              </button>
+            )}
             {session?.user && (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-300">
@@ -135,7 +157,8 @@ export function App() {
             onOpenMyTasks={openMyTasks}
             myTasksActive={onMyTasks}
           />
-          <main className="flex-1 px-6 py-8">
+          <main id="main-content" tabIndex={-1} className="flex-1 px-6 py-8 outline-none">
+            <ErrorBoundary variant="section" resetKeys={[openBoardId, onMyTasks, activeWorkspace?.id]}>
             {onMyTasks ? (
               <MyTasksPage />
             ) : (
@@ -181,8 +204,21 @@ export function App() {
             )}
               </>
             )}
+            </ErrorBoundary>
           </main>
         </div>
+      )}
+      {session?.user && (
+        <CommandPaletteHost
+          boards={(boardsData?.boards ?? []).map((b) => ({ id: b.id, name: b.name }))}
+          openBoard={openBoard ? { id: openBoard.id, name: openBoard.name } : null}
+          onGoToBoard={openBoardById}
+          onGoToBoards={() => openBoardById(null)}
+          onGoToMyTasks={openMyTasks}
+          onClearFilters={() =>
+            setSearchParams(filtersToParams(EMPTY_FILTERS), { replace: true })
+          }
+        />
       )}
       <ToastViewport />
     </div>

@@ -76,37 +76,43 @@ export function ListView({
 
   return (
     <div data-testid="list-view" className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60">
-      <div className="min-w-[56rem]">
-        <div
-          role="row"
-          className="flex border-b border-slate-800 px-3 py-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase"
-        >
-          {HEADERS.map((h, i) => (
-            <div key={h} role="columnheader" className={`${COLS[i]} px-2`}>
-              {h}
-            </div>
-          ))}
+      <div role="table" aria-label="Tasks grouped by section" className="min-w-[56rem]">
+        <div role="rowgroup">
+          <div
+            role="row"
+            className="flex border-b border-slate-800 px-3 py-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase"
+          >
+            {HEADERS.map((h, i) => (
+              <div key={h} role="columnheader" className={`${COLS[i]} px-2`}>
+                {h}
+              </div>
+            ))}
+          </div>
         </div>
 
         {sections.map(({ list, tasks, doneCount }) => {
           const isCollapsed = collapsed.has(list.id);
           return (
-            <section key={list.id} data-testid="list-section" aria-label={`Section ${list.title}`}>
-              <button
-                type="button"
-                aria-expanded={!isCollapsed}
-                onClick={() => toggleSection(list.id)}
-                className="flex w-full items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 py-2 text-left text-sm font-semibold text-slate-200 hover:bg-slate-800/70"
-              >
-                {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                <span className="truncate">{list.title}</span>
-                <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-normal text-slate-400">
-                  {doneCount}/{tasks.length}
-                </span>
-              </button>
+            <div key={list.id} role="rowgroup" data-testid="list-section" aria-label={`Section ${list.title}`}>
+              <div role="row">
+                <div role="cell" aria-colspan={HEADERS.length}>
+                  <button
+                    type="button"
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleSection(list.id)}
+                    className="flex w-full items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 py-2 text-left text-sm font-semibold text-slate-200 hover:bg-slate-800/70"
+                  >
+                    {isCollapsed ? <ChevronRight className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+                    <span className="truncate">{list.title}</span>
+                    <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-normal text-slate-400">
+                      {doneCount}/{tasks.length}
+                    </span>
+                  </button>
+                </div>
+              </div>
 
               {!isCollapsed && (
-                <div>
+                <>
                   {tasks.map((task) => (
                     <TaskRow
                       key={task.id}
@@ -120,16 +126,20 @@ export function ListView({
                     />
                   ))}
                   {tasks.length === 0 && (
-                    <p className="px-5 py-2 text-xs text-slate-500">
-                      {filtered ? "No matching cards" : "No tasks in this section"}
-                    </p>
+                    <div role="row">
+                      <div role="cell" aria-colspan={HEADERS.length} className="px-5 py-2 text-xs text-slate-500">
+                        {filtered ? "No matching cards" : "No tasks in this section"}
+                      </div>
+                    </div>
                   )}
-                  <div className="px-5 pb-2">
-                    <TaskComposer onAdd={(title) => onAddTask(list.id, title)} />
+                  <div role="row">
+                    <div role="cell" aria-colspan={HEADERS.length} className="px-5 pb-2">
+                      <TaskComposer onAdd={(title) => onAddTask(list.id, title)} />
+                    </div>
                   </div>
-                </div>
+                </>
               )}
-            </section>
+            </div>
           );
         })}
       </div>
