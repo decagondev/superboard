@@ -32,6 +32,7 @@ import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
 import { TaskDrawer } from "@/features/tasks/components/TaskDrawer";
 import { useSearchParam } from "@/lib/url-state";
 import { computeMove } from "@/features/tasks/lib/move";
+import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
   buildNewTask,
   useCreateTask,
@@ -72,7 +73,8 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
 
   const lists = sortByPosition(data?.lists ?? []);
   const allTasks = tasksData?.tasks ?? [];
-  const openTask = openTaskId ? allTasks.find((t) => t.id === openTaskId) ?? null : null;
+  const topTasks = topLevelTasks(allTasks);
+  const openTask = openTaskId ? topTasks.find((t) => t.id === openTaskId) ?? null : null;
 
   // A stale or foreign ?task= id (deleted card, shared link) is dropped once tasks have loaded.
   useEffect(() => {
@@ -127,7 +129,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
     if (overId.startsWith(LIST_DROP_PREFIX)) {
       targetListId = overId.slice(LIST_DROP_PREFIX.length);
     } else {
-      const overTask = allTasks.find((t) => t.id === overId);
+      const overTask = topTasks.find((t) => t.id === overId);
       if (!overTask) return;
       targetListId = overTask.listId;
       overTaskId = overTask.id;
@@ -138,7 +140,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
       overTaskId && activeRect && activeRect.top > over.rect.top + over.rect.height / 2
     );
 
-    const move = computeMove(allTasks, String(active.id), targetListId, overTaskId, placeAfter);
+    const move = computeMove(topTasks, String(active.id), targetListId, overTaskId, placeAfter);
     if (move) moveTask.mutate(move);
   }
 
@@ -187,7 +189,8 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
             <ListColumn
               key={list.id}
               list={list}
-              tasks={sortByPosition(allTasks.filter((t) => t.listId === list.id))}
+              tasks={sortByPosition(topTasks.filter((t) => t.listId === list.id))}
+              getProgress={(id) => subtaskProgress(allTasks, id)}
               onRename={(next) => renameList.mutate({ listId: list.id, title: next })}
               onDelete={() => deleteList.mutate(list.id)}
               onAddTask={(cardTitle) =>
@@ -250,6 +253,16 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
           listTitle={lists.find((l) => l.id === openTask.listId)?.title}
           onClose={() => setOpenTaskId(null)}
           onUpdate={(patch) => updateTask.mutate({ taskId: openTask.id, ...patch })}
+          subtasks={subtasksOf(allTasks, openTask.id)}
+          onAddSubtask={(subTitle) =>
+            createTask.mutate(
+              buildNewTask(boardId, openTask.listId, subTitle, allTasks, openTask.id)
+            )
+          }
+          onToggleSubtask={(t) =>
+            toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
+          }
+          onDeleteSubtask={(t) => deleteTask.mutate(t.id)}
         />
       )}
     </section>

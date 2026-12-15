@@ -4,12 +4,14 @@ import { Trash2 } from "lucide-react";
 import type { TaskItem } from "../hooks/useTasks";
 import { dueDateStatus, formatDueDate } from "../lib/due-date";
 import { PRIORITY_STYLES } from "./TaskDrawer";
+import type { SubtaskProgress } from "../lib/subtasks";
 
 type Props = {
   task: TaskItem;
   onToggle: (task: TaskItem) => void;
   onDelete: (task: TaskItem) => void;
   onOpen?: (task: TaskItem) => void;
+  progress?: SubtaskProgress;
 };
 
 const DUE_STYLES = {
@@ -23,6 +25,7 @@ export function TaskCardView({
   onToggle,
   onDelete,
   onOpen,
+  progress,
 }: Props) {
   const due = dueDateStatus(task.dueDate, task.isCompleted);
   return (
@@ -45,7 +48,10 @@ export function TaskCardView({
         >
           {task.title}
         </button>
-        {(task.priority !== "medium" || task.dueDate || task.description) && (
+        {(task.priority !== "medium" ||
+          task.dueDate ||
+          task.description ||
+          (progress && progress.total > 0)) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
             {task.priority !== "medium" && (
               <span
@@ -61,6 +67,19 @@ export function TaskCardView({
                 className={`rounded px-1.5 py-0.5 ${DUE_STYLES[due ?? "upcoming"]}`}
               >
                 {formatDueDate(task.dueDate)}
+              </span>
+            )}
+            {progress && progress.total > 0 && (
+              <span
+                data-testid="subtask-progress"
+                title="Subtasks completed"
+                className={`rounded px-1.5 py-0.5 ${
+                  progress.done === progress.total
+                    ? "bg-emerald-500/20 text-emerald-200"
+                    : "bg-slate-800 text-slate-300"
+                }`}
+              >
+                ☑ {progress.done}/{progress.total}
               </span>
             )}
             {task.description && (

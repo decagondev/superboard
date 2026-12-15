@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { lists, tasks } from "../../db/schema";
 import { getBoardForMember, getTaskForMember } from "../../lib/permissions";
@@ -64,12 +64,19 @@ export const tasksRoutes = new Hono<AppEnv>()
 
     if (body.parentTaskId) {
       const [parent] = await db
-        .select({ id: tasks.id })
+        .select({ id: tasks.id, listId: tasks.listId, parentTaskId: tasks.parentTaskId })
         .from(tasks)
         .where(and(eq(tasks.id, body.parentTaskId), eq(tasks.boardId, body.boardId)))
         .limit(1);
       if (!parent) {
         return c.json({ error: "Parent task not found on this board" }, 404);
+      }
+      // S14: checklists are one level deep and live in their parent's list.
+      if (parent.parentTaskId) {
+        return c.json({ error: "Subtasks cannot have subtasks" }, 400);
+      }
+      if (parent.listId !== body.listId) {
+        return c.json({ error: "Subtask must be in its parent's list" }, 400);
       }
     }
 
@@ -88,7 +95,14 @@ export const tasksRoutes = new Hono<AppEnv>()
       const [last] = await db
         .select({ position: tasks.position })
         .from(tasks)
-        .where(eq(tasks.listId, body.listId))
+        .where(
+          and(
+            eq(tasks.listId, body.listId),
+            body.parentTaskId
+              ? eq(tasks.parentTaskId, body.parentTaskId)
+              : isNull(tasks.parentTaskId)
+          )
+        )
         .orderBy(desc(tasks.position))
         .limit(1);
       position = getPositionBetween(last?.position ?? null, null);
@@ -154,7 +168,11 @@ export const tasksRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    await db.delete(tasks).where(eq(tasks.id, taskId));
+    // parent_task_id has no FK (SQLite cannot add one in place), so cascade explicitly.
+    await db.batch([
+      db.delete(tasks).where(eq(tasks.parentTaskId, taskId)),
+      db.delete(tasks).where(eq(tasks.id, taskId)),
+    ]);
     return c.json({ deletedTaskId: taskId });
   })
   .patch("/:taskId/move", zValidator("json", moveTaskSchema), async (c) => {
@@ -171,6 +189,10 @@ export const tasksRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
+    if (access.task.parentTaskId) {
+      return c.json({ error: "Subtasks cannot be moved between lists" }, 400);
+    }
+
     // BUG-004: a task may only move to a list on its own board.
     const [target] = await db
       .select({ id: lists.id })
@@ -180,6 +202,12 @@ export const tasksRoutes = new Hono<AppEnv>()
     if (!target) {
       return c.json({ error: "Target list not found on this board" }, 404);
     }
+
+    // Subtasks keep their parent's list_id so list/board cascades stay correct.
+    const syncChildren = db
+      .update(tasks)
+      .set({ listId: targetListId })
+      .where(eq(tasks.parentTaskId, taskId));
 
     const nextPos = getPositionBetween(prevPosition, nextPosition);
     const rebalanced = needsRebalance(nextPos, prevPosition, nextPosition);
@@ -192,7 +220,13 @@ export const tasksRoutes = new Hono<AppEnv>()
       const siblings = await db
         .select({ id: tasks.id, position: tasks.position })
         .from(tasks)
-        .where(and(eq(tasks.listId, targetListId), ne(tasks.id, taskId)));
+        .where(
+          and(
+            eq(tasks.listId, targetListId),
+            ne(tasks.id, taskId),
+            isNull(tasks.parentTaskId)
+          )
+        );
       const plan = planRebalance(siblings, taskId, prevPosition);
       finalPosition = plan.find((p) => p.id === taskId)!.position;
       const [first, ...rest] = plan.map((p) =>
@@ -205,12 +239,15 @@ export const tasksRoutes = new Hono<AppEnv>()
           )
           .where(eq(tasks.id, p.id))
       );
-      await db.batch([first, ...rest]);
+      await db.batch([first, ...rest, syncChildren]);
     } else {
-      await db
-        .update(tasks)
-        .set({ listId: targetListId, position: nextPos, updatedAt: now })
-        .where(eq(tasks.id, taskId));
+      await db.batch([
+        db
+          .update(tasks)
+          .set({ listId: targetListId, position: nextPos, updatedAt: now })
+          .where(eq(tasks.id, taskId)),
+        syncChildren,
+      ]);
     }
 
     return c.json({

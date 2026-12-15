@@ -17,10 +17,26 @@ type Props = {
   listTitle?: string;
   onClose: () => void;
   onUpdate: (patch: TaskPatch) => void;
+  subtasks: TaskItem[];
+  onAddSubtask: (title: string) => void;
+  onToggleSubtask: (task: TaskItem) => void;
+  onDeleteSubtask: (task: TaskItem) => void;
 };
 
 /** URL-synced slide-over. Each field saves on commit (blur / change) via an optimistic PATCH. */
-export function TaskDrawer({ task, listTitle, onClose, onUpdate }: Props) {
+export function TaskDrawer({
+  task,
+  listTitle,
+  onClose,
+  onUpdate,
+  subtasks,
+  onAddSubtask,
+  onToggleSubtask,
+  onDeleteSubtask,
+}: Props) {
+  const [newSubtask, setNewSubtask] = useState("");
+  const done = subtasks.filter((s) => s.isCompleted).length;
+
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [tab, setTab] = useState<"write" | "preview">("write");
@@ -136,6 +152,75 @@ export function TaskDrawer({ task, listTitle, onClose, onUpdate }: Props) {
           />
           Completed
         </label>
+
+        <section aria-label="Subtasks" data-testid="subtasks">
+          <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
+            <span>Subtasks</span>
+            {subtasks.length > 0 && (
+              <span data-testid="subtask-count">
+                {done}/{subtasks.length}
+              </span>
+            )}
+          </div>
+          {subtasks.length > 0 && (
+            <div
+              className="mb-2 h-1.5 overflow-hidden rounded bg-slate-800"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={subtasks.length}
+              aria-valuenow={done}
+            >
+              <div
+                className="h-full bg-emerald-500 transition-all"
+                style={{ width: `${(done / subtasks.length) * 100}%` }}
+              />
+            </div>
+          )}
+          <ul className="space-y-1">
+            {subtasks.map((s) => (
+              <li key={s.id} className="group flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={s.isCompleted}
+                  onChange={() => onToggleSubtask(s)}
+                  aria-label={`Mark subtask "${s.title}" ${s.isCompleted ? "incomplete" : "complete"}`}
+                  className="h-4 w-4 accent-sky-500"
+                />
+                <span
+                  className={`flex-1 break-words ${
+                    s.isCompleted ? "text-slate-500 line-through" : "text-slate-200"
+                  }`}
+                >
+                  {s.title}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Delete subtask ${s.title}`}
+                  onClick={() => onDeleteSubtask(s)}
+                  className="rounded px-1 text-slate-600 opacity-0 group-hover:opacity-100 hover:text-rose-400 focus:opacity-100"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <input
+            value={newSubtask}
+            onChange={(e) => setNewSubtask(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              const t = newSubtask.trim();
+              if (!t) return;
+              onAddSubtask(t);
+              setNewSubtask("");
+            }}
+            maxLength={200}
+            placeholder="Add a subtask…"
+            aria-label="New subtask title"
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-sky-500"
+          />
+        </section>
 
         <div className="flex flex-1 flex-col">
           <div className="mb-2 flex items-center justify-between">

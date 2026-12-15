@@ -440,3 +440,156 @@ describe("Task detail fields (S13)", () => {
     }
   });
 });
+
+
+describe("Subtasks (S14)", () => {
+  async function mkTask(env: Env, cookie: string, boardId: string, listId: string, title: string, extra: object = {}) {
+    const r = await api(env, cookie, "/api/tasks", "POST", { boardId, listId, title, ...extra });
+    return r;
+  }
+
+  it("creates, toggles and deletes subtasks linked via parent_task_id (smoke)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const parent = (await mkTask(env, adminCookie, boardId, listId, "Parent")).json.task.id as string;
+      const top2 = await mkTask(env, adminCookie, boardId, listId, "Other top-level");
+
+      const s1 = await mkTask(env, adminCookie, boardId, listId, "Step 1", { parentTaskId: parent });
+      const s2 = await mkTask(env, adminCookie, boardId, listId, "Step 2", { parentTaskId: parent });
+      expect(s1.status).toBe(201);
+      expect(s1.json.task.parentTaskId).toBe(parent);
+      // positions are scoped to the sibling group, not the whole list
+      expect(s1.json.task.position).toBe(1024);
+      expect(s2.json.task.position).toBe(2048);
+      expect(top2.json.task.position).toBe(2048);
+      const top3 = await mkTask(env, adminCookie, boardId, listId, "Next top-level");
+      expect(top3.json.task.position).toBe(3072);
+
+      const toggle = await api(env, adminCookie, `/api/tasks/${s1.json.task.id}`, "PATCH", { isCompleted: true });
+      expect(toggle.json.task.isCompleted).toBe(true);
+
+      const list = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      const subs = list.json.tasks.filter((t: { parentTaskId: string | null }) => t.parentTaskId === parent);
+      expect(subs).toHaveLength(2);
+
+      // deleting a subtask leaves the parent and sibling alone
+      expect((await api(env, adminCookie, `/api/tasks/${s1.json.task.id}`, "DELETE")).status).toBe(200);
+      const after = await api(env, adminCookie, `/api/tasks?boardId=${boardId}`);
+      expect(after.json.tasks.map((t: { title: string }) => t.title).sort()).toEqual(
+        ["Next top-level", "Other top-level", "Parent", "Step 2"].sort()
+      );
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("rejects nesting, wrong list, foreign parents and cross-tenant subtask creation", async () => {
+    const { d1, env, adminCookie, guestCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const other = await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "Done" });
+      const parent = (await mkTask(env, adminCookie, boardId, listId, "Parent")).json.task.id as string;
+      const sub = (await mkTask(env, adminCookie, boardId, listId, "Sub", { parentTaskId: parent })).json.task.id as string;
+
+      expect((await mkTask(env, adminCookie, boardId, listId, "Nested", { parentTaskId: sub })).status).toBe(400);
+      expect(
+        (await mkTask(env, adminCookie, boardId, other.json.list.id, "Wrong list", { parentTaskId: parent })).status
+      ).toBe(400);
+      expect((await mkTask(env, adminCookie, boardId, listId, "Ghost", { parentTaskId: "nope" })).status).toBe(404);
+
+      const board2 = await makeBoardWithList(env, adminCookie, workspaceId, "Second");
+      expect(
+        (await mkTask(env, adminCookie, board2.boardId, board2.listId, "Foreign parent", { parentTaskId: parent })).status
+      ).toBe(404);
+
+      expect((await mkTask(env, guestCookie, boardId, listId, "Hijack", { parentTaskId: parent })).status).toBe(403);
+      const rows = d1.sqlite.prepare("SELECT COUNT(*) AS n FROM tasks").get() as { n: number };
+      expect(rows.n).toBe(2);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("cascades parent deletion to its subtasks atomically (no orphans)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const parent = (await mkTask(env, adminCookie, boardId, listId, "Parent")).json.task.id as string;
+      const keep = (await mkTask(env, adminCookie, boardId, listId, "Keep")).json.task.id as string;
+      for (const n of ["a", "b", "c"]) {
+        await mkTask(env, adminCookie, boardId, listId, `sub-${n}`, { parentTaskId: parent });
+      }
+      await mkTask(env, adminCookie, boardId, listId, "keep-sub", { parentTaskId: keep });
+
+      expect((await api(env, adminCookie, `/api/tasks/${parent}`, "DELETE")).status).toBe(200);
+      const rows = d1.sqlite.prepare("SELECT title FROM tasks ORDER BY title").all() as Array<{ title: string }>;
+      expect(rows.map((r) => r.title)).toEqual(["Keep", "keep-sub"]);
+      const orphans = d1.sqlite
+        .prepare("SELECT COUNT(*) AS n FROM tasks WHERE parent_task_id IS NOT NULL AND parent_task_id NOT IN (SELECT id FROM tasks)")
+        .get() as { n: number };
+      expect(orphans.n).toBe(0);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("moves subtasks with their parent, forbids moving subtasks, and cascades list deletion", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const done = (await api(env, adminCookie, "/api/lists", "POST", { boardId, title: "Done" })).json.list.id as string;
+      const parent = (await mkTask(env, adminCookie, boardId, listId, "Parent")).json.task.id as string;
+      const sub = (await mkTask(env, adminCookie, boardId, listId, "Sub", { parentTaskId: parent })).json.task.id as string;
+
+      expect((await api(env, adminCookie, `/api/tasks/${sub}/move`, "PATCH", { targetListId: done })).status).toBe(400);
+
+      const moved = await api(env, adminCookie, `/api/tasks/${parent}/move`, "PATCH", { targetListId: done });
+      expect(moved.status).toBe(200);
+      const rows = d1.sqlite.prepare("SELECT title, list_id FROM tasks ORDER BY title").all() as Array<{ title: string; list_id: string }>;
+      expect(rows).toEqual([
+        { title: "Parent", list_id: done },
+        { title: "Sub", list_id: done },
+      ]);
+
+      // the old list no longer owns the children, so deleting it must not delete them
+      await api(env, adminCookie, `/api/lists/${listId}`, "DELETE");
+      expect((d1.sqlite.prepare("SELECT COUNT(*) AS n FROM tasks").get() as { n: number }).n).toBe(2);
+      // but deleting the new list removes parent and child together
+      await api(env, adminCookie, `/api/lists/${done}`, "DELETE");
+      expect((d1.sqlite.prepare("SELECT COUNT(*) AS n FROM tasks").get() as { n: number }).n).toBe(0);
+    } finally {
+      d1.close();
+    }
+  });
+
+  it("rebalancing a column never rewrites subtask positions (S12 interaction regression)", async () => {
+    const { d1, env, adminCookie, workspaceId } = await setupTwoUsers();
+    try {
+      const { boardId, listId } = await makeBoardWithList(env, adminCookie, workspaceId);
+      const a = (await mkTask(env, adminCookie, boardId, listId, "A", { position: 1 })).json.task.id as string;
+      await mkTask(env, adminCookie, boardId, listId, "B", { position: 1.0004 });
+      await mkTask(env, adminCookie, boardId, listId, "S", { parentTaskId: a, position: 7 });
+      const x = (await mkTask(env, adminCookie, boardId, listId, "X", { position: 50 })).json.task.id as string;
+
+      const res = await api(env, adminCookie, `/api/tasks/${x}/move`, "PATCH", {
+        targetListId: listId,
+        prevPosition: 1,
+        nextPosition: 1.0004,
+      });
+      expect(res.json.rebalanced).toBe(true);
+
+      const rows = d1.sqlite
+        .prepare("SELECT title, position, parent_task_id FROM tasks ORDER BY parent_task_id IS NOT NULL, position")
+        .all() as Array<{ title: string; position: number; parent_task_id: string | null }>;
+      expect(rows.filter((r) => !r.parent_task_id).map((r) => [r.title, r.position])).toEqual([
+        ["A", 1024],
+        ["X", 2048],
+        ["B", 3072],
+      ]);
+      expect(rows.find((r) => r.title === "S")?.position).toBe(7);
+    } finally {
+      d1.close();
+    }
+  });
+});

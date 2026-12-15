@@ -10,6 +10,7 @@ import { EditableListTitle } from "./EditableListTitle";
 import { TaskCard } from "@/features/tasks/components/TaskCard";
 import { TaskComposer } from "@/features/tasks/components/TaskComposer";
 import type { TaskItem } from "@/features/tasks/hooks/useTasks";
+import type { SubtaskProgress } from "@/features/tasks/lib/subtasks";
 
 export const LIST_DROP_PREFIX = "list:";
 export const COLUMN_PREFIX = "col:";
@@ -23,6 +24,7 @@ type Props = {
   onToggleTask: (task: TaskItem) => void;
   onDeleteTask: (task: TaskItem) => void;
   onOpenTask: (task: TaskItem) => void;
+  getProgress: (taskId: string) => SubtaskProgress;
 };
 
 export function ListColumn({
@@ -34,6 +36,7 @@ export function ListColumn({
   onToggleTask,
   onDeleteTask,
   onOpenTask,
+  getProgress,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
@@ -86,6 +89,7 @@ export function ListColumn({
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
               onOpen={onOpenTask}
+              progress={getProgress(task.id)}
             />
           ))}
         </SortableContext>
