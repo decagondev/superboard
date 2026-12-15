@@ -4,6 +4,8 @@ import { Markdown } from "@/components/Markdown";
 import { TASK_PRIORITIES } from "@shared/validators/board";
 import { dueDateInputValue } from "../lib/due-date";
 import type { TaskItem, TaskPatch } from "../hooks/useTasks";
+import { LabelPicker } from "@/features/labels/components/LabelPicker";
+import type { LabelItem } from "@/features/labels/hooks/useLabels";
 
 export const PRIORITY_STYLES: Record<TaskItem["priority"], string> = {
   low: "bg-slate-700/60 text-slate-200",
@@ -21,6 +23,11 @@ type Props = {
   onAddSubtask: (title: string) => void;
   onToggleSubtask: (task: TaskItem) => void;
   onDeleteSubtask: (task: TaskItem) => void;
+  labels: LabelItem[];
+  onToggleLabel: (labelId: string) => void;
+  onCreateLabel: (input: { name: string; color: string }) => Promise<unknown>;
+  onUpdateLabel: (input: { labelId: string; name?: string; color?: string }) => void;
+  onDeleteLabel: (labelId: string) => void;
 };
 
 /** URL-synced slide-over. Each field saves on commit (blur / change) via an optimistic PATCH. */
@@ -33,6 +40,11 @@ export function TaskDrawer({
   onAddSubtask,
   onToggleSubtask,
   onDeleteSubtask,
+  labels,
+  onToggleLabel,
+  onCreateLabel,
+  onUpdateLabel,
+  onDeleteLabel,
 }: Props) {
   const [newSubtask, setNewSubtask] = useState("");
   const done = subtasks.filter((s) => s.isCompleted).length;
@@ -152,6 +164,15 @@ export function TaskDrawer({
           />
           Completed
         </label>
+
+        <LabelPicker
+          labels={labels}
+          selectedIds={task.labelIds}
+          onToggle={onToggleLabel}
+          onCreate={onCreateLabel}
+          onUpdate={onUpdateLabel}
+          onDelete={onDeleteLabel}
+        />
 
         <section aria-label="Subtasks" data-testid="subtasks">
           <div className="mb-2 flex items-center justify-between text-xs text-slate-400">

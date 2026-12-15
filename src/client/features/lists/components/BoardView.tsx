@@ -32,6 +32,12 @@ import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
 import { TaskDrawer } from "@/features/tasks/components/TaskDrawer";
 import { useSearchParam } from "@/lib/url-state";
 import { computeMove } from "@/features/tasks/lib/move";
+import {
+  useCreateLabel,
+  useDeleteLabel,
+  useLabels,
+  useUpdateLabel,
+} from "@/features/labels/hooks/useLabels";
 import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
   buildNewTask,
@@ -40,6 +46,7 @@ import {
   useMoveTask,
   useTasks,
   useToggleTask,
+  useSetTaskLabels,
   useUpdateTask,
 } from "@/features/tasks/hooks/useTasks";
 
@@ -61,6 +68,12 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const deleteTask = useDeleteTask(boardId);
   const moveTask = useMoveTask(boardId);
   const updateTask = useUpdateTask(boardId);
+  const setTaskLabels = useSetTaskLabels(boardId);
+  const { data: labelsData } = useLabels(boardId);
+  const createLabel = useCreateLabel(boardId);
+  const updateLabel = useUpdateLabel(boardId);
+  const deleteLabel = useDeleteLabel(boardId);
+  const boardLabels = labelsData?.labels ?? [];
   const [openTaskId, setOpenTaskId] = useSearchParam("task");
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -191,6 +204,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
               list={list}
               tasks={sortByPosition(topTasks.filter((t) => t.listId === list.id))}
               getProgress={(id) => subtaskProgress(allTasks, id)}
+              getLabels={(t) => boardLabels.filter((l) => t.labelIds.includes(l.id))}
               onRename={(next) => renameList.mutate({ listId: list.id, title: next })}
               onDelete={() => deleteList.mutate(list.id)}
               onAddTask={(cardTitle) =>
@@ -263,6 +277,18 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
             toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
           }
           onDeleteSubtask={(t) => deleteTask.mutate(t.id)}
+          labels={boardLabels}
+          onToggleLabel={(labelId) =>
+            setTaskLabels.mutate({
+              taskId: openTask.id,
+              labelIds: openTask.labelIds.includes(labelId)
+                ? openTask.labelIds.filter((id) => id !== labelId)
+                : [...openTask.labelIds, labelId],
+            })
+          }
+          onCreateLabel={(input) => createLabel.mutateAsync(input)}
+          onUpdateLabel={(input) => updateLabel.mutate(input)}
+          onDeleteLabel={(id) => deleteLabel.mutate(id)}
         />
       )}
     </section>

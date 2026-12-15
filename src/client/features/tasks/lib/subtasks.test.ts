@@ -7,6 +7,7 @@ const t = (id: string, parentTaskId: string | null, position: number, isComplete
   boardId: "b",
   listId,
   parentTaskId,
+  labelIds: [],
   title: id,
   position,
   isCompleted,

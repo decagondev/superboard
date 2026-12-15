@@ -11,6 +11,7 @@ import { TaskCard } from "@/features/tasks/components/TaskCard";
 import { TaskComposer } from "@/features/tasks/components/TaskComposer";
 import type { TaskItem } from "@/features/tasks/hooks/useTasks";
 import type { SubtaskProgress } from "@/features/tasks/lib/subtasks";
+import type { LabelItem } from "@/features/labels/hooks/useLabels";
 
 export const LIST_DROP_PREFIX = "list:";
 export const COLUMN_PREFIX = "col:";
@@ -25,6 +26,7 @@ type Props = {
   onDeleteTask: (task: TaskItem) => void;
   onOpenTask: (task: TaskItem) => void;
   getProgress: (taskId: string) => SubtaskProgress;
+  getLabels: (task: TaskItem) => LabelItem[];
 };
 
 export function ListColumn({
@@ -37,6 +39,7 @@ export function ListColumn({
   onDeleteTask,
   onOpenTask,
   getProgress,
+  getLabels,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
@@ -90,6 +93,7 @@ export function ListColumn({
               onDelete={onDeleteTask}
               onOpen={onOpenTask}
               progress={getProgress(task.id)}
+              labels={getLabels(task)}
             />
           ))}
         </SortableContext>

@@ -103,3 +103,26 @@ export async function getTaskForMember(
 
   return { status: "ok" as const, task, board: access.board, membership: access.membership };
 }
+
+export async function getLabelForMember(
+  db: DrizzleD1Database<typeof schema>,
+  labelId: string,
+  userId: string
+) {
+  const [label] = await db
+    .select()
+    .from(schema.labels)
+    .where(eq(schema.labels.id, labelId))
+    .limit(1);
+
+  if (!label) {
+    return { status: "not_found" as const };
+  }
+
+  const access = await getBoardForMember(db, label.boardId, userId);
+  if (access.status !== "ok") {
+    return { status: access.status === "not_found" ? ("not_found" as const) : ("forbidden" as const) };
+  }
+
+  return { status: "ok" as const, label, board: access.board, membership: access.membership };
+}

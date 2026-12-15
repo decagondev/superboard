@@ -5,6 +5,8 @@ import type { TaskItem } from "../hooks/useTasks";
 import { dueDateStatus, formatDueDate } from "../lib/due-date";
 import { PRIORITY_STYLES } from "./TaskDrawer";
 import type { SubtaskProgress } from "../lib/subtasks";
+import type { LabelItem } from "@/features/labels/hooks/useLabels";
+import { LabelPill } from "@/features/labels/components/LabelPill";
 
 type Props = {
   task: TaskItem;
@@ -12,6 +14,7 @@ type Props = {
   onDelete: (task: TaskItem) => void;
   onOpen?: (task: TaskItem) => void;
   progress?: SubtaskProgress;
+  labels?: LabelItem[];
 };
 
 const DUE_STYLES = {
@@ -26,6 +29,7 @@ export function TaskCardView({
   onDelete,
   onOpen,
   progress,
+  labels = [],
 }: Props) {
   const due = dueDateStatus(task.dueDate, task.isCompleted);
   return (
@@ -38,6 +42,13 @@ export function TaskCardView({
         className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500"
       />
       <div className="min-w-0 flex-1">
+        {labels.length > 0 && (
+          <div data-testid="card-labels" className="mb-1.5 flex flex-wrap gap-1">
+            {labels.map((l) => (
+              <LabelPill key={l.id} label={l} compact />
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => onOpen?.(task)}
