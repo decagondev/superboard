@@ -166,8 +166,22 @@ try {
     const page = await context.newPage();
     await page.clock.setFixedTime(time);
     const setViewport = (name) => page.setViewportSize(VIEWPORTS[name]);
+    let companion = null;
     try {
+      // A second window as another user (for real-time shots): open it first, then let it act after
+      // the main window has loaded, and finally wait in the main window for the effect to arrive.
+      if (shot.companion) {
+        const cctx = await contextFor({ ...shot, as: shot.companion.as });
+        const cpage = await cctx.newPage();
+        await cpage.clock.setFixedTime(time);
+        companion = { context: cctx, page: cpage };
+        for (const step of shot.companion.setup) await runStep(cpage, step, { baseUrl: BASE, setViewport: (n) => cpage.setViewportSize(VIEWPORTS[n]) });
+      }
       for (const step of shot.steps) await runStep(page, step, { baseUrl: BASE, setViewport });
+      if (companion) {
+        for (const step of shot.companion.act) await runStep(companion.page, step, { baseUrl: BASE, setViewport: () => {} });
+        for (const step of shot.then) await runStep(page, step, { baseUrl: BASE, setViewport });
+      }
       await page.evaluate(async () => {
         await document.fonts.ready;
         document.activeElement instanceof HTMLElement && document.activeElement.blur(); // no stray caret/focus ring
@@ -200,6 +214,7 @@ try {
       throw new Error(`Shot "${shot.id}" failed: ${err.message}`);
     } finally {
       await page.mouse.up().catch(() => {});
+      await companion?.context.close();
       await context.close();
     }
   }

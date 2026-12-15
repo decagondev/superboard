@@ -619,3 +619,28 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S28 — Capture Views, Power Features & Edge States (#64)**.
+
+---
+
+## Entry #029 — S28: Capture Views, Power Features & Edge States (#64)
+**Slice(s):** `S28` | **Wave:** Wave 4 | **Status:** Completed
+
+### What Was Built
+- Eleven more screenshots, bringing the set to 19: `list-view`, `calendar-view` (December 2026 with the "No due date" tray), `my-tasks`, `command-palette` (typing a card title offers "Add card ... to <list>"), `task-attachments` (a real image and a document uploaded through the file input), `realtime-sync` (a second window, signed in as another user, adds a card and the first window shows it with "2 online"), `empty-board`, `failed-move` (the move request is made to fail, the card snaps back and the "put back" toast shows), `error-boundary` (a malformed response makes the board crash into the "Something went wrong" card with the sidebar still intact), `mobile-board` (390x844) and `keyboard-focus` (the visible focus ring on a card's drag handle).
+- The capture tool gained the building blocks for those: **companion windows** (a second signed-in user acting while the main window watches), `focus`, `upload`, `failRoute` and `fulfillRoute` (intercept a network call to force an error or a crafted payload), and a step runner that names the failing step in its error. The manifest validator checks companion shots (the companion must be a different user, with non-empty setup and act steps).
+- A full run twice in a row produced byte-identical or sub-threshold-noise images (the tool keeps the existing file when fewer than 0.05% of pixels differ).
+
+### Bugs Found & Fixed
+- **BUG-016 (mobile layout):** at 390px the Board / List / Calendar switcher was squashed and clipped at the right edge. The board header row did not wrap. The row now wraps and the switcher cannot shrink. Found by looking at the first mobile capture.
+
+### Key Decisions & Trade-offs
+- Error and failure states are produced by intercepting the real network calls in the browser rather than by changing app code, so the screenshots show genuine behaviour of the shipped build.
+- The real-time shot uses two browser windows against one local worker; it proves the sync end to end but is the slowest capture.
+- The layout fix is verified by screenshot only; the jsdom test environment has no layout engine.
+
+### Known gaps
+- The header subtitle "Cloudflare Workers · Hono RPC · D1 · React" still shows in every full-page shot (design decision for the owner).
+- On the board view the drag screen-reader announcement reads "position 2 of 2" when the list holds three cards; not yet investigated.
+
+### Next Up
+- **S29 — Screenshot Tour & README (#65)**.

@@ -57,6 +57,31 @@ describe("screenshot manifest validation (S26)", () => {
   });
 });
 
+describe("companion window and new step kinds (S28)", () => {
+  const companionShot = (over = {}) =>
+    shot({
+      as: "ada",
+      companion: { as: "grace", setup: [{ goto: "/" }], act: [{ press: "Enter" }] },
+      then: [{ waitFor: "text=New" }],
+      ...over,
+    });
+
+  it("accepts a well-formed companion shot and the new step kinds", () => {
+    expect(validateManifest(base([companionShot()]))).toEqual([]);
+    for (const step of [{ focus: "#a" }, { upload: { target: "input", files: "x.png" } }, { failRoute: { pattern: "**/api/**" } }, { fulfillRoute: { pattern: "**/api/**", json: {} } }]) {
+      expect(validateManifest(base([shot({ steps: [step] })]))).toEqual([]);
+    }
+  });
+
+  it("rejects a companion that is the same user, has no steps, or no 'then' wait", () => {
+    expect(validateManifest(base([companionShot({ companion: { as: "ada", setup: [{ goto: "/" }], act: [{ press: "A" }] } })])).join()).toMatch(/different user/);
+    expect(validateManifest(base([companionShot({ companion: { as: "grace", setup: [], act: [{ press: "A" }] } })])).join()).toMatch(/companion\.setup must be a non-empty/);
+    expect(validateManifest(base([companionShot({ companion: { as: "bob", setup: [{ goto: "/" }], act: [{ press: "A" }] } })])).join()).toMatch(/companion\.as must be ada or grace/);
+    expect(validateManifest(base([companionShot({ then: undefined })])).join()).toMatch(/needs `then` steps/);
+    expect(validateManifest(base([companionShot({ companion: { as: "grace", setup: [{ goto: "/" , press: "x" }], act: [{ press: "A" }] } })])).join()).toMatch(/exactly one step kind/);
+  });
+});
+
 describe("screenshot tool helpers (S26)", () => {
   it("names files after the id and freezes time at noon UTC on the manifest day", () => {
     expect(outputName({ id: "task-drawer" })).toBe("task-drawer.png");

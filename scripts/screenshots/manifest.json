@@ -332,6 +332,654 @@
           }
         }
       ]
+    },
+    {
+      "id": "list-view",
+      "title": "List view",
+      "caption": "The same board as a table grouped by section. Sections collapse, and title, assignee, due date, priority and labels can all be edited inline.",
+      "slice": "S19",
+      "viewport": "wide",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "List",
+            "exact": true
+          }
+        },
+        {
+          "waitFor": {
+            "selector": "[data-testid=list-view]"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Done 2/2"
+          }
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "calendar-view",
+      "title": "Calendar view",
+      "caption": "Cards with due dates sit on a month grid. Drag one to another day to reschedule it, or drop it on the No due date panel to clear its date.",
+      "slice": "S20",
+      "viewport": "wide",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Calendar",
+            "exact": true
+          }
+        },
+        {
+          "waitFor": {
+            "text": "No due date"
+          }
+        }
+      ]
+    },
+    {
+      "id": "my-tasks",
+      "title": "My Tasks",
+      "caption": "Everything assigned to you across every board, grouped into Overdue, Today, Upcoming and No date. Opening a task keeps you in the inbox.",
+      "slice": "S21",
+      "viewport": "desktop",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "My Tasks"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "My Tasks"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Overdue"
+          }
+        }
+      ]
+    },
+    {
+      "id": "command-palette",
+      "title": "Command palette",
+      "caption": "Ctrl+K opens a palette to jump to boards, switch views, clear filters or add a card by simply typing its title and choosing a list.",
+      "slice": "S24",
+      "viewport": "wide",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "press": "Control+k"
+        },
+        {
+          "fill": {
+            "target": {
+              "role": "combobox",
+              "name": "Search commands"
+            },
+            "value": "Review launch checklist"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "to Backlog (first list)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "task-attachments",
+      "title": "Attachments",
+      "caption": "Files are validated by size, type and content, then stored in R2. Images preview inline and every file can be downloaded or removed by its uploader or an admin.",
+      "slice": "S22",
+      "viewport": "tall",
+      "as": "ada",
+      "clip": "[data-testid=\"attachments\"]",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Open task Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Subtasks"
+          }
+        },
+        {
+          "upload": {
+            "target": "[data-testid=\"attachment-input\"]",
+            "files": [
+              "docs/screenshots/sign-in.png",
+              "docs/ARCHITECTURE.md"
+            ]
+          }
+        },
+        {
+          "waitFor": {
+            "text": "ARCHITECTURE.md"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "sign-in.png"
+          }
+        },
+        {
+          "wait": 900
+        }
+      ]
+    },
+    {
+      "id": "realtime-sync",
+      "title": "Real-time sync",
+      "caption": "Two people on one board. When Grace adds a card it appears in Ada's window without a refresh, and the header shows that two people are online.",
+      "slice": "S23",
+      "viewport": "wide",
+      "as": "ada",
+      "companion": {
+        "as": "grace",
+        "setup": [
+          {
+            "goto": "/"
+          },
+          {
+            "waitFor": {
+              "role": "button",
+              "name": "Ada Lovelace's Workspace",
+              "nth": 0
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "Ada Lovelace's Workspace",
+              "nth": 0
+            }
+          },
+          {
+            "waitFor": {
+              "role": "button",
+              "name": "Product Launch",
+              "nth": 0
+            }
+          },
+          {
+            "click": {
+              "role": "button",
+              "name": "Product Launch",
+              "nth": 0
+            }
+          },
+          {
+            "waitFor": {
+              "text": "Fix login redirect loop on Safari"
+            }
+          },
+          {
+            "waitFor": {
+              "text": "Live"
+            }
+          }
+        ],
+        "act": [
+          {
+            "click": {
+              "placeholder": "Add a card...",
+              "nth": 0
+            }
+          },
+          {
+            "fill": {
+              "target": {
+                "placeholder": "Add a card...",
+                "nth": 0
+              },
+              "value": "Update the changelog"
+            }
+          },
+          {
+            "press": "Enter"
+          }
+        ]
+      },
+      "then": [
+        {
+          "waitFor": {
+            "text": "Update the changelog"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "2 online"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-board",
+      "title": "Empty board",
+      "caption": "A brand-new board starts empty and invites you to add its first list.",
+      "slice": "S08",
+      "viewport": "desktop",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "placeholder": "New board name"
+          }
+        },
+        {
+          "fill": {
+            "target": {
+              "placeholder": "New board name"
+            },
+            "value": "Roadmap ideas"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Create board"
+          }
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Roadmap ideas"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Roadmap ideas"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "This board is empty"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        }
+      ]
+    },
+    {
+      "id": "failed-move",
+      "title": "A failed move",
+      "caption": "If the server refuses a drag, the card snaps back and a toast explains what happened, so the board never shows a state the server does not have.",
+      "slice": "S10",
+      "viewport": "wide",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "failRoute": {
+            "pattern": "**/api/tasks/*/move",
+            "status": 500
+          }
+        },
+        {
+          "dragHold": {
+            "from": {
+              "role": "button",
+              "name": "Move card Set up status page"
+            },
+            "to": {
+              "text": "Dark mode for dashboard"
+            }
+          }
+        },
+        {
+          "mouseUp": true
+        },
+        {
+          "waitFor": {
+            "text": "put back"
+          }
+        }
+      ]
+    },
+    {
+      "id": "error-boundary",
+      "title": "Error boundary",
+      "caption": "If a view hits an unexpected error (here, malformed data from the API), only that part of the app is replaced by a recovery card; the sidebar and header keep working.",
+      "slice": "S24",
+      "viewport": "desktop",
+      "as": "ada",
+      "steps": [
+        {
+          "fulfillRoute": {
+            "pattern": "**/api/lists?boardId=*",
+            "json": {
+              "lists": [
+                {
+                  "id": "l1",
+                  "boardId": "b1",
+                  "title": "Backlog",
+                  "position": 1024
+                }
+              ]
+            }
+          }
+        },
+        {
+          "fulfillRoute": {
+            "pattern": "**/api/tasks?boardId=*",
+            "json": {
+              "tasks": [
+                {
+                  "id": "t1",
+                  "boardId": "b1",
+                  "listId": "l1",
+                  "parentTaskId": null,
+                  "title": "Card with no labels field",
+                  "position": 1024,
+                  "isCompleted": false,
+                  "description": null,
+                  "priority": "medium",
+                  "dueDate": null
+                }
+              ]
+            }
+          }
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Something went wrong"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mobile-board",
+      "title": "On a phone",
+      "caption": "The layout adapts to small screens: the sidebar stacks above the content and the columns scroll sideways.",
+      "slice": "S07",
+      "viewport": "mobile",
+      "as": "ada",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        }
+      ]
+    },
+    {
+      "id": "keyboard-focus",
+      "title": "Keyboard focus",
+      "caption": "Every control has a visible focus ring, and each card has its own Move button, so cards can be picked up and dragged with Space and the arrow keys.",
+      "slice": "S24",
+      "viewport": "wide",
+      "as": "ada",
+      "clip": "[data-testid=\"list-column\"]",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "waitFor": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Product Launch",
+            "nth": 0
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Fix login redirect loop on Safari"
+          }
+        },
+        {
+          "waitFor": {
+            "text": "Live"
+          }
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "focus": {
+            "role": "button",
+            "name": "Move card Write launch announcement"
+          }
+        },
+        {
+          "wait": 200
+        }
+      ]
     }
   ]
 }

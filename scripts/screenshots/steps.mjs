@@ -18,7 +18,16 @@ async function centre(locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-export async function runStep(page, step, { baseUrl, setViewport }) {
+/** Runs a step and, on failure, names the step so a broken manifest entry is easy to find. */
+export async function runStep(page, step, env) {
+  try {
+    return await runStepUnsafe(page, step, env);
+  } catch (err) {
+    throw new Error(`step ${JSON.stringify(step)} failed: ${String(err.message).split("\n")[0]}`);
+  }
+}
+
+async function runStepUnsafe(page, step, { baseUrl, setViewport }) {
   if ("goto" in step) return page.goto(new URL(step.goto, baseUrl).toString(), { waitUntil: "networkidle" });
   if ("click" in step) return locate(page, step.click).click();
   if ("fill" in step) return locate(page, step.fill.target).fill(step.fill.value);
@@ -40,5 +49,15 @@ export async function runStep(page, step, { baseUrl, setViewport }) {
     return page.waitForTimeout(250);
   }
   if ("mouseUp" in step) return page.mouse.up();
+  if ("focus" in step) return locate(page, step.focus).focus();
+  if ("upload" in step) return locate(page, step.upload.target).setInputFiles(step.upload.files);
+  // Fake a server failure for matching requests (to show the error toast and the rollback).
+  if ("failRoute" in step) {
+    return page.route(step.failRoute.pattern, (route) => route.fulfill({ status: step.failRoute.status ?? 500, contentType: "application/json", body: JSON.stringify({ error: "Simulated server error" }) }));
+  }
+  // Serve a canned body for matching requests (to show how the UI copes with unexpected data).
+  if ("fulfillRoute" in step) {
+    return page.route(step.fulfillRoute.pattern, (route) => route.fulfill({ status: step.fulfillRoute.status ?? 200, contentType: "application/json", body: JSON.stringify(step.fulfillRoute.json) }));
+  }
   throw new Error(`Unknown step: ${JSON.stringify(step)}`);
 }

@@ -185,7 +185,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
 
   return (
     <section aria-label={`Board ${boardName}`}>
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -201,7 +201,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
           role="group"
           aria-label="Board view"
           data-testid="view-switcher"
-          className="ml-auto flex overflow-hidden rounded-lg border border-slate-700 text-xs"
+          className="ml-auto flex shrink-0 overflow-hidden rounded-lg border border-slate-700 text-xs"
         >
           {(
             [
