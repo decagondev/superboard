@@ -400,3 +400,24 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S19 — Asana-Style Collapsible List View (#27)**.
+
+---
+
+## Entry #020 — S19: Asana-Style Collapsible List View (#27)
+**Slice(s):** `S19` | **Wave:** Wave 3 | **Status:** Completed
+
+### What Was Built
+- A Board / List view switcher in the board header, synced to `?view=` (`list`; the board is the default, so its URL stays clean). `parseView` falls back to the board for unknown values, so `?view=calendar` is safe until that view exists.
+- `ListView`: one collapsible section per list (column order) with a `done/total` pill, `aria-expanded` chevron headers, and a five-column table: Title (checkbox, open-drawer link, subtask progress), Assignee, Due date, Priority and Labels. Subtasks are not rows; they appear as the parent's progress chip. Each section has an inline "Add a card…" composer and an "Add a section…" form sits under the table.
+- Inline editing uses the same optimistic hooks as the board (`useUpdateTask`, `useSetTaskLabels`, `useCreateTask`), so both views read and write one TanStack Query cache and edits appear in the other view instantly. Labels are edited through a native `<details>` popover with checkboxes.
+- The list view honours the S18 filter bar (the same `visibleTasks`), shows "No matching cards" for emptied sections, and persists which sections are collapsed per board in `localStorage`.
+- Pure helpers in `lib/view.ts` (`parseView`, `groupIntoSections`). Client-only: no API or schema changes.
+- Added 7 tests: helper unit tests (view fallback, ordering, empty lists, orphan tasks) and `ListView` rendering tests (five columns and section counts, cell contents, collapsed sections, empty and filtered hints, hostile-title escaping).
+
+### Key Decisions & Trade-offs
+- The view lives in the URL rather than on `boards.view_default`. That column and a per-user default are left for a later slice (S20 needs the `calendar` value).
+- List view rows are not draggable; ordering stays in the board view. Sorting by a column is not included.
+- Same verification gap as earlier UI slices: inline editing, the label popover and collapse persistence have not been exercised in a real browser. Only static rendering is covered.
+
+### Next Up
+- **S20 — Monthly Calendar View (#28)**.
