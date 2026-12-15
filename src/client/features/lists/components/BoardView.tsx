@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, KanbanSquare, List as ListIcon, Plus } from "lucide-react";
 import {
   useCreateList,
   useDeleteList,
@@ -28,6 +28,8 @@ import {
 import { sortByPosition } from "@shared/utils/fractional-index";
 import { computeReorder } from "@shared/utils/reorder";
 import { COLUMN_PREFIX, ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
+import { ListView } from "./ListView";
+import { groupIntoSections, parseView } from "../lib/view";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
 import { TaskDrawer } from "@/features/tasks/components/TaskDrawer";
 import { useSearchParam } from "@/lib/url-state";
@@ -84,6 +86,8 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const members = membersData?.members ?? [];
   const { data: session } = authClient.useSession();
   const [openTaskId, setOpenTaskId] = useSearchParam("task");
+  const [viewParam, setViewParam] = useSearchParam("view");
+  const view = parseView(viewParam);
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeListId, setActiveListId] = useState<string | null>(null);
@@ -193,6 +197,32 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
         </button>
         <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: boardColor }} />
         <h3 className="text-lg font-semibold text-slate-100">{boardName}</h3>
+        <div
+          role="group"
+          aria-label="Board view"
+          data-testid="view-switcher"
+          className="ml-auto flex overflow-hidden rounded-lg border border-slate-700 text-xs"
+        >
+          {(
+            [
+              ["board", "Board", KanbanSquare],
+              ["list", "List", ListIcon],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => setViewParam(value === "board" ? null : value, { replace: true })}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 ${
+                view === value ? "bg-sky-600 text-white" : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <FilterBar
@@ -207,6 +237,41 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
 
       {isLoading ? (
         <p className="text-sm text-slate-400">Loading lists...</p>
+      ) : view === "list" ? (
+        <>
+          <ListView
+            sections={groupIntoSections(lists, visibleTasks)}
+            allTasks={allTasks}
+            labels={boardLabels}
+            members={members}
+            filtered={filtersActive}
+            storageKey={`taskflow_list_collapsed_${boardId}`}
+            onOpenTask={(t) => setOpenTaskId(t.id)}
+            onUpdateTask={(taskId, patch) => updateTask.mutate({ taskId, ...patch })}
+            onSetLabels={(taskId, labelIds) => setTaskLabels.mutate({ taskId, labelIds })}
+            onAddTask={(listId, cardTitle) =>
+              createTask.mutate(buildNewTask(boardId, listId, cardTitle, allTasks))
+            }
+          />
+          <form onSubmit={handleAdd} className="mt-3 flex max-w-sm items-center gap-2">
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={lists.length === 0 ? "Add your first section…" : "Add a section…"}
+              maxLength={100}
+              aria-label="New list title"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500"
+            />
+            <button
+              type="submit"
+              disabled={createList.isPending}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-60"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add
+            </button>
+          </form>
+        </>
       ) : (
         <DndContext
           sensors={sensors}
