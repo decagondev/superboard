@@ -81,6 +81,10 @@ App-wide settings live in an `app_settings` table (one JSON value per key), read
 
 `?page=admin` (with `?tab=` for Overview, Users, Settings and Audit log) is an admin-only area of the SPA. The Administration link appears in the sidebar only for platform admins, and anyone else who opens the URL sees an "Administrators only" screen; the real protection is on the server (every `/api/admin/*` route answers 403), so hiding the link is a convenience, not security. Server state lives in TanStack Query under one `["admin"]` key that every admin mutation invalidates, so lists, counts and the audit log never disagree. Dialogs share one `Modal` (focus trap, Escape, labelled). Destructive actions are guarded in the UI as well as the API: you cannot disable or delete yourself, delete is disabled until the impact preview has loaded and the account's email has been typed, and closing sign-ups asks for confirmation. Passwords an admin sets are shown once for hand-over and never kept.
 
+### The Account page
+
+`?page=account`, reached by clicking your name in the header, is for every signed-in user. It uses Better Auth's own self-service endpoints rather than new server routes (and `account.test.ts` proves they behave correctly under our configuration): change display name (`/update-user`, which cannot touch email, role or the disabled flag), change password (always with `revokeOtherSessions`, so every other device is signed out), list sessions, sign out one device or all the others. The user's email is read-only here because changing it would need verification the app cannot do yet. The page shows the platform role next to the per-workspace roles and says they are different things.
+
 ## 9. One Dataset, Three Views
 
 Board, List and Calendar are three presentations of the same tasks query in the TanStack Query cache, so an optimistic move or a real-time invalidation updates all of them at once. My Tasks is a cross-board query over the caller's assigned tasks, grouped by due date.
