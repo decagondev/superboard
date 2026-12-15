@@ -15,7 +15,8 @@ describe("view helpers (S19 unit)", () => {
     expect(parseView("board")).toBe("board");
     expect(parseView(null)).toBe("board");
     expect(parseView(undefined)).toBe("board");
-    expect(parseView("calendar")).toBe("board"); // not available until its own slice
+    expect(parseView("calendar")).toBe("calendar");
+    expect(parseView("gantt")).toBe("board"); // unknown views fall back
     expect(parseView("<script>")).toBe("board");
   });
 
