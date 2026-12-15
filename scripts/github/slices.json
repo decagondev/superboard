@@ -1,26 +1,30 @@
 {
   "milestones": [
     {
-      "title": "Wave 0 \u2014 Foundation",
-      "description": "Walking skeleton, D1 schema, CI, Better Auth, and Workspaces (S01\u2013S06)."
+      "title": "Wave 0 — Foundation",
+      "description": "Walking skeleton, D1 schema, CI, Better Auth, and Workspaces (S01–S06)."
     },
     {
-      "title": "Wave 1 \u2014 Core Kanban MVP",
-      "description": "Boards, Lists, Tasks, and Drag-and-Drop with optimistic UI (S07\u2013S12)."
+      "title": "Wave 1 — Core Kanban MVP",
+      "description": "Boards, Lists, Tasks, and Drag-and-Drop with optimistic UI (S07–S12)."
     },
     {
-      "title": "Wave 2 \u2014 Task Depth & Collab",
-      "description": "Task detail drawer, subtasks, labels, assignees, comments, filtering (S13\u2013S18)."
+      "title": "Wave 2 — Task Depth & Collab",
+      "description": "Task detail drawer, subtasks, labels, assignees, comments, filtering (S13–S18)."
     },
     {
-      "title": "Wave 3 \u2014 Multi-View & Scale",
-      "description": "List/Calendar views, My Tasks, R2 attachments, Durable Objects realtime (S19\u2013S24)."
+      "title": "Wave 3 — Multi-View & Scale",
+      "description": "List/Calendar views, My Tasks, R2 attachments, Durable Objects realtime (S19–S24)."
+    },
+    {
+      "title": "Wave 4 — Docs, Site & Release",
+      "description": "Rebrand to Superboard, screenshot documentation, devlog/docs website and the v0.1.0 release (S25–S35)."
     }
   ],
   "epics": [
     {
       "id": "E1",
-      "wave": "Wave 0 \u2014 Foundation",
+      "wave": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "title": "[EPIC E1] Platform Foundation & CI/CD",
       "goal": "Establish a repeatable, type-safe Cloudflare Workers + D1 + React workflow with automated checks.",
@@ -32,7 +36,7 @@
     },
     {
       "id": "E2",
-      "wave": "Wave 0 \u2014 Foundation",
+      "wave": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "title": "[EPIC E2] Authentication & Multi-Tenant Workspaces",
       "goal": "Secure user accounts and workspace-level isolation.",
@@ -44,7 +48,7 @@
     },
     {
       "id": "E3",
-      "wave": "Wave 1 \u2014 Core Kanban MVP",
+      "wave": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "title": "[EPIC E3] Boards & Lists Management",
       "goal": "Create and organize project boards and columns.",
@@ -55,7 +59,7 @@
     },
     {
       "id": "E4",
-      "wave": "Wave 1 \u2014 Core Kanban MVP",
+      "wave": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "title": "[EPIC E4] Tasks & Drag-and-Drop Engine",
       "goal": "Fast, tactile Kanban interaction with zero perceived latency.",
@@ -68,7 +72,7 @@
     },
     {
       "id": "E5",
-      "wave": "Wave 2 \u2014 Task Depth & Collab",
+      "wave": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "title": "[EPIC E5] Rich Task Detail & Subtasks",
       "goal": "Elevate cards from simple sticky notes into Asana-grade actionable tasks.",
@@ -80,7 +84,7 @@
     },
     {
       "id": "E6",
-      "wave": "Wave 2 \u2014 Task Depth & Collab",
+      "wave": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "title": "[EPIC E6] Collaboration, Search & Filtering",
       "goal": "Enable team coordination and fast navigation on busy boards.",
@@ -92,7 +96,7 @@
     },
     {
       "id": "E7",
-      "wave": "Wave 3 \u2014 Multi-View & Scale",
+      "wave": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "title": "[EPIC E7] Asana-Style Alternate Views",
       "goal": "Reuse the exact same relational D1 model to power List and Calendar views.",
@@ -104,7 +108,7 @@
     },
     {
       "id": "E8",
-      "wave": "Wave 3 \u2014 Multi-View & Scale",
+      "wave": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "title": "[EPIC E8] Attachments, Realtime & Polish",
       "goal": "Production-grade polish, file storage, and multiplayer sync.",
@@ -113,13 +117,42 @@
         "S23",
         "S24"
       ]
+    },
+    {
+      "id": "E9",
+      "wave": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "title": "[EPIC E9] Rebrand & Screenshot Documentation",
+      "goal": "Rename the product to Superboard and document the app visually with a repeatable screenshot tour.",
+      "slices": [
+        "S25",
+        "S26",
+        "S27",
+        "S28",
+        "S29"
+      ]
+    },
+    {
+      "id": "E10",
+      "wave": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "title": "[EPIC E10] Devlog Site & v0.1.0 Release",
+      "goal": "Publish a Superboard devlog and docs website, styled to match the app, and ship the first release.",
+      "slices": [
+        "S30",
+        "S31",
+        "S32",
+        "S33",
+        "S34",
+        "S35"
+      ]
     }
   ],
   "slices": [
     {
       "id": "S01",
       "epic": "E1",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:S",
       "priority_label": "priority:p0",
@@ -135,7 +168,7 @@
     {
       "id": "S02",
       "epic": "E1",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
       "priority_label": "priority:p0",
@@ -150,7 +183,7 @@
     {
       "id": "S03",
       "epic": "E1",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:S",
       "priority_label": "priority:p0",
@@ -165,7 +198,7 @@
     {
       "id": "S04",
       "epic": "E2",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
       "priority_label": "priority:p0",
@@ -180,7 +213,7 @@
     {
       "id": "S05",
       "epic": "E2",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
       "priority_label": "priority:p0",
@@ -195,7 +228,7 @@
     {
       "id": "S06",
       "epic": "E2",
-      "milestone": "Wave 0 \u2014 Foundation",
+      "milestone": "Wave 0 — Foundation",
       "wave_label": "wave:0",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -210,7 +243,7 @@
     {
       "id": "S07",
       "epic": "E3",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
       "priority_label": "priority:p0",
@@ -225,7 +258,7 @@
     {
       "id": "S08",
       "epic": "E3",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:S",
       "priority_label": "priority:p0",
@@ -240,7 +273,7 @@
     {
       "id": "S09",
       "epic": "E4",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
       "priority_label": "priority:p0",
@@ -255,7 +288,7 @@
     {
       "id": "S10",
       "epic": "E4",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:L",
       "priority_label": "priority:p0",
@@ -271,7 +304,7 @@
     {
       "id": "S11",
       "epic": "E4",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -286,7 +319,7 @@
     {
       "id": "S12",
       "epic": "E4",
-      "milestone": "Wave 1 \u2014 Core Kanban MVP",
+      "milestone": "Wave 1 — Core Kanban MVP",
       "wave_label": "wave:1",
       "size_label": "size:S",
       "priority_label": "priority:p1",
@@ -301,7 +334,7 @@
     {
       "id": "S13",
       "epic": "E5",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -316,7 +349,7 @@
     {
       "id": "S14",
       "epic": "E5",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -331,7 +364,7 @@
     {
       "id": "S15",
       "epic": "E5",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -346,7 +379,7 @@
     {
       "id": "S16",
       "epic": "E6",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:S",
       "priority_label": "priority:p1",
@@ -361,7 +394,7 @@
     {
       "id": "S17",
       "epic": "E6",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
       "priority_label": "priority:p2",
@@ -376,7 +409,7 @@
     {
       "id": "S18",
       "epic": "E6",
-      "milestone": "Wave 2 \u2014 Task Depth & Collab",
+      "milestone": "Wave 2 — Task Depth & Collab",
       "wave_label": "wave:2",
       "size_label": "size:M",
       "priority_label": "priority:p1",
@@ -391,7 +424,7 @@
     {
       "id": "S19",
       "epic": "E7",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:L",
       "priority_label": "priority:p2",
@@ -406,7 +439,7 @@
     {
       "id": "S20",
       "epic": "E7",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
       "priority_label": "priority:p2",
@@ -421,7 +454,7 @@
     {
       "id": "S21",
       "epic": "E7",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
       "priority_label": "priority:p2",
@@ -435,7 +468,7 @@
     {
       "id": "S22",
       "epic": "E8",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
       "priority_label": "priority:p2",
@@ -450,7 +483,7 @@
     {
       "id": "S23",
       "epic": "E8",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:L",
       "priority_label": "priority:p2",
@@ -465,7 +498,7 @@
     {
       "id": "S24",
       "epic": "E8",
-      "milestone": "Wave 3 \u2014 Multi-View & Scale",
+      "milestone": "Wave 3 — Multi-View & Scale",
       "wave_label": "wave:3",
       "size_label": "size:M",
       "priority_label": "priority:p3",
@@ -475,6 +508,174 @@
         "`Cmd+K` command palette jumps to boards or creates tasks",
         "Global React ErrorBoundary and toast notification system",
         "Accessibility check on drag-and-drop keyboard sensors"
+      ]
+    },
+    {
+      "id": "S25",
+      "epic": "E9",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:S",
+      "priority_label": "priority:p1",
+      "title": "[S25] Rebrand TaskFlow to Superboard",
+      "user_story": "As the owner, I want the product to be called Superboard everywhere so it has one consistent identity.",
+      "acceptance_criteria": [
+        "UI text, page titles, README and ARCHITECTURE say Superboard",
+        "package, Worker, D1 database and R2 bucket names renamed (nothing is deployed yet)",
+        "localStorage keys and custom DOM events renamed; eval gate stays green",
+        "DEVLOG records the rename; historical entries are left intact"
+      ]
+    },
+    {
+      "id": "S26",
+      "epic": "E9",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p2",
+      "title": "[S26] Repeatable Screenshot Tooling & Demo Scenario",
+      "user_story": "As a maintainer, I want a repeatable way to capture screenshots so docs can be refreshed whenever the UI changes.",
+      "acceptance_criteria": [
+        "One documented command starts the dev server with the demo seed",
+        "A shot manifest (id, route/steps, viewport, filename, caption) drives capture",
+        "Consistent viewports (desktop and mobile) and deterministic demo data/dates",
+        "Images are written to docs/screenshots/ and a single shot can be re-captured"
+      ]
+    },
+    {
+      "id": "S27",
+      "epic": "E9",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p2",
+      "title": "[S27] Capture Core Flows",
+      "user_story": "As a reader, I want to see the main flows of the app so I understand what it does at a glance.",
+      "acceptance_criteria": [
+        "Sign in / create account, workspace dashboard with members and invites",
+        "Kanban board with labels, priorities, assignees and due dates",
+        "Task drawer showing every section; filter bar in use; a drag in progress"
+      ]
+    },
+    {
+      "id": "S28",
+      "epic": "E9",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p2",
+      "title": "[S28] Capture Views, Power Features & Edge States",
+      "user_story": "As a reader, I want to see the advanced features and how the app behaves in unusual states.",
+      "acceptance_criteria": [
+        "List view, calendar view, My Tasks inbox, command palette",
+        "Attachments, comments, real-time presence across two windows",
+        "Empty states, error boundary and toast states, mobile layout, keyboard focus ring"
+      ]
+    },
+    {
+      "id": "S29",
+      "epic": "E9",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:S",
+      "priority_label": "priority:p2",
+      "title": "[S29] Screenshot Tour Document",
+      "user_story": "As a reader, I want a single illustrated tour document so I can see the whole product without running it.",
+      "acceptance_criteria": [
+        "docs/TOUR.md embeds every screenshot with a caption and the feature it demonstrates",
+        "Linked from the README; images are optimised for size",
+        "Each section references the slice and DEVLOG entry that introduced the feature"
+      ]
+    },
+    {
+      "id": "S30",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:L",
+      "priority_label": "priority:p1",
+      "title": "[S30] Site Foundation & Design System",
+      "user_story": "As a visitor, I want a site that feels like the Superboard app so the docs and the product read as one thing.",
+      "acceptance_criteria": [
+        "Static-site approach chosen and recorded as an ADR after reviewing the owner's example sites",
+        "Design tokens (dark slate, sky accent, typography, components) derived from the app",
+        "Responsive layout, navigation and accessible markup (axe clean)",
+        "Builds with a single command and has a CI check"
+      ]
+    },
+    {
+      "id": "S31",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p1",
+      "title": "[S31] Devlog Pipeline from Project Docs",
+      "user_story": "As a follower of the project, I want the devlog as readable dated posts so I can follow how it was built.",
+      "acceptance_criteria": [
+        "Each DEVLOG entry renders as its own post with slice, wave, decisions and bugs found",
+        "Index and timeline grouped by wave; BUGS_AND_MITIGATIONS rendered as a searchable register",
+        "Generated from the markdown files so the site never drifts from the repo"
+      ]
+    },
+    {
+      "id": "S32",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p2",
+      "title": "[S32] Product Tour & Feature Pages",
+      "user_story": "As a prospective user, I want feature pages with screenshots so I can see what each part does.",
+      "acceptance_criteria": [
+        "A page per capability embedding the E9 screenshots with how-it-works notes",
+        "Deep links between feature pages and the devlog posts that built them",
+        "Getting-started guide covering local development and the demo seed"
+      ]
+    },
+    {
+      "id": "S33",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p2",
+      "title": "[S33] Engineering Notes: Architecture, Testing & Quality Gates",
+      "user_story": "As an engineer, I want the architecture and quality story documented so I can judge and reuse the approach.",
+      "acceptance_criteria": [
+        "Architecture overview, ADR index, realtime and storage design",
+        "Test strategy (unit, integration, regression, smoke, eval gate) with live counts",
+        "Risks, mitigations and lessons learned, including the bugs found by smoke and a11y audits"
+      ]
+    },
+    {
+      "id": "S34",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:M",
+      "priority_label": "priority:p1",
+      "title": "[S34] Release v0.1.0",
+      "user_story": "As the owner, I want a proper first release so there is a clear, documented milestone.",
+      "acceptance_criteria": [
+        "CHANGELOG.md (Keep a Changelog style) grouped by wave",
+        "Version bumped, git tag v0.1.0 and a GitHub Release with notes and screenshots",
+        "Release checklist and an honest known-gaps section (deployment, email verification, contrast audit)"
+      ]
+    },
+    {
+      "id": "S35",
+      "epic": "E10",
+      "milestone": "Wave 4 — Docs, Site & Release",
+      "wave_label": "wave:4",
+      "size_label": "size:S",
+      "priority_label": "priority:p2",
+      "title": "[S35] Publish the Site",
+      "user_story": "As a visitor, I want the site online so I can read it without cloning the repo.",
+      "acceptance_criteria": [
+        "Hosting decided (private-repo Pages needs a paid plan; alternatives include Cloudflare Pages)",
+        "CI builds and deploys on merge to main",
+        "Site linked from the README and the GitHub Release"
       ]
     }
   ]
