@@ -124,9 +124,19 @@ export const tasksRoutes = new Hono<AppEnv>()
       return c.json({ error: "Forbidden" }, 403);
     }
 
+    const { description, dueDate, ...rest } = body;
     await db
       .update(tasks)
-      .set({ ...body, updatedAt: new Date() })
+      .set({
+        ...rest,
+        ...(description !== undefined
+          ? { description: description?.trim() ? description : null }
+          : {}),
+        ...(dueDate !== undefined
+          ? { dueDate: dueDate ? new Date(`${dueDate}T00:00:00.000Z`) : null }
+          : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(tasks.id, taskId));
     const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
     return c.json({ task });

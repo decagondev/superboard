@@ -9,6 +9,7 @@ import { WorkspaceMembersPanel } from "@/features/workspaces/components/Workspac
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
 import { ToastViewport } from "@/lib/toast";
+import { setSearchParam, useSearchParam } from "@/lib/url-state";
 
 const ACTIVE_WORKSPACE_KEY = "taskflow_active_workspace_id";
 
@@ -23,11 +24,7 @@ export function App() {
     typeof window !== "undefined" ? window.localStorage.getItem(ACTIVE_WORKSPACE_KEY) : null
   );
 
-  const [openBoard, setOpenBoard] = useState<{
-    id: string;
-    name: string;
-    color: string;
-  } | null>(null);
+  const [openBoardId] = useSearchParam("board");
 
   const workspaces = workspacesData?.workspaces ?? [];
   const activeWorkspace =
@@ -35,6 +32,22 @@ export function App() {
 
   const { data: boardsData } = useBoards(activeWorkspace?.id ?? null);
   const favoriteBoards = (boardsData?.boards ?? []).filter((b) => b.isFavorite);
+  const openBoard = openBoardId
+    ? (boardsData?.boards ?? []).find((b) => b.id === openBoardId) ?? null
+    : null;
+
+  // Drop a stale ?board= id (deleted board, other workspace) once boards have loaded.
+  useEffect(() => {
+    if (openBoardId && boardsData && !openBoard) {
+      setSearchParam("task", null, { replace: true });
+      setSearchParam("board", null, { replace: true });
+    }
+  }, [openBoardId, boardsData, openBoard]);
+
+  function openBoardById(id: string | null) {
+    setSearchParam("task", null, { replace: true });
+    setSearchParam("board", id);
+  }
 
   useEffect(() => {
     if (activeWorkspace && activeWorkspace.id !== activeWorkspaceId) {
@@ -44,7 +57,7 @@ export function App() {
 
   function handleSelectWorkspace(id: string) {
     setActiveWorkspaceId(id);
-    setOpenBoard(null);
+    openBoardById(null);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ACTIVE_WORKSPACE_KEY, id);
     }
@@ -142,14 +155,14 @@ export function App() {
                 boardId={openBoard.id}
                 boardName={openBoard.name}
                 boardColor={openBoard.color}
-                onBack={() => setOpenBoard(null)}
+                onBack={() => openBoardById(null)}
               />
             )}
             {activeWorkspace && !openBoard && (
               <BoardDashboard
                 workspaceId={activeWorkspace.id}
                 currentUserRole={activeWorkspace.role}
-                onOpenBoard={setOpenBoard}
+                onOpenBoard={(b) => openBoardById(b.id)}
               />
             )}
           </main>

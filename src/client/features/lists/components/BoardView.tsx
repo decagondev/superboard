@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import {
   useCreateList,
@@ -29,6 +29,8 @@ import { sortByPosition } from "@shared/utils/fractional-index";
 import { computeReorder } from "@shared/utils/reorder";
 import { COLUMN_PREFIX, ListColumn, LIST_DROP_PREFIX } from "./ListColumn";
 import { TaskCardOverlay } from "@/features/tasks/components/TaskCard";
+import { TaskDrawer } from "@/features/tasks/components/TaskDrawer";
+import { useSearchParam } from "@/lib/url-state";
 import { computeMove } from "@/features/tasks/lib/move";
 import {
   buildNewTask,
@@ -37,6 +39,7 @@ import {
   useMoveTask,
   useTasks,
   useToggleTask,
+  useUpdateTask,
 } from "@/features/tasks/hooks/useTasks";
 
 type Props = {
@@ -56,6 +59,8 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
   const toggleTask = useToggleTask(boardId);
   const deleteTask = useDeleteTask(boardId);
   const moveTask = useMoveTask(boardId);
+  const updateTask = useUpdateTask(boardId);
+  const [openTaskId, setOpenTaskId] = useSearchParam("task");
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeListId, setActiveListId] = useState<string | null>(null);
@@ -67,6 +72,12 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
 
   const lists = sortByPosition(data?.lists ?? []);
   const allTasks = tasksData?.tasks ?? [];
+  const openTask = openTaskId ? allTasks.find((t) => t.id === openTaskId) ?? null : null;
+
+  // A stale or foreign ?task= id (deleted card, shared link) is dropped once tasks have loaded.
+  useEffect(() => {
+    if (openTaskId && tasksData && !openTask) setOpenTaskId(null, { replace: true });
+  }, [openTaskId, tasksData, openTask, setOpenTaskId]);
 
   // Lists only collide with other columns; cards only with cards and list drop zones.
   const collisionDetection: CollisionDetection = (args) => {
@@ -186,6 +197,7 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
                 toggleTask.mutate({ taskId: t.id, isCompleted: !t.isCompleted })
               }
               onDeleteTask={(t) => deleteTask.mutate(t.id)}
+              onOpenTask={(t) => setOpenTaskId(t.id)}
             />
           ))}
           </SortableContext>
@@ -230,6 +242,15 @@ export function BoardView({ boardId, boardName, boardColor, onBack }: Props) {
           ) : null}
         </DragOverlay>
         </DndContext>
+      )}
+      {openTask && (
+        <TaskDrawer
+          key={openTask.id}
+          task={openTask}
+          listTitle={lists.find((l) => l.id === openTask.listId)?.title}
+          onClose={() => setOpenTaskId(null)}
+          onUpdate={(patch) => updateTask.mutate({ taskId: openTask.id, ...patch })}
+        />
       )}
     </section>
   );

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
-import { optimisticTaskOptions, type TaskItem } from "./useTasks";
+import { applyTaskPatch, optimisticTaskOptions, type TaskItem } from "./useTasks";
 import { applyMove, computeMove } from "../lib/move";
 import { clearToasts, getToasts } from "@/lib/toast";
 
@@ -11,6 +11,9 @@ const task = (id: string, listId: string, position: number): TaskItem => ({
   title: id,
   position,
   isCompleted: false,
+  description: null,
+  priority: "medium",
+  dueDate: null,
 });
 
 const seed = [task("a", "todo", 1024), task("b", "todo", 2048)];
@@ -64,5 +67,41 @@ describe("optimistic task mutations (RISK-04 regression)", () => {
 
     expect(client.getQueryData<{ tasks: TaskItem[] }>(key)!.tasks).toEqual(seed);
     expect(getToasts().map((t) => t.message)).toEqual(["Couldn't move the card. It has been put back."]);
+  });
+});
+
+describe("applyTaskPatch (S13 unit)", () => {
+  const base = task("a", "todo", 1024);
+
+  it("mirrors the server's normalisation", () => {
+    expect(applyTaskPatch(base, { title: "  New  " }).title).toBe("New");
+    expect(applyTaskPatch(base, { description: "   " }).description).toBeNull();
+    expect(applyTaskPatch(base, { description: "# hi" }).description).toBe("# hi");
+    expect(applyTaskPatch(base, { dueDate: "2026-12-24" }).dueDate).toBe("2026-12-24T00:00:00.000Z");
+    expect(applyTaskPatch({ ...base, dueDate: "2026-12-24T00:00:00.000Z" }, { dueDate: null }).dueDate).toBeNull();
+    expect(applyTaskPatch(base, { priority: "urgent" }).priority).toBe("urgent");
+  });
+
+  it("leaves untouched fields alone", () => {
+    const next = applyTaskPatch({ ...base, priority: "high" }, { isCompleted: true });
+    expect(next).toMatchObject({ priority: "high", isCompleted: true, title: "a" });
+  });
+
+  it("rolls a failed drawer edit back and toasts", async () => {
+    const client = new QueryClient();
+    client.setQueryData(key, { tasks: seed });
+    const observer = new MutationObserver(
+      client,
+      optimisticTaskOptions(
+        client,
+        "b1",
+        async (_v: { taskId: string; priority: "urgent" }): Promise<object> => { throw new Error("nope"); },
+        (tasks, v) => tasks.map((t) => (t.id === v.taskId ? applyTaskPatch(t, { priority: v.priority }) : t)),
+        "Couldn't save your changes. The task was reverted."
+      )
+    );
+    await expect(observer.mutate({ taskId: "a", priority: "urgent" })).rejects.toThrow("nope");
+    expect(client.getQueryData<{ tasks: TaskItem[] }>(key)!.tasks).toEqual(seed);
+    expect(getToasts()).toHaveLength(1);
   });
 });

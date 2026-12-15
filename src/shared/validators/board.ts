@@ -27,10 +27,26 @@ export const createTaskSchema = z.object({
   position: z.number().finite().optional(),
 });
 
+export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
+/** Calendar date as `YYYY-MM-DD` (what `<input type="date">` produces); must be a real date. */
+const dueDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Due date must be YYYY-MM-DD")
+  .refine((v) => {
+    const d = new Date(`${v}T00:00:00.000Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }, "Due date is not a real calendar date");
+
 export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(1, "Task title is required").max(200),
     isCompleted: z.boolean(),
+    /** Markdown. Empty / whitespace-only is stored as null. */
+    description: z.string().max(10_000).nullable(),
+    priority: z.enum(TASK_PRIORITIES),
+    dueDate: dueDateSchema.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, {
