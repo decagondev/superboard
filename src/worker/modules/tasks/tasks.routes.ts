@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import { lists, tasks } from "../../db/schema";
+import { labels, lists, taskLabels, tasks } from "../../db/schema";
 import { getBoardForMember, getTaskForMember } from "../../lib/permissions";
 import { requireAuth } from "../../middleware/auth";
 import {
@@ -10,6 +10,7 @@ import {
   moveTaskSchema,
   updateTaskSchema,
 } from "@shared/validators/board";
+import { setTaskLabelsSchema } from "@shared/validators/label";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
 import { planRebalance } from "@shared/utils/rebalance";
 import type { AppEnv } from "../../types";
@@ -37,7 +38,19 @@ export const tasksRoutes = new Hono<AppEnv>()
       .from(tasks)
       .where(eq(tasks.boardId, boardId))
       .orderBy(asc(tasks.position), asc(tasks.id));
-    return c.json({ tasks: rows });
+
+    const assignments = await db
+      .select({ taskId: taskLabels.taskId, labelId: taskLabels.labelId })
+      .from(taskLabels)
+      .innerJoin(labels, eq(labels.id, taskLabels.labelId))
+      .where(eq(labels.boardId, boardId));
+    const byTask = new Map<string, string[]>();
+    for (const a of assignments) {
+      byTask.set(a.taskId, [...(byTask.get(a.taskId) ?? []), a.labelId]);
+    }
+    return c.json({
+      tasks: rows.map((t) => ({ ...t, labelIds: (byTask.get(t.id) ?? []).sort() })),
+    });
   })
   .post("/", zValidator("json", createTaskSchema), async (c) => {
     const db = c.get("db");
@@ -154,6 +167,42 @@ export const tasksRoutes = new Hono<AppEnv>()
       .where(eq(tasks.id, taskId));
     const [task] = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
     return c.json({ task });
+  })
+  .put("/:taskId/labels", zValidator("json", setTaskLabelsSchema), async (c) => {
+    const db = c.get("db");
+    const userId = c.get("userId")!;
+    const taskId = c.req.param("taskId");
+    const labelIds = [...new Set(c.req.valid("json").labelIds)];
+
+    const access = await getTaskForMember(db, taskId, userId);
+    if (access.status === "not_found") {
+      return c.json({ error: "Task not found" }, 404);
+    }
+    if (access.status !== "ok") {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    // Like BUG-003: every label must belong to this task's board, never another tenant's.
+    if (labelIds.length > 0) {
+      const valid = await db
+        .select({ id: labels.id })
+        .from(labels)
+        .where(and(eq(labels.boardId, access.task.boardId), inArray(labels.id, labelIds)));
+      if (valid.length !== labelIds.length) {
+        return c.json({ error: "Label not found on this board" }, 404);
+      }
+    }
+
+    const clear = db.delete(taskLabels).where(eq(taskLabels.taskId, taskId));
+    if (labelIds.length === 0) {
+      await clear;
+    } else {
+      await db.batch([
+        clear,
+        db.insert(taskLabels).values(labelIds.map((labelId) => ({ taskId, labelId }))),
+      ]);
+    }
+    return c.json({ taskId, labelIds: [...labelIds].sort() });
   })
   .delete("/:taskId", async (c) => {
     const db = c.get("db");

@@ -16,6 +16,7 @@ export type TaskItem = {
   boardId: string;
   listId: string;
   parentTaskId: string | null;
+  labelIds: string[];
   title: string;
   position: number;
   isCompleted: boolean;
@@ -52,6 +53,7 @@ export function useTasks(boardId: string | null) {
           boardId: t.boardId,
           listId: t.listId,
           parentTaskId: t.parentTaskId,
+          labelIds: t.labelIds,
           title: t.title,
           position: t.position,
           isCompleted: t.isCompleted,
@@ -133,6 +135,7 @@ export function buildNewTask(
     boardId,
     listId,
     parentTaskId,
+    labelIds: [],
     title,
     position: getPositionBetween(last, null),
     isCompleted: false,
@@ -188,6 +191,23 @@ export function useUpdateTask(boardId: string | null) {
     (tasks, { taskId, ...patch }) =>
       tasks.map((t) => (t.id === taskId ? applyTaskPatch(t, patch) : t)),
     "Couldn't save your changes. The task was reverted."
+  );
+}
+
+export function useSetTaskLabels(boardId: string | null) {
+  return useOptimisticTaskMutation(
+    boardId,
+    async (input: { taskId: string; labelIds: string[] }) => {
+      const res = await api.api.tasks[":taskId"].labels.$put({
+        param: { taskId: input.taskId },
+        json: { labelIds: input.labelIds },
+      });
+      if (!res.ok) throw new Error("Failed to update labels");
+      return res.json();
+    },
+    (tasks, input) =>
+      tasks.map((t) => (t.id === input.taskId ? { ...t, labelIds: [...input.labelIds].sort() } : t)),
+    "Couldn't update labels. The change was reverted."
   );
 }
 

@@ -309,3 +309,26 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S15 — Board Labels & Multi-Tag Assignment (#23)**.
+
+---
+
+## Entry #016 — S15: Board Labels & Multi-Tag Assignment (#23)
+**Slice(s):** `S15` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- New `/api/labels` module: `GET ?boardId=`, `POST`, `PATCH /:labelId`, `DELETE /:labelId`, guarded by a new `getLabelForMember` (label → board → workspace membership). Names are 1–30 chars, colours are `#rrggbb`, and names are unique per board case-insensitively (409). No migration: `labels` / `task_labels` exist from S02.
+- `PUT /api/tasks/:taskId/labels` replaces a task's label set (deduplicated, max 50) in one `db.batch()`. `GET /api/tasks` now returns `labelIds` for each task from a single join.
+- Client: `useLabels` CRUD hooks, `useSetTaskLabels` (optimistic with rollback + toast), `LabelPill` (tinted background + coloured text), pills on Kanban cards, and a `LabelPicker` in the drawer (toggle chips, plus a Manage panel to create, rename, recolour and delete labels). Deleting a label also invalidates the task list because assignments cascade server-side.
+- Added 10 tests: validators, CRUD smoke, validation and case-insensitive uniqueness, cross-tenant regression, member access and board/label cascades, assignment replace-set semantics, the foreign-label injection regression, and pill/picker rendering (including escaping of hostile names).
+
+### Bugs Found & Fixed
+- None found in existing code this slice. The new assignment endpoint was written with the BUG-003 lesson up front: every submitted label id must belong to the task's own board, otherwise the whole request is rejected (404) and the existing set is untouched.
+
+### Key Decisions & Trade-offs
+- Assignment is replace-set (`PUT`) rather than add/remove endpoints, so the multi-select UI needs one idempotent call and the optimistic cache update matches the server exactly.
+- Uniqueness is checked in the API, not with a unique index, to avoid another migration for now. Two simultaneous creates could in theory both pass; low impact, and a unique index on `(board_id, lower(name))` can be added later.
+- Labels are board-scoped, so renaming or recolouring one updates every card on that board at once.
+- Same verification gap as earlier UI slices: pills and the picker have not been exercised in a real browser.
+
+### Next Up
+- **S16 — Task Assignees & Member Avatars (#24)**.
