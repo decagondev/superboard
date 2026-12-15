@@ -353,3 +353,28 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S17 — Task Comments & Activity Feed (#25)**.
+
+---
+
+## Entry #018 — S17: Task Comments & Activity Feed (#25)
+**Slice(s):** `S17` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- New `src/worker/modules/comments/comments.routes.ts`, mounted at `/api/tasks`: `GET /:taskId/comments` (joined with the author's name), `POST /:taskId/comments` (`createCommentSchema`: trimmed, 1–5,000 chars) and `DELETE /:taskId/comments/:commentId`. All three resolve access through `getTaskForMember`, so they inherit the RISK-06 workspace guard. No migration: `comments` exists from S02 (`ON DELETE CASCADE` from tasks).
+- Author-only delete is enforced on the server: even a workspace admin gets `403` on someone else's comment. The comment lookup is scoped by both `id` and the `taskId` in the URL, so a comment id cannot be targeted through a different task's URL (`404`).
+- Client: `useComments` / `useAddComment` / `useDeleteComment` (error toasts, invalidate on settle), `CommentThread` in the drawer (avatar, author, relative timestamp with the full date in the tooltip, delete control shown only to the author, Ctrl+Enter to post, markdown rendered through the safe `Markdown` component), and `formatRelativeTime`.
+- Added 8 tests: validator, post/list smoke, validation and 404/401, author-only delete over an admin, task-scoped delete plus cross-tenant regression, verbatim storage and cascade, and `formatRelativeTime` unit tests.
+
+### Bugs Found & Fixed
+- **BUG-006 (caught before release):** `created_at` is stored at one-second resolution, so rapid comments tied and fell back to random id order. Comments are now ordered by `created_at`, then SQLite `rowid` (insertion order). The smoke test posts five comments in one second and asserts exact order; swapping the tiebreaker back to `id` makes it fail.
+
+- **BUG-007 (test flake from S16):** the full eval gate failed on the S16 removal regression test. Root cause was a test bug (see the register): it picked `workspaces[0]` for a user who then belonged to two workspaces. Fixed by selecting the personal workspace explicitly; 15 consecutive isolated runs and repeated full-suite runs are clean.
+
+### Key Decisions & Trade-offs
+- Delete is strictly author-only per the acceptance criteria. Admin moderation is not included, and comments cannot be edited yet.
+- The thread refetches after each post or delete rather than patching the cache. That is fine for a low-frequency interaction and keeps the server's author name and timestamp authoritative.
+- "Activity feed" in the ticket title is satisfied by the comment thread only. System events such as "moved to Done" are not recorded.
+- Same verification gap as earlier UI slices: the thread UI has not been exercised in a real browser.
+
+### Next Up
+- **S18 — Board Filter Bar & Instant Search (#26)**.

@@ -5,6 +5,12 @@ import { TASK_PRIORITIES } from "@shared/validators/board";
 import { dueDateInputValue } from "../lib/due-date";
 import type { TaskItem, TaskPatch } from "../hooks/useTasks";
 import { Avatar } from "@/features/members/Avatar";
+import { CommentThread } from "@/features/comments/components/CommentThread";
+import {
+  useAddComment,
+  useComments,
+  useDeleteComment,
+} from "@/features/comments/hooks/useComments";
 import { LabelPicker } from "@/features/labels/components/LabelPicker";
 import type { LabelItem } from "@/features/labels/hooks/useLabels";
 
@@ -30,6 +36,7 @@ type Props = {
   onUpdateLabel: (input: { labelId: string; name?: string; color?: string }) => void;
   onDeleteLabel: (labelId: string) => void;
   members: Array<{ userId: string; name: string; email: string }>;
+  currentUserId: string | null;
 };
 
 /** URL-synced slide-over. Each field saves on commit (blur / change) via an optimistic PATCH. */
@@ -48,9 +55,13 @@ export function TaskDrawer({
   onUpdateLabel,
   onDeleteLabel,
   members,
+  currentUserId,
 }: Props) {
   const [newSubtask, setNewSubtask] = useState("");
   const done = subtasks.filter((s) => s.isCompleted).length;
+  const { data: commentsData, isLoading: commentsLoading } = useComments(task.id);
+  const addComment = useAddComment(task.id);
+  const deleteComment = useDeleteComment(task.id);
 
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
@@ -318,6 +329,15 @@ export function TaskDrawer({
             </div>
           )}
         </div>
+
+        <CommentThread
+          comments={commentsData?.comments ?? []}
+          currentUserId={currentUserId}
+          loading={commentsLoading}
+          posting={addComment.isPending}
+          onAdd={(body) => addComment.mutateAsync(body).catch(() => undefined)}
+          onDelete={(id) => deleteComment.mutate(id)}
+        />
       </aside>
     </div>
   );

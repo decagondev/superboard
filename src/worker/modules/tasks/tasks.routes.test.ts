@@ -664,7 +664,9 @@ describe("Task assignees (S16)", () => {
       await api(env, adminCookie, `/api/tasks/${t2}`, "PATCH", { assigneeId: admin });
 
       // the guest is also an owner of their own workspace with their own assigned task
-      const guestWs = (await api(env, guestCookie, "/api/workspaces")).json.workspaces[0].id as string;
+      // pick the guest's *personal* workspace explicitly: list order between workspaces is not guaranteed
+      const guestWorkspaces = (await api(env, guestCookie, "/api/workspaces")).json.workspaces as Array<{ id: string }>;
+      const guestWs = guestWorkspaces.find((w) => w.id !== workspaceId)!.id;
       const other = await makeBoardWithList(env, guestCookie, guestWs, "Mine");
       const own = (await api(env, guestCookie, "/api/tasks", "POST", { boardId: other.boardId, listId: other.listId, title: "Own" })).json.task.id as string;
       await api(env, guestCookie, `/api/tasks/${own}`, "PATCH", { assigneeId: guestId });

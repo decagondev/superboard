@@ -38,6 +38,7 @@ import {
   useLabels,
   useUpdateLabel,
 } from "@/features/labels/hooks/useLabels";
+import { authClient } from "@/lib/auth";
 import { useWorkspaceMembers } from "@/features/workspaces/hooks/useWorkspaces";
 import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
@@ -78,6 +79,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const boardLabels = labelsData?.labels ?? [];
   const { data: membersData } = useWorkspaceMembers(workspaceId);
   const members = membersData?.members ?? [];
+  const { data: session } = authClient.useSession();
   const [openTaskId, setOpenTaskId] = useSearchParam("task");
   const moveList = useMoveList(boardId);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -287,6 +289,7 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
           onDeleteSubtask={(t) => deleteTask.mutate(t.id)}
           labels={boardLabels}
           members={members}
+          currentUserId={session?.user.id ?? null}
           onToggleLabel={(labelId) =>
             setTaskLabels.mutate({
               taskId: openTask.id,
