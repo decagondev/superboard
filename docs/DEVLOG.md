@@ -247,3 +247,23 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S12 — Fractional Index Rebalancing Safeguard (#20)**.
+
+---
+
+## Entry #013 — S12: Fractional Index Rebalancing Safeguard (#20)
+**Slice(s):** `S12` | **Wave:** Wave 1 | **Status:** Completed
+
+### What Was Built
+- Added `src/shared/utils/rebalance.ts` (`planRebalance`): given the target collection's siblings, the moved id and the `prevPosition` it was dropped after, it returns the full re-spaced plan at clean multiples of `POSITION_STEP` (1024). Siblings are ordered with the id tie-break, so exact duplicate positions are healed deterministically.
+- `PATCH /api/tasks/:id/move` and `PATCH /api/lists/:id/move` now check `needsRebalance` after computing the midpoint. When it trips, the whole target list (tasks) or board (lists) is re-spaced in a single atomic `db.batch()`, with the moved task also taking its new `listId`. Otherwise the cheap single-row update is kept.
+- The response now reports `rebalanced` (replacing `rebalanceRequired`) and the final stored `position`. Clients already invalidate on settle, so they pick up the new positions without extra wiring.
+- Added 9 tests, including the slice's eval gate: 40 consecutive inserts between the same two neighbours for both tasks and lists, asserting after every step that the visual order is exact and strictly increasing, and that a rebalance occurs and yields exact `n × 1024` positions. Also covered: cross-list rebalance leaving the source list untouched, healing identical positions, and the planner's unit cases.
+- Mutation check: with the rebalance branch disabled, the 40-insert regression fails (`expected 0 to be greater than 0`), so the test genuinely guards the behaviour.
+
+### Key Decisions & Trade-offs
+- The insertion point is derived from `prevPosition` (count of siblings at or before it), not from the colliding midpoint, so ties and stale neighbours cannot reorder items.
+- Lists rebalance across the whole board and tasks across the whole target list. Subtasks (S14) share a list today; revisit scoping when they land.
+- A rebalance rewrites every row in the target list. That is acceptable because it is rare (about every 20 repeated insertions in the same gap) and bounded by list size.
+
+### Next Up
+- **S13 — Task Detail Slide-Over (Description, Priority, Due Date) (#21)**.

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { lists, tasks } from "../../db/schema";
 import { getBoardForMember, getTaskForMember } from "../../lib/permissions";
@@ -11,6 +11,7 @@ import {
   updateTaskSchema,
 } from "@shared/validators/board";
 import { getPositionBetween, needsRebalance } from "@shared/utils/fractional-index";
+import { planRebalance } from "@shared/utils/rebalance";
 import type { AppEnv } from "../../types";
 
 export const tasksRoutes = new Hono<AppEnv>()
@@ -171,21 +172,41 @@ export const tasksRoutes = new Hono<AppEnv>()
     }
 
     const nextPos = getPositionBetween(prevPosition, nextPosition);
-    const rebalanceRequired = needsRebalance(nextPos, prevPosition, nextPosition);
+    const rebalanced = needsRebalance(nextPos, prevPosition, nextPosition);
+    const now = new Date();
+    let finalPosition = nextPos;
 
-    await db
-      .update(tasks)
-      .set({
-        listId: targetListId,
-        position: nextPos,
-        updatedAt: new Date(),
-      })
-      .where(eq(tasks.id, taskId));
+    if (rebalanced) {
+      // S12 / RISK-03: midpoint precision is exhausted, so re-space the whole target
+      // list to clean multiples of 1024 in one atomic batch, preserving visual order.
+      const siblings = await db
+        .select({ id: tasks.id, position: tasks.position })
+        .from(tasks)
+        .where(and(eq(tasks.listId, targetListId), ne(tasks.id, taskId)));
+      const plan = planRebalance(siblings, taskId, prevPosition);
+      finalPosition = plan.find((p) => p.id === taskId)!.position;
+      const [first, ...rest] = plan.map((p) =>
+        db
+          .update(tasks)
+          .set(
+            p.id === taskId
+              ? { listId: targetListId, position: p.position, updatedAt: now }
+              : { position: p.position }
+          )
+          .where(eq(tasks.id, p.id))
+      );
+      await db.batch([first, ...rest]);
+    } else {
+      await db
+        .update(tasks)
+        .set({ listId: targetListId, position: nextPos, updatedAt: now })
+        .where(eq(tasks.id, taskId));
+    }
 
     return c.json({
       taskId,
       listId: targetListId,
-      position: nextPos,
-      rebalanceRequired,
+      position: finalPosition,
+      rebalanced,
     });
   });
