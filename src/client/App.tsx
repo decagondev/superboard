@@ -9,7 +9,8 @@ import { WorkspaceMembersPanel } from "@/features/workspaces/components/Workspac
 import { useWorkspaces } from "@/features/workspaces/hooks/useWorkspaces";
 import { authClient } from "@/lib/auth";
 import { ToastViewport } from "@/lib/toast";
-import { setSearchParam, useSearchParam } from "@/lib/url-state";
+import { setSearchParams, useSearchParam } from "@/lib/url-state";
+import { filtersToParams, EMPTY_FILTERS } from "@/features/tasks/lib/filter";
 
 const ACTIVE_WORKSPACE_KEY = "taskflow_active_workspace_id";
 
@@ -39,14 +40,13 @@ export function App() {
   // Drop a stale ?board= id (deleted board, other workspace) once boards have loaded.
   useEffect(() => {
     if (openBoardId && boardsData && !openBoard) {
-      setSearchParam("task", null, { replace: true });
-      setSearchParam("board", null, { replace: true });
+      setSearchParams({ task: null, board: null, ...filtersToParams(EMPTY_FILTERS) }, { replace: true });
     }
   }, [openBoardId, boardsData, openBoard]);
 
   function openBoardById(id: string | null) {
-    setSearchParam("task", null, { replace: true });
-    setSearchParam("board", id);
+    // Filters belong to a board, so they never leak into the next one.
+    setSearchParams({ task: null, board: id, ...filtersToParams(EMPTY_FILTERS) });
   }
 
   useEffect(() => {

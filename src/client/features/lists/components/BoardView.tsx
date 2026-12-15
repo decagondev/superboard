@@ -40,6 +40,9 @@ import {
 } from "@/features/labels/hooks/useLabels";
 import { authClient } from "@/lib/auth";
 import { useWorkspaceMembers } from "@/features/workspaces/hooks/useWorkspaces";
+import { FilterBar } from "@/features/tasks/components/FilterBar";
+import { useTaskFilters } from "@/features/tasks/hooks/useTaskFilters";
+import { filterTasks, hasActiveFilters } from "@/features/tasks/lib/filter";
 import { subtaskProgress, subtasksOf, topLevelTasks } from "@/features/tasks/lib/subtasks";
 import {
   buildNewTask,
@@ -93,6 +96,12 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
   const lists = sortByPosition(data?.lists ?? []);
   const allTasks = tasksData?.tasks ?? [];
   const topTasks = topLevelTasks(allTasks);
+  const { filters, update: updateFilters, clear: clearFilters } = useTaskFilters();
+  const filtersActive = hasActiveFilters(filters);
+  const visibleTasks = filterTasks(allTasks, filters, {
+    currentUserId: session?.user.id ?? null,
+    knownLabelIds: labelsData ? new Set(boardLabels.map((l) => l.id)) : undefined,
+  });
   const openTask = openTaskId ? topTasks.find((t) => t.id === openTaskId) ?? null : null;
 
   // A stale or foreign ?task= id (deleted card, shared link) is dropped once tasks have loaded.
@@ -186,6 +195,16 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
         <h3 className="text-lg font-semibold text-slate-100">{boardName}</h3>
       </div>
 
+      <FilterBar
+        filters={filters}
+        onChange={updateFilters}
+        onClear={clearFilters}
+        members={members}
+        labels={boardLabels}
+        visibleCount={visibleTasks.length}
+        totalCount={topTasks.length}
+      />
+
       {isLoading ? (
         <p className="text-sm text-slate-400">Loading lists...</p>
       ) : (
@@ -208,7 +227,8 @@ export function BoardView({ workspaceId, boardId, boardName, boardColor, onBack 
             <ListColumn
               key={list.id}
               list={list}
-              tasks={sortByPosition(topTasks.filter((t) => t.listId === list.id))}
+              tasks={sortByPosition(visibleTasks.filter((t) => t.listId === list.id))}
+              filtered={filtersActive}
               getProgress={(id) => subtaskProgress(allTasks, id)}
               getLabels={(t) => boardLabels.filter((l) => t.labelIds.includes(l.id))}
               getAssignee={(t) => {

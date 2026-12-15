@@ -28,6 +28,8 @@ type Props = {
   getProgress: (taskId: string) => SubtaskProgress;
   getLabels: (task: TaskItem) => LabelItem[];
   getAssignee: (task: TaskItem) => { userId: string; name: string } | null;
+  /** True when a filter is active, so an empty column explains itself. */
+  filtered?: boolean;
 };
 
 export function ListColumn({
@@ -42,6 +44,7 @@ export function ListColumn({
   getProgress,
   getLabels,
   getAssignee,
+  filtered = false,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: `${LIST_DROP_PREFIX}${list.id}`,
@@ -101,6 +104,9 @@ export function ListColumn({
           ))}
         </SortableContext>
       </div>
+      {filtered && tasks.length === 0 && (
+        <p className="mt-1 text-xs text-slate-500">No matching cards</p>
+      )}
       <TaskComposer onAdd={onAddTask} />
     </div>
   );

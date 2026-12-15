@@ -378,3 +378,25 @@ A chronological engineering journal recording decisions, progress, surprises, an
 
 ### Next Up
 - **S18 — Board Filter Bar & Instant Search (#26)**.
+
+---
+
+## Entry #019 — S18: Board Filter Bar & Instant Search (#26)
+**Slice(s):** `S18` | **Wave:** Wave 2 | **Status:** Completed
+
+### What Was Built
+- `src/client/features/tasks/lib/filter.ts`: a pure filter engine (`parseFilters`, `filtersToParams`, `filterTasks`, `hasActiveFilters`, `countActiveFilters`). Categories combine with AND; within a category, labels and priorities are any-of; free text requires every whitespace-separated term to appear (case-insensitively) in the title, description or a subtask title; assignee supports a user, `me`, and `unassigned`. Priorities are validated against the shared `TASK_PRIORITIES`.
+- `FilterBar` (search box, assignee select, priority chips, label chips, "Clear all", and a live "Showing X of Y cards · N filters active" summary) and `useTaskFilters`. Filters live in the URL (`?q=&assignee=&labels=&priority=`), so a filtered view is a shareable link and survives refresh. Text edits use `replaceState` so typing does not flood history; chip and select changes push, so Back undoes them.
+- `url-state.ts` gained `useSearchString` and `setSearchParams` (multi-key update in a single history entry that preserves unrelated params such as `board` and `task`). Opening or leaving a board clears the filter params so they never leak into another board.
+- Columns render only matching cards and show "No matching cards" when a filter empties them. Drag-and-drop still computes positions from the unfiltered list, so reordering while filtered keeps the true order.
+- Filtering is entirely client-side on the already-loaded board, hence "instant". No server, schema or API changes.
+- Added 17 tests: filter unit tests (search, assignee/me/unassigned, any-of labels and priorities, combined AND, stale label ids), URL round-trip and sanitising, `url-state` behaviour with a stubbed `window` (single history entry, params preserved, replace vs push), and `FilterBar` rendering (including escaping).
+
+### Key Decisions & Trade-offs
+- Label ids in the URL that no longer exist (deleted label, stale link) are ignored rather than hiding every card.
+- The text search covers title, description and subtask titles, not comments or label names. Comments would need a server query.
+- A newly created card that does not match the active filter is not shown until the filter is cleared. There is no "created but hidden" notice yet.
+- Same verification gap as earlier UI slices: the bar itself has not been exercised in a real browser.
+
+### Next Up
+- **S19 — Asana-Style Collapsible List View (#27)**.
